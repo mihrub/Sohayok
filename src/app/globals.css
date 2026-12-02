@@ -1,1 +1,140 @@
 @import "tailwindcss";
+
+/*
+ * Rickshaw-panel tokens. The palette is closed: Tailwind's default colours are
+ * cleared, so only these exist (no violet, no cream). Derived shades are mixed
+ * from the core paint and keep text pairs at WCAG AA.
+ */
+@theme {
+  --color-*: initial;
+
+  /* Core paint (verbatim from the global constraints) */
+  --color-green-900: #0B3B2E;
+  --color-green-700: #136049;
+  --color-marigold: #F2A71B;
+  --color-pink: #E0457B;
+  --color-sky: #3FA7D6;
+  --color-tin: #F4F6F5;
+  --color-ink: #13201B;
+  --color-alert: #C8312B;
+  --color-ok: #1F8A4C;
+
+  /* Derived shades */
+  --color-green-800: #0F4D3B; /* secondary hover */
+  --color-marigold-600: #E09A12; /* primary hover, ink on it 7.0:1 */
+  --color-tin-50: #FBFCFB; /* raised surface: cards, sheets, plates */
+  --color-tin-200: #E6ECE9; /* subtle fill, progress track */
+  --color-tin-300: #CCD6D1; /* hairlines, input borders */
+  --color-ink-muted: #4B5D55; /* secondary text, 6.5:1 on tin */
+  --color-ok-700: #176B3B; /* ok text on tints */
+  --color-alert-700: #A82822; /* alert text on tints, danger hover */
+  --color-sky-700: #1B6A8F; /* info text on tints */
+  --color-pink-700: #B52D5F;
+  --color-silver: #D5DDE1; /* skill badge metal */
+  --color-bronze: #C98A5B; /* skill badge metal, ink on it 5.8:1 */
+
+  /* Type */
+  --font-display-bn: "Galada", "Anek Bangla Variable", serif;
+  --font-display-en: "Shrikhand", "Anek Bangla Variable", serif;
+  --font-sans: "Anek Bangla Variable", ui-sans-serif, system-ui, sans-serif;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 160ms;
+
+  /* Depth: offset + soft blur, tinted from ink */
+  --shadow-card: 0 1px 2px rgb(19 32 27 / 0.06), 0 6px 16px -6px rgb(19 32 27 / 0.12);
+  --shadow-raised: 0 2px 4px rgb(19 32 27 / 0.08), 0 14px 32px -10px rgb(19 32 27 / 0.28);
+  --shadow-plate: 0 1px 1px rgb(19 32 27 / 0.12), 0 4px 10px -3px rgb(19 32 27 / 0.3);
+}
+
+@layer base {
+  :root {
+    /* Focus ring colour; dark surfaces swap it via .surface-dark */
+    --ring: var(--color-ink);
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+    accent-color: var(--color-green-700);
+    caret-color: var(--color-green-700);
+    scrollbar-color: var(--color-tin-300) transparent;
+  }
+
+  body {
+    background-color: var(--color-tin);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* Bangla matras and conjuncts need room above and below the line */
+    line-height: 1.6;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--color-marigold);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Dark painted ground: marigold focus ring, tin text */
+@utility surface-dark {
+  --ring: var(--color-marigold);
+  color: var(--color-tin);
+  scrollbar-color: color-mix(in srgb, var(--color-tin) 30%, transparent) transparent;
+}
+
+/* Press feedback for anything tappable */
+@utility press {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active:not(:disabled, [aria-disabled="true"]) {
+    transform: scale(0.97);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .press:active {
+    transform: none !important;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
