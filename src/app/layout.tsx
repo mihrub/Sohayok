@@ -5,6 +5,7 @@ import "@fontsource-variable/anek-bangla";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { CircleCheck, Info, TriangleAlert, OctagonAlert } from "lucide-react";
+import { DemoSwitcher } from "@/components/shell/DemoSwitcher";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 
 export const metadata: Metadata = {
@@ -22,7 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="bn">
       <body className="min-h-dvh">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          {children}
+          <DemoSwitcher />
+        </LanguageProvider>
         <Toaster
           position="top-center"
           richColors={false}

@@ -1,0 +1,112 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Compass, Shield, UserRound, Wrench } from 'lucide-react'
+import { useLang } from '@/i18n/LanguageProvider'
+
+const GOLDEN_PATH = ['/partner/verify', '/partner/verify', '/app/request', '/app/matches', '/partner/jobs', '/app/care', '/app/care', '/admin']
+
+/** Floating pill (bottom-left) that jumps between roles and walks the golden path. */
+export function DemoSwitcher() {
+  const { t, fmt } = useLang()
+  const d = t.demo
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onPointer = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false)
+        buttonRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const roles = [
+    { href: '/app', icon: UserRound, label: d.customer, note: d.customerNote },
+    { href: '/partner', icon: Wrench, label: d.worker, note: d.workerNote },
+    { href: '/admin', icon: Shield, label: d.admin, note: d.adminNote },
+  ]
+
+  return (
+    <div ref={rootRef} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 z-40 md:bottom-4 md:left-4 print:hidden">
+      <button
+        ref={buttonRef}
+        type="button"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen((v) => !v)}
+        className="press surface-dark inline-flex min-h-11 items-center gap-2 rounded-full border border-marigold/70 bg-ink px-4 text-sm font-semibold shadow-raised"
+      >
+        <Compass aria-hidden className="size-[18px] text-marigold" />
+        {d.label}
+      </button>
+
+      {open ? (
+        <div
+          id={menuId}
+          data-demo-menu
+          aria-label={d.title}
+          role="group"
+          className="demo-pop absolute bottom-full left-0 mb-2 max-h-[min(34rem,calc(100dvh-8rem))] w-[min(21rem,calc(100vw-1.5rem))] origin-bottom-left overflow-y-auto overscroll-contain rounded-2xl border border-tin-300 bg-tin-50 p-2 text-ink shadow-raised"
+        >
+          <p className="px-3 pt-2 pb-1 text-xs font-bold tracking-wide text-ink-muted uppercase">{d.roles}</p>
+          <ul>
+            {roles.map(({ href, icon: Icon, label, note }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className="press flex min-h-12 items-center gap-3 rounded-xl px-3 py-1.5 no-underline hover:bg-tin-200"
+                >
+                  <Icon aria-hidden className="size-5 shrink-0 text-green-700" />
+                  <span className="min-w-0">
+                    <span className="block text-[15px] leading-tight font-semibold">{label}</span>
+                    <span className="block text-[13px] leading-tight text-ink-muted">{note}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <p className="mt-2 border-t border-tin-300 px-3 pt-3 pb-1 text-xs font-bold tracking-wide text-ink-muted uppercase">
+            {d.pathTitle}
+          </p>
+          <ol>
+            {d.steps.map((label, i) => (
+              <li key={i}>
+                <Link
+                  href={GOLDEN_PATH[i]}
+                  onClick={() => setOpen(false)}
+                  className="press flex min-h-11 items-center gap-3 rounded-xl px-3 py-1.5 no-underline hover:bg-tin-200"
+                >
+                  <span
+                    aria-hidden
+                    className="tabular inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-marigold text-[13px] font-bold"
+                  >
+                    {fmt.num(i + 1)}
+                  </span>
+                  <span className="text-[15px] leading-snug">{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+    </div>
+  )
+}

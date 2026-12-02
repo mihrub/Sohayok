@@ -117,6 +117,22 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* Popover entrance: grows from its trigger corner, never from scale(0) */
+@keyframes demo-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.demo-pop {
+  animation: demo-pop 160ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
