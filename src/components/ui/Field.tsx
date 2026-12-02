@@ -44,7 +44,7 @@ export function Field({ label, hint, error, className = '', children }: FieldPro
       </label>
       {control}
       {note ? (
-        <p id={noteId} className={`text-sm leading-snug ${error ? 'font-medium text-alert-700' : 'text-ink-muted'}`}>
+        <p id={noteId} role={error ? 'alert' : undefined} className={`text-sm leading-snug ${error ? 'font-medium text-alert-700' : 'text-ink-muted'}`}>
           {note}
         </p>
       ) : null}
