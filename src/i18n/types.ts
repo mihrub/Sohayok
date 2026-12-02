@@ -1,3 +1,5 @@
+import type { en } from './messages/en'
+
 export type Lang = 'bn' | 'en'
 export type Localized = { bn: string; en: string }
 
@@ -5,6 +7,4 @@ export type Localized = { bn: string; en: string }
 export type DeepStringify<T> = T extends string
   ? string
   : { -readonly [K in keyof T]: DeepStringify<T[K]> }
-
-import type { en } from './messages/en'
 export type Messages = DeepStringify<typeof en>

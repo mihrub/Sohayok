@@ -6,11 +6,12 @@ export function toBanglaDigits(s: string): string {
   return s.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)])
 }
 
-const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const nfEn = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const nfBn = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
 
 export function formatNumber(n: number, lang: Lang): string {
-  const s = nf.format(Math.round(n))
-  return lang === 'bn' ? toBanglaDigits(s) : s
+  const r = Math.round(n)
+  return lang === 'bn' ? toBanglaDigits(nfBn.format(r)) : nfEn.format(r)
 }
 
 export function formatTaka(n: number, lang: Lang): string {

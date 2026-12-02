@@ -11,7 +11,7 @@ describe('i18n format', () => {
   })
   it('formats numbers', () => {
     expect(formatNumber(1250000, 'en')).toBe('1,250,000')
-    expect(formatNumber(1250000, 'bn')).toBe('১,২৫০,০০০')
+    expect(formatNumber(1250000, 'bn')).toBe('১২,৫০,০০০')
   })
   it('formats percent from a fraction', () => {
     expect(formatPercent(0.84, 'bn')).toBe('৮৪%')
