@@ -39,3 +39,14 @@ test("?role= preselects the role and Not now returns home", async ({ page }) => 
   await page.getByRole("button", { name: /এখন না|Not now/ }).click();
   await expect(page).toHaveURL(/localhost:3100\/?$/);
 });
+
+test("Back on the consent step returns to the role step", async ({ page }) => {
+  await page.goto("/login?role=worker");
+  await page.getByLabel(/ফোন নম্বর|Phone number/).fill("01711000000");
+  await page.getByRole("button", { name: /ওটিপি পাঠান|Send OTP/ }).click();
+  await page.getByRole("button", { name: /যাচাই করুন|Verify/ }).click();
+  await page.getByRole("button", { name: /এগিয়ে যান|Continue/ }).click();
+  await page.getByRole("button", { name: /পেছনে|Back/ }).click();
+  await expect(page.getByRole("radio", { name: /কর্মী|Worker/ })).toBeChecked();
+  await expect(page.getByRole("button", { name: /আমি রাজি|I agree/ })).toHaveCount(0);
+});

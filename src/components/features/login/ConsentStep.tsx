@@ -1,35 +1,25 @@
-"use client";
+'use client'
 
-import { Languages } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { useLang } from "@/i18n/LanguageProvider";
-import type { Role } from "./RoleStep";
+import { Languages } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { useLang } from '@/i18n/LanguageProvider'
+import type { Role } from './RoleStep'
 
-type Props = {
-  role: Role;
-  onAgree: () => void;
-  onDecline: () => void;
-  onBack: () => void;
-};
+type Props = { role: Role; onAgree: () => void; onDecline: () => void }
 
 export function ConsentStep({ role, onAgree, onDecline }: Props) {
-  const { t } = useLang();
-  const c = t.login.consent;
+  const { t } = useLang()
+  const c = t.login.consent
   // The NID line only applies to workers; households and admins never share one.
-  const items = c.items.filter((_, i) => i !== 1 || role === "worker");
+  const items = c.items.filter((_, i) => i !== 1 || role === 'worker')
   return (
     <div className="grid gap-4 md:gap-5">
       <p className="text-[15px] text-ink-muted">{c.intro}</p>
       <ul className="grid gap-3">
         {items.map((item) => (
-          <li
-            key={item.what}
-            className="rounded-xl border border-tin-300 bg-tin px-4 py-2.5"
-          >
+          <li key={item.what} className="rounded-xl border border-tin-300 bg-tin px-4 py-2.5">
             <p className="text-base leading-snug font-bold">{item.what}</p>
-            <p className="mt-0.5 text-[15px] leading-snug text-ink-muted">
-              {item.why}
-            </p>
+            <p className="mt-0.5 text-[15px] leading-snug text-ink-muted">{item.why}</p>
           </li>
         ))}
       </ul>
@@ -49,5 +39,5 @@ export function ConsentStep({ role, onAgree, onDecline }: Props) {
         </Button>
       </div>
     </div>
-  );
+  )
 }

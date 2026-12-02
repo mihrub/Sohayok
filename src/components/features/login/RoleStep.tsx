@@ -1,39 +1,26 @@
-"use client";
+'use client'
 
-import { House, Shield, Wrench, type LucideIcon } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { useLang } from "@/i18n/LanguageProvider";
+import { House, Shield, Wrench, type LucideIcon } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import { useLang } from '@/i18n/LanguageProvider'
 
-export type Role = "household" | "worker" | "admin";
-export const ROLES: readonly Role[] = ["household", "worker", "admin"];
-export const ROLE_HOME: Record<Role, string> = {
-  household: "/app",
-  worker: "/partner/join",
-  admin: "/admin",
-};
+export type Role = 'household' | 'worker' | 'admin'
+export const ROLES: readonly Role[] = ['household', 'worker', 'admin']
+export const ROLE_HOME: Record<Role, string> = { household: '/app', worker: '/partner/join', admin: '/admin' }
 
-const icons: Record<Role, LucideIcon> = {
-  household: House,
-  worker: Wrench,
-  admin: Shield,
-};
+const icons: Record<Role, LucideIcon> = { household: House, worker: Wrench, admin: Shield }
 
-type Props = {
-  role: Role | null;
-  onSelect: (r: Role) => void;
-  onContinue: () => void;
-  onBack: () => void;
-};
+type Props = { role: Role | null; onSelect: (r: Role) => void; onContinue: () => void }
 
 export function RoleStep({ role, onSelect, onContinue }: Props) {
-  const { t } = useLang();
-  const c = t.login.role;
+  const { t } = useLang()
+  const c = t.login.role
   return (
     <div className="grid gap-5">
       <p className="text-[15px] text-ink-muted">{c.hint}</p>
       <div role="radiogroup" aria-label={c.groupLabel} className="grid gap-2.5">
         {ROLES.map((r) => {
-          const Icon = icons[r];
+          const Icon = icons[r]
           return (
             <label
               key={r}
@@ -49,29 +36,20 @@ export function RoleStep({ role, onSelect, onContinue }: Props) {
               />
               <Icon aria-hidden className="size-6 shrink-0 text-green-700" />
               <span className="min-w-0 flex-1">
-                <span className="block text-[17px] leading-tight font-bold">
-                  {c[r].name}
-                </span>
-                <span className="block text-sm leading-snug text-ink-muted">
-                  {c[r].note}
-                </span>
+                <span className="block text-[17px] leading-tight font-bold">{c[r].name}</span>
+                <span className="block text-sm leading-snug text-ink-muted">{c[r].note}</span>
               </span>
               <span
                 aria-hidden
                 className="size-5 shrink-0 rounded-full border-2 border-tin-300 transition-[border-color,background-color] duration-150 ease-out peer-checked:border-green-700 peer-checked:bg-green-700 peer-checked:shadow-[inset_0_0_0_3px_var(--color-tin-50)]"
               />
             </label>
-          );
+          )
         })}
       </div>
-      <Button
-        size="lg"
-        className="w-full"
-        disabled={role === null}
-        onClick={onContinue}
-      >
+      <Button size="lg" className="w-full" disabled={role === null} onClick={onContinue}>
         {c.continue}
       </Button>
     </div>
-  );
+  )
 }

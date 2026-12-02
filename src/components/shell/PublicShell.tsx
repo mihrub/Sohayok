@@ -38,7 +38,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
       <main id="content" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-10">
         {children}
       </main>
-      <footer className="border-t border-tin-300 px-4 py-4 md:px-8">
+      <footer className="border-t border-tin-300 px-4 pt-4 pb-32 md:px-8 md:pb-4">
         <div className="mx-auto w-full max-w-5xl">
           <SyntheticNote />
         </div>

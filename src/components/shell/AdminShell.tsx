@@ -31,10 +31,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-1.5 md:order-3">
           <Link
             href="/support"
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
+            className="press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
           >
             <CircleHelp aria-hidden className="size-[18px]" />
-            {t.common.nav.help}
+            <span className="sr-only sm:not-sr-only">{t.common.nav.help}</span>
           </Link>
           <LanguageToggle />
         </div>
@@ -69,7 +69,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <main id="content" className="flex-1 px-4 py-6 md:px-8 md:py-8">
           {children}
         </main>
-        <footer className="border-t border-tin-300 px-4 py-4 md:px-8">
+        <footer className="border-t border-tin-300 px-4 pt-4 pb-32 md:px-8 md:pb-4">
           <SyntheticNote />
         </footer>
       </div>
