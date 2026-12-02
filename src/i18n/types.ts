@@ -6,5 +6,7 @@ export type Localized = { bn: string; en: string }
 /** Maps every leaf string literal to `string`, recursing into objects. */
 export type DeepStringify<T> = T extends string
   ? string
-  : { -readonly [K in keyof T]: DeepStringify<T[K]> }
+  : T extends readonly (infer U)[]
+    ? readonly DeepStringify<U>[]
+    : { -readonly [K in keyof T]: DeepStringify<T[K]> }
 export type Messages = DeepStringify<typeof en>
