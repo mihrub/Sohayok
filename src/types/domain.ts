@@ -75,7 +75,7 @@ export type HouseholdEstimate = {
 }
 
 export type MatchReason = { feature: FeatureKey; label: Localized; contribution: number }
-export type Match = { worker: Worker; score: number; distanceKm: number; expectedWage: number; reasons: MatchReason[] }
+export type Match = { worker: Worker; score: number; distanceKm: number; expectedWage: number; eligible: boolean; reasons: MatchReason[] }
 
 export type PlanAddOn = { id: 'stepney' | 'instant-hourly' | 'elderly-package'; name: Localized; price: number; perMonth: boolean; comingNext: boolean }
 export type Plan = {

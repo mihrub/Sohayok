@@ -1,30 +1,31 @@
 // SYNTHETIC DEMO DATA: generated for the Round 1 mockup; not real people.
 import type { AreaId, BookingRequest, FeatureKey, Localized, Match, Worker } from '@/types/domain'
+import { deepFreeze } from './freeze'
 import { listWorkers } from './workers'
 
 /**
  * Ranker weights. Fixed and summing to 1. Reliability (trust score) matters most
  * for long-term care, then distance and skill; language and availability break ties.
  */
-export const RANKER_WEIGHTS: Record<FeatureKey, number> = {
+export const RANKER_WEIGHTS: Record<FeatureKey, number> = deepFreeze({
   distance: 0.2, // closer to the family means faster, cheaper, safer commute
   skill: 0.2, // badge level blended with years of experience
   rating: 0.15, // family ratings
   reliability: 0.25, // AI trust score
   language: 0.1, // speaks the family's language
-  availability: 0.1, // 
-}
+  availability: 0.1, // can start soon after the booking
+})
 
-export const FEATURE_ORDER: FeatureKey[] = ['distance', 'skill', 'rating', 'reliability', 'language', 'availability']
+export const FEATURE_ORDER: FeatureKey[] = deepFreeze(['distance', 'skill', 'rating', 'reliability', 'language', 'availability'])
 
-export const FEATURE_LABELS: Record<FeatureKey, Localized> = {
+export const FEATURE_LABELS: Record<FeatureKey, Localized> = deepFreeze({
   distance: { bn: 'কাছাকাছি থাকেন', en: 'Lives nearby' },
   skill: { bn: 'দক্ষতা ও অভিজ্ঞতা', en: 'Skill and experience' },
   rating: { bn: 'পরিবারের রেটিং', en: 'Family ratings' },
   reliability: { bn: 'বিশ্বস্ততা (ট্রাস্ট স্কোর)', en: 'Reliability (trust score)' },
   language: { bn: 'ভাষা মেলে', en: 'Language fit' },
   availability: { bn: 'সময়মতো শুরু করতে পারবেন', en: 'Can start on time' },
-}
+})
 
 /** Approximate road distance in km between the launch areas (symmetric). */
 const PAIR_KM: [AreaId, AreaId, number][] = [
@@ -102,7 +103,7 @@ export function getMatches(r: BookingRequest, excludeIds: string[] = []): Match[
   const pool = listWorkers().filter((w) => !excludeIds.includes(w.id))
   const ranked = (ws: Worker[]) =>
     ws
-      .map((worker) => ({ worker, distanceKm: distanceBetween(r.area, worker.areaId), expectedWage: worker.monthlyRate, ...scoreWorker(worker, r) }))
+      .map((worker) => ({ worker, distanceKm: distanceBetween(r.area, worker.areaId), expectedWage: worker.monthlyRate, eligible: eligible(worker, r), ...scoreWorker(worker, r) }))
       .sort((a, b) => b.score - a.score || a.worker.id.localeCompare(b.worker.id))
   const first = ranked(pool.filter((w) => eligible(w, r)))
   // Fall back to the nearest other workers so the shortlist always has three.

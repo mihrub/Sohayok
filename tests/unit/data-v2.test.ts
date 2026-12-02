@@ -32,6 +32,14 @@ describe('booking, matches, fair wage', () => {
     expect(m[0].score).toBeGreaterThanOrEqual(m[1].score)
     expect(getMatches(DEMO_BOOKING, ['w-rehana']).map((x) => x.worker.id)).not.toContain('w-rehana')
   })
+  it('marks padded matches as not eligible', () => {
+    const m = getMatches({ ...DEMO_BOOKING, genderPreference: 'male' })
+    expect(m).toHaveLength(3)
+    expect(m.some((x) => !x.eligible)).toBe(true)
+    for (const x of m) expect(x.eligible).toBe(x.worker.gender === 'male' && x.worker.services.includes('part-time'))
+    expect(getMatches(DEMO_BOOKING).every((x) => x.worker.gender === 'female' ? true : !x.eligible)).toBe(true)
+    expect(getMatches(DEMO_BOOKING)[0]).toMatchObject({ eligible: true })
+  })
   it('getFairWage is the calculator for the booking', () => {
     expect(getFairWage(DEMO_BOOKING)).toEqual(calculateHousehold({ area: 'dhanmondi', flat: '2bhk', tasks: ['sweep-mop', 'dishes'], hoursPerDay: 4 }))
   })

@@ -11,15 +11,19 @@ export const TASK_PREMIUMS: Record<TaskId, number> = deepFreeze({ 'sweep-mop': 0
 const DAYS_PER_MONTH = 26
 const FLOOR_RATE = 60 // Tk per hour
 const round100 = (n: number) => Math.round(n / 100) * 100
+const ceil100 = (n: number) => Math.ceil(n / 100) * 100
 
 export function calculateHousehold(i: HouseholdInput): HouseholdEstimate {
   const hours = Number.isFinite(i.hoursPerDay) ? Math.min(12, Math.max(1, i.hoursPerDay)) : 1
   const premium = i.tasks.reduce((m, t) => Math.max(m, TASK_PREMIUMS[t] ?? 0), 0)
   const raw = hours * DAYS_PER_MONTH * AREA_RATES[i.area] * FLAT_FACTORS[i.flat] * (1 + premium)
-  const mid = round100(raw)
   const floor = hours * DAYS_PER_MONTH * FLOOR_RATE
+  // The fair wage is never below the floor, and low <= mid <= high always.
+  const mid = Math.max(round100(raw), ceil100(floor))
+  const low = Math.max(round100(raw * 0.9), floor)
+  const high = Math.max(round100(raw * 1.1), mid)
   return {
-    salary: { low: Math.max(round100(raw * 0.9), floor), mid, high: round100(raw * 1.1) },
+    salary: { low, mid, high },
     floor,
     subscriptionPerQuarter: 1800,
     subscriptionPerMonthEquivalent: 600,
