@@ -58,10 +58,12 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
                     ? "page"
                     : undefined
                 }
-                className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
+                className="press inline-flex min-h-11 items-center gap-1.5 min-w-11 justify-center rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
               >
                 <CircleHelp aria-hidden className="size-[18px]" />
-                {t.common.nav.help}
+                <span className="sr-only sm:not-sr-only">
+                  {t.common.nav.help}
+                </span>
               </Link>
               <LanguageToggle />
             </div>
@@ -71,7 +73,9 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
             {children}
           </main>
 
-          <footer className="border-t border-tin-300 px-4 pt-4 pb-16 md:pb-4">
+          <footer
+            className={`border-t border-tin-300 px-4 pt-4 md:pb-4 ${tabs.length > 0 ? "pb-24" : "pb-32"}`}
+          >
             <SyntheticNote />
           </footer>
 
