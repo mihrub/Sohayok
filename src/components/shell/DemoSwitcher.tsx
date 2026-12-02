@@ -2,10 +2,8 @@
 
 import Link from 'next/link'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Compass, Shield, UserRound, Wrench } from 'lucide-react'
+import { Compass, LogIn, Shield, UserRound, Wrench } from 'lucide-react'
 import { useLang } from '@/i18n/LanguageProvider'
-
-const GOLDEN_PATH = ['/partner/verify', '/partner/verify', '/app/request', '/app/matches', '/partner/jobs', '/app/care', '/app/care', '/admin']
 
 /** Floating pill (bottom-left) that jumps between roles and walks the golden path. */
 export function DemoSwitcher() {
@@ -39,7 +37,17 @@ export function DemoSwitcher() {
     { href: '/app', icon: UserRound, label: d.customer, note: d.customerNote },
     { href: '/partner', icon: Wrench, label: d.worker, note: d.workerNote },
     { href: '/admin', icon: Shield, label: d.admin, note: d.adminNote },
+    { href: '/login', icon: LogIn, label: d.login, note: d.loginNote },
   ]
+  // One entry per spec step; d.steps is a fixed-length tuple, so a missing label fails typecheck.
+  const path = [
+    { href: '/', label: d.steps[0] },
+    { href: '/partner/join', label: d.steps[1] },
+    { href: '/app/book', label: d.steps[2] },
+    { href: '/partner/hotline', label: d.steps[3] },
+    { href: '/partner/score', label: d.steps[4] },
+    { href: '/impact', label: d.steps[5] },
+  ] as const
 
   return (
     <div ref={rootRef} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 z-40 md:bottom-4 md:left-4 print:hidden">
@@ -87,10 +95,10 @@ export function DemoSwitcher() {
             {d.pathTitle}
           </p>
           <ol>
-            {d.steps.map((label, i) => (
+            {path.map(({ href, label }, i) => (
               <li key={i}>
                 <Link
-                  href={GOLDEN_PATH[i]}
+                  href={href}
                   onClick={() => setOpen(false)}
                   className="press flex min-h-11 items-center gap-3 rounded-xl px-3 py-1.5 no-underline hover:bg-tin-200"
                 >

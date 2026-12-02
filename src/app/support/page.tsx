@@ -1,5 +1,5 @@
 import { StubPage } from '@/components/shell/StubPage'
 
 export default function Page() {
-  return <StubPage page="request" />
+  return <StubPage page="support" />
 }

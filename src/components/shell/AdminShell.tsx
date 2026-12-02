@@ -2,18 +2,18 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChartColumn, ScanFace, Sparkles } from 'lucide-react'
+import { ChartColumn, CircleHelp, LayoutDashboard, PhoneCall, ScanFace } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
-import { getDemoWorkerId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import { LanguageToggle } from './LanguageToggle'
 import { isActive, type NavItem } from './NavLinks'
 import { SyntheticNote } from './SyntheticNote'
 
 const nav: NavItem[] = [
-  { href: '/admin', label: (t) => t.common.nav.impact, icon: ChartColumn, prefixes: ['/admin'], exact: true },
+  { href: '/admin', label: (t) => t.common.nav.overview, icon: LayoutDashboard, prefixes: ['/admin'], exact: true },
   { href: '/admin/verification', label: (t) => t.common.nav.verification, icon: ScanFace, prefixes: ['/admin/verification'] },
-  { href: `/admin/ai/${getDemoWorkerId()}`, label: (t) => t.common.nav.behindAi, icon: Sparkles, prefixes: ['/admin/ai'] },
+  { href: '/admin/hotline', label: (t) => t.common.nav.hotline, icon: PhoneCall, prefixes: ['/admin/hotline'] },
+  { href: '/impact', label: (t) => t.common.nav.impact, icon: ChartColumn, prefixes: ['/impact'] },
 ]
 
 /** Admin frame: side rail on desktop, top bar with a horizontal nav under 768px. */
@@ -28,7 +28,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <Logo size="sm" tone="green" />
           <p className="mt-0.5 text-xs leading-tight text-tin/80">{t.shell.adminArea}</p>
         </div>
-        <div className="md:order-3">
+        <div className="flex items-center gap-1.5 md:order-3">
+          <Link
+            href="/support"
+            className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
+          >
+            <CircleHelp aria-hidden className="size-[18px]" />
+            {t.common.nav.help}
+          </Link>
           <LanguageToggle />
         </div>
         <nav
