@@ -2,9 +2,16 @@ import type { Localized } from '@/i18n/types'
 
 export type { Localized }
 
-export type Trade = 'caregiver' | 'patient-attendant' | 'nanny' | 'live-in-helper' | 'cleaner' | 'cook'
-export type SkillLevel = 'bronze' | 'silver' | 'gold'
+export type ServiceId = 'part-time' | 'daily-cook' | 'japa' | 'elderly-care' | 'instant'
+export type AreaId = 'gulshan' | 'banani' | 'dhanmondi' | 'uttara' | 'mirpur' | 'mohammadpur'
+export type FlatSize = '1bhk' | '2bhk' | '3bhk' | '4bhk'
+export type TaskId = 'sweep-mop' | 'dishes' | 'laundry' | 'cooking' | 'baby-care' | 'elderly-care'
+export type Schedule = 'part-time' | 'full-time' | 'live-in' | 'instant'
+export type Badge = 'bronze' | 'silver' | 'gold'
+export type Tier = 1 | 2 | 3
 export type FeatureKey = 'distance' | 'skill' | 'rating' | 'reliability' | 'language' | 'availability'
+
+export type Service = { id: ServiceId; name: Localized; tasks: Localized; icon: string }
 
 export type Review = { author: Localized; rating: number; text: Localized; date: string }
 
@@ -13,16 +20,23 @@ export type Worker = {
   name: Localized
   initials: string
   gender: 'female' | 'male'
+  age: number
   area: Localized
+  areaId: AreaId
   district: Localized
   plateId: Localized
-  trades: Trade[]
-  skillLevel: SkillLevel
+  services: ServiceId[]
+  badge: Badge
+  tier: Tier
   yearsExperience: number
   languages: Localized[]
   rating: number // 0-5
   reviewCount: number
+  confirmedShifts: number
   trustScore: number // 0-100
+  certificates: Localized[]
+  /** Details the worker chose to show to households. */
+  visibleFields: ('phone' | 'address' | 'age' | 'photo')[]
   /** ISO date of each completed check, or null if not done yet. */
   verification: {
     nid: string | null
@@ -31,123 +45,179 @@ export type Worker = {
     references: string | null
   }
   reviews: Review[]
-  monthlyRate: number // Tk
+  /** Expected monthly wage in Tk for a part-time placement. */
+  monthlyRate: number
   availability: Localized
   /** ISO date from which the worker can start a new placement. */
   availableFrom: string
 }
 
-export type ParsedRequest = {
-  serviceType: 'care' | 'on-demand'
-  trade: Trade
+export type BookingRequest = {
+  service: ServiceId
+  schedule: Schedule
+  area: AreaId
+  flat: FlatSize
+  tasks: TaskId[]
   hoursPerDay: number
-  shift: 'day' | 'night' | 'live-in'
-  patientCondition: Localized | null
-  area: Localized
-  startDate: string // ISO
+  startTime: '08:00'
+  specialNeeds: Localized | null
+  language: 'bn' | 'en' | 'any'
   genderPreference: 'female' | 'male' | 'any'
-  forWhom: Localized
 }
 
-export type ParseResult =
-  | { ok: true; request: ParsedRequest; confidence: number }
-  | { ok: false; followUp: Localized }
-
-export type FairWage = {
-  low: number
-  high: number
+export type HouseholdInput = { area: AreaId; flat: FlatSize; tasks: TaskId[]; hoursPerDay: number }
+export type HouseholdEstimate = {
+  salary: { low: number; mid: number; high: number }
   floor: number
-  breakdown: { label: Localized; amount: number }[]
+  subscriptionPerQuarter: 1800
+  subscriptionPerMonthEquivalent: 600
+  welfareFundPerQuarter: 450
 }
 
 export type MatchReason = { feature: FeatureKey; label: Localized; contribution: number }
-export type Match = { worker: Worker; score: number; distanceKm: number; reasons: MatchReason[] }
+export type Match = { worker: Worker; score: number; distanceKm: number; expectedWage: number; reasons: MatchReason[] }
 
+export type PlanAddOn = { id: 'stepney' | 'instant-hourly' | 'elderly-package'; name: Localized; price: number; perMonth: boolean; comingNext: boolean }
 export type Plan = {
-  id: 'care-basic' | 'care-plus'
+  id: 'quarterly'
   name: Localized
-  monthlyPrice: number
+  pricePerQuarter: 1800
+  perMonthEquivalent: 600
+  welfareFundPerQuarter: 450
+  commissionPct: 0
   features: Localized[]
-}
-export type DurationId = 'one-off' | 'monthly' | '3m' | '6m' | '12m'
-export type Duration = { id: DurationId; months: number; discount: number; label: Localized }
-
-export type CareLogEntry = {
-  id: string
-  time: string // HH:mm
-  kind: 'meal' | 'medicine' | 'vitals' | 'mood' | 'note' | 'photo' | 'checkin'
-  title: Localized
-  detail: Localized
-  status?: 'given' | 'missed' | 'ok' | 'alert'
-  vitals?: { systolic?: number; diastolic?: number; sugarMmol?: number }
+  addOns: PlanAddOn[]
 }
 
-export type Alert = {
+export type Contract = {
   id: string
-  severity: 'high' | 'medium'
-  title: Localized
-  detail: Localized
+  worker: Worker
+  household: { name: Localized; area: Localized }
+  wage: number
+  hours: { start: string; end: string }
+  duties: Localized[]
+  leave: Localized
+  notice: Localized
+  trialDay: boolean
+  replacementGuarantee: boolean
+  stepneyAddOn: { price: number; perMonth: boolean; comingNext: boolean }
+}
+
+export type CheckEvent = { time: string; method: 'qr' | 'otp' | 'missed-call' }
+export type Shift = {
+  date: string // ISO date
+  start: string
+  end: string
+  checkIn?: CheckEvent
+  checkOut?: CheckEvent
+  confirmation?: { channel: 'app' | 'hotline'; result: 'green' | 'yellow'; time: string }
+  overtimeAlert?: boolean
+}
+
+export type IvrLine = {
+  speaker: 'ivr' | 'worker' | 'agent' | 'system'
+  text: Localized
+  key?: '1' | '2' | '9'
+  sentiment?: { label: Localized; distress: 'low' | 'medium' | 'high'; topics: Localized[] }
+}
+export type IvrScenario = { id: 'confirm' | 'problem' | 'checkin' | 'sos'; title: Localized; lines: IvrLine[]; outcome: Localized }
+
+export type HotlineLog = {
   time: string
-  notified: Localized[]
+  worker: Localized
+  key: '1' | '2' | '9' | 'voice' | 'missed'
+  transcript?: Localized
+  sentiment?: 'calm' | 'distress'
+  handoff: boolean
+  outcome: Localized
 }
 
-export type JobOffer = {
-  id: string
+export type ScoreComponent = { key: string; label: Localized; weight: number; value: number }
+export type TierInfo = { tier: Tier; name: Localized; rule: Localized; projectedPay: { low: number; high: number } }
+export type FlaggedReview = { author: Localized; rating: number; text: Localized; date: string; reason: Localized; status: 'under-review' }
+export type Score = {
+  before: number
+  after: number
+  components: ScoreComponent[]
+  tier: Tier
+  tiers: TierInfo[]
+  nextStep: Localized
+  reviews: Review[]
+  flaggedReview: FlaggedReview
+  appealable: boolean
+}
+
+export type Lesson = {
+  id: 'hygiene' | 'cooking' | 'childcare' | 'elder-care' | 'first-aid'
   title: Localized
-  area: Localized
-  distanceKm: number
-  shift: Localized
-  pay: number
-  payUnit: 'month' | 'job'
-  expiresInMin: number
-  family: Localized
+  minutes: number
+  completed: boolean
+  score: number | null
+  certificate: Localized | null
 }
 
-export type Earnings = {
-  daily: { date: string; amount: number }[]
-  monthly: { month: string; amount: number }[]
-  digitalIncomeMonths: number
-  payoutMethod: 'bkash' | 'nagad'
+export type Wallet = {
+  balance: number
+  savings: number
+  payouts: { date: string; amount: number; channel: 'bkash' | 'nagad' | 'dbbl'; status: 'paid' | 'pending' }[]
+  payslips: { month: string; gross: number; deductions: 0; net: number; voiceReceipt: Localized }[]
+  advance: { eligible: boolean; limit: number }
+  loan: { eligible: boolean; limit: number; interest: 0 }
 }
 
-export type MetricSeries = { value: number; history: number[] }
-export type ImpactMetrics = {
-  workersVerified: MetricSeries
-  womenShare: MetricSeries // fraction 0-1
-  avgHourlyBefore: MetricSeries // Tk
-  avgHourlyAfter: MetricSeries // Tk
-  jobsCompleted: MetricSeries
-  workers3mDigitalIncome: MetricSeries
+export type Benefit = {
+  id: 'insurance' | 'education' | 'loans' | 'hygiene' | 'medicine' | 'career' | 'protections'
+  title: Localized
+  summary: Localized
+  points: Localized[]
+  status: 'active' | 'eligible' | 'coming-next'
+  unlockRule?: Localized
 }
-export type BusinessMetrics = {
-  gmv: MetricSeries // Tk
-  bookings: MetricSeries
-  repeatRate: MetricSeries // fraction
-  takeRate: MetricSeries // fraction
-  replacementRate: MetricSeries // fraction
-}
+
+export type SupportTurn = { id: string; from: 'user' | 'bot' | 'agent'; text: Localized; options?: Localized[] }
+export type GrievanceCase = { id: string; type: Localized; owner: Localized; status: 'open' | 'in-progress' | 'resolved'; deadline: string }
 
 export type OcrField = { field: Localized; value: Localized; confidence: number }
 
 export type VerificationCase = {
   id: string
   workerName: Localized
-  trade: Trade
+  service: ServiceId
   submittedAt: string // ISO datetime
-  status: 'auto-approved' | 'needs-review' | 'rejected'
+  /** AI never rejects: it clears, flags for review, or blocks pending a person. */
+  status: 'auto-approved' | 'needs-review' | 'blocked-review'
   ocr: OcrField[]
   faceMatch: number // 0-1
+  tamper: 'clear' | 'suspicious'
+  age: number
   flags: Localized[]
 }
 
-export type AiBreakdown = {
-  ocr: OcrField[]
-  faceMatch: { score: number; threshold: 0.8 }
-  liveness: { blinks: number; passed: boolean }
-  duplicates: { nearestDistances: number[]; workersSearched: number }
-  trust: {
-    components: { key: string; label: Localized; weight: number; value: number }[]
-    total: number
+export type AdminOverview = {
+  queue: { pending: number; autoCleared: number; needsReview: number }
+  liveBookings: number
+  activeShifts: number
+  sos: { id: string; worker: Localized; area: Localized; time: string; status: 'open' | 'handled' }[]
+  complaints: { id: string; type: Localized; status: 'open' | 'in-progress' | 'resolved'; ageHours: number }[]
+  fraudFlags: { id: string; kind: Localized; detail: Localized; severity: 'high' | 'medium' }[]
+  revenue: {
+    subscriptions: number
+    quarterRevenue: number
+    welfareFund: number
+    welfareUsed: { insurance: number; kits: number; loans: number; education: number }
   }
-  ranker: { feature: FeatureKey; label: Localized; contribution: number }[]
 }
+
+export type MetricSeries = { value: number; history: number[] }
+export type ImpactMetric = { label: Localized; value: number; unit?: '%' | '৳' | ''; history: number[] }
+export type SdgGoal = '1-3' | 4 | 5 | 8 | 10 | 16
+export type SdgBlock = { goal: SdgGoal; title: Localized; metrics: ImpactMetric[] }
+export type BusinessMetrics = {
+  subscriptions: MetricSeries
+  quarterRevenue: MetricSeries // Tk
+  welfareFund: MetricSeries // Tk
+  commissionPct: MetricSeries
+  repeatRatePct: MetricSeries
+  replacementRatePct: MetricSeries
+}
+export type Impact = { sdgs: SdgBlock[]; business: BusinessMetrics }

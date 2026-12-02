@@ -1,40 +1,27 @@
 // SYNTHETIC DEMO DATA: generated for the Round 1 mockup; not real people.
-import { deepFreeze } from './freeze'
-import type { Duration, Plan } from '@/types/domain'
+import type { Plan } from '@/types/domain'
 
 const PLANS: Plan[] = [
   {
-    id: 'care-basic',
-    name: { bn: 'কেয়ার বেসিক', en: 'Care Basic' },
-    monthlyPrice: 999,
+    id: 'quarterly',
+    name: { bn: 'ত্রৈমাসিক সাবস্ক্রিপশন', en: 'Quarterly subscription' },
+    pricePerQuarter: 1800,
+    perMonthEquivalent: 600,
+    welfareFundPerQuarter: 450,
+    commissionPct: 0,
     features: [
-      { bn: 'যাচাইকৃত কেয়ারগিভার ম্যাচ', en: 'Verified caregiver match' },
-      { bn: 'দৈনিক কেয়ার লগ', en: 'Daily care log' },
-      { bn: 'বিকাশ/নগদে নিরাপদ পেমেন্ট', en: 'Safe payment by bKash or Nagad' },
+      { bn: 'যাচাইকৃত গৃহকর্মী ও ডিজিটাল চুক্তি', en: 'Verified helpers and a digital contract' },
+      { bn: 'সীমাহীন বদলির নিশ্চয়তা', en: 'Unlimited replacement guarantee' },
+      { bn: 'কর্মীর মজুরির ১০০% কর্মীর হাতে, কোনো কমিশন নেই', en: '100% of the wage goes to the worker, zero commission' },
+      { bn: 'কর্মীদের কল্যাণ তহবিলে প্রতি ত্রৈমাসিকে ৪৫০ টাকা', en: '৳450 per quarter goes to the worker welfare fund' },
     ],
-  },
-  {
-    id: 'care-plus',
-    name: { bn: 'কেয়ার প্লাস', en: 'Care Plus' },
-    monthlyPrice: 2499,
-    features: [
-      { bn: 'কেয়ার বেসিকের সবকিছু', en: 'Everything in Care Basic' },
-      { bn: 'প্রেশার ও সুগারের সতর্কতা পরিবারের কাছে', en: 'Blood pressure and sugar alerts to the family' },
-      { bn: 'বিদেশ থেকে লাইভ আপডেট ও সন্ধ্যার এআই সারাংশ', en: 'Live updates from abroad and an evening AI summary' },
-      { bn: 'দ্রুত বদলি: ২৪ ঘণ্টায় নতুন শর্টলিস্ট', en: 'Fast replacement: a new shortlist within 24 hours' },
+    addOns: [
+      { id: 'stepney', name: { bn: 'স্টেপনি ব্যাকআপ', en: 'Stepney backup' }, price: 500, perMonth: true, comingNext: true },
+      { id: 'instant-hourly', name: { bn: 'তাৎক্ষণিক ঘণ্টা-ভিত্তিক সাহায্য', en: 'Instant hourly help' }, price: 0, perMonth: false, comingNext: true },
+      { id: 'elderly-package', name: { bn: 'বয়স্ক ও রোগীর সেবা প্যাকেজ', en: 'Elderly and patient-care package' }, price: 0, perMonth: false, comingNext: true },
     ],
   },
 ]
-
-const DURATIONS_DATA: Duration[] = [
-  { id: 'one-off', months: 1, discount: 0, label: { bn: 'একবারের জন্য', en: 'One-off' } },
-  { id: 'monthly', months: 1, discount: 0, label: { bn: 'মাসিক', en: 'Monthly' } },
-  { id: '3m', months: 3, discount: 0.05, label: { bn: '৩ মাস', en: '3 months' } },
-  { id: '6m', months: 6, discount: 0.1, label: { bn: '৬ মাস', en: '6 months' } },
-  { id: '12m', months: 12, discount: 0.15, label: { bn: '১২ মাস', en: '12 months' } },
-]
-
-export const DURATIONS = deepFreeze(DURATIONS_DATA)
 
 export function getPlans(): Plan[] {
   return PLANS
