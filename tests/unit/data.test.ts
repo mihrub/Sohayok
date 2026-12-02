@@ -105,3 +105,24 @@ describe('AI breakdown', () => {
     }
   })
 })
+
+describe('fixture isolation', () => {
+  it('returns copies so mutation does not leak', () => {
+    const ws = getWorkers()
+    ws[0].name.en = 'Changed'
+    ws.reverse()
+    ws[0].reviews.length = 0
+    expect(getWorkers()[0].name.en).toBe('Rehana Akter')
+    expect(getWorker('w-rehana')!.reviews.length).toBeGreaterThan(0)
+    const log = getCareLog()
+    log.sort((a, b) => b.time.localeCompare(a.time))
+    log.length = 0
+    expect(getCareLog()).toHaveLength(10)
+    expect(getCareLog()[0].time).toBe('08:02')
+    expect(getMatches(DEMO_REQUEST)[0].worker.id).toBe('w-rehana')
+  })
+  it('keeps exported constants immutable', () => {
+    expect(Object.isFrozen(DEMO_REQUEST)).toBe(true)
+    expect(Object.isFrozen(DURATIONS)).toBe(true)
+  })
+})

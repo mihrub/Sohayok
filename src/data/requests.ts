@@ -1,8 +1,9 @@
 // SYNTHETIC DEMO DATA: generated for the Round 1 mockup; not real people.
+import { deepFreeze } from './freeze'
 import type { FairWage, ParseResult, ParsedRequest, Trade } from '@/types/domain'
 
 /** The parse of the demo sentence. Screens fall back to it when no request is stored. */
-export const DEMO_REQUEST: ParsedRequest = {
+const DEMO_REQUEST_DATA: ParsedRequest = {
   serviceType: 'care',
   trade: 'patient-attendant',
   hoursPerDay: 12,
@@ -13,6 +14,8 @@ export const DEMO_REQUEST: ParsedRequest = {
   genderPreference: 'any',
   forWhom: { bn: 'আব্বা (৭২ বছর)', en: 'Father (72)' },
 }
+
+export const DEMO_REQUEST = deepFreeze(DEMO_REQUEST_DATA)
 
 // Canned, keyword-based mock of the request parser (no AI call before Dec 11).
 const CARE_KEYWORDS = /আয়া|অ্যাটেনডেন্ট|স্ট্রোক|caregiver|attendant|stroke|elderly|father|আব্বা/i

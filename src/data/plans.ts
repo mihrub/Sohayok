@@ -1,4 +1,5 @@
 // SYNTHETIC DEMO DATA: generated for the Round 1 mockup; not real people.
+import { deepFreeze } from './freeze'
 import type { Duration, Plan } from '@/types/domain'
 
 const PLANS: Plan[] = [
@@ -25,13 +26,15 @@ const PLANS: Plan[] = [
   },
 ]
 
-export const DURATIONS: Duration[] = [
+const DURATIONS_DATA: Duration[] = [
   { id: 'one-off', months: 1, discount: 0, label: { bn: 'একবারের জন্য', en: 'One-off' } },
   { id: 'monthly', months: 1, discount: 0, label: { bn: 'মাসিক', en: 'Monthly' } },
   { id: '3m', months: 3, discount: 0.05, label: { bn: '৩ মাস', en: '3 months' } },
   { id: '6m', months: 6, discount: 0.1, label: { bn: '৬ মাস', en: '6 months' } },
   { id: '12m', months: 12, discount: 0.15, label: { bn: '১২ মাস', en: '12 months' } },
 ]
+
+export const DURATIONS = deepFreeze(DURATIONS_DATA)
 
 export function getPlans(): Plan[] {
   return PLANS
