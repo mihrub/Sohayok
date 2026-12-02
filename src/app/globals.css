@@ -133,6 +133,43 @@
   animation: demo-pop 160ms var(--ease-out) both;
 }
 
+/*
+ * Landing hero entrance: plays once on load, staggered by --reveal-delay.
+ * Each element also carries data-reveal, so reduced motion shows it at rest.
+ */
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes reveal-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes reveal-panel {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+.reveal {
+  animation: reveal-up 560ms var(--ease-out) var(--reveal-delay, 0ms) both;
+}
+
+.reveal-drop {
+  animation: reveal-drop 520ms var(--ease-out) var(--reveal-delay, 0ms) both;
+}
+
+.reveal-panel {
+  animation: reveal-panel 420ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
