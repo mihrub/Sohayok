@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+
+test("hero shows the pitch and the two doors", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("link", { name: "আমার সাহায্য দরকার" })).toHaveAttribute(
+    "href",
+    "/login?role=household",
+  );
+  await expect(page.getByRole("link", { name: "আমি কাজ করতে চাই" })).toHaveAttribute("href", "/partner/join");
+});
+
+test("calculator shows the demo defaults and reacts to baby care", async ({ page }) => {
+  await page.goto("/");
+  const salary = page.getByTestId("calc-salary");
+  await expect(salary).toContainText("৳৭,৫০০");
+  await expect(salary).toContainText("৳৯,২০০");
+  await expect(page.getByTestId("calc-mid")).toContainText("৳৮,৩০০");
+  await expect(page.getByTestId("calc-subscription")).toContainText("৳১,৮০০");
+
+  await page.getByRole("checkbox", { name: /শিশুর যত্ন/ }).check();
+  await expect(page.getByTestId("calc-mid")).toContainText("১০,৪০০");
+  await expect(page.getByRole("link", { name: /এই হিসাবে বুক করুন/ })).toHaveAttribute(
+    "href",
+    "/app/book?area=dhanmondi&flat=2bhk&tasks=sweep-mop,dishes,baby-care&hours=4&service=part-time",
+  );
+});
+
+test("call me back confirms inline and never claims a real call", async ({ page }) => {
+  await page.goto("/");
+  const form = page.getByTestId("callback-form");
+  await form.getByLabel(/মোবাইল নম্বর/).fill("১২৩");
+  await form.getByRole("button", { name: /কল ব্যাক চাই/ }).click();
+  await expect(form.getByRole("alert")).toBeVisible();
+
+  await form.getByLabel(/মোবাইল নম্বর/).fill("০১৭১১০০০০০০");
+  await form.getByRole("button", { name: /কল ব্যাক চাই/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: /৩০ মিনিটের মধ্যে/ })).toContainText("ডেমো");
+});
+
+test("EN toggle makes the hero English", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "EN", exact: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/household work/i);
+  await expect(page.getByRole("link", { name: "I need help" })).toBeVisible();
+  await expect(page.getByTestId("calc-mid")).toContainText("Tk 8,300");
+});
