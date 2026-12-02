@@ -14,8 +14,7 @@ Next.js (App Router) + React + TypeScript, static export (`output: 'export'`) de
 
 A three-sided marketplace. Each side has one persona the demo follows:
 
-- **Household, Tanvir (34):** a software engineer in Dhanmondi. His father (72) lives with him after a stroke. He needs a verified, skilled attendant fast, a replacement if she leaves, and daily care logs.
-- **Family abroad, Nusrat (41):** a daughter in Toronto whose mother lives alone in Uttara. She books and monitors care remotely, pays by card and receives alerts.
+- **Household, Tanvir Ahmed (34):** a working family in Dhanmondi (2BHK) that needs a verified part-time helper for 8:00 AM–12:00 PM, a fair wage they both agree on, and reliable records.
 - **Worker, Rehana (29):** six years as a patient attendant. She has a button phone plus a cheap Android and reads basic Bangla. She wants steady work, fair pay, safety and proof of experience. Workers never pay.
 - **B2B buyer:** care agencies, hospital discharge desks, apartment owners' associations and corporate facility managers. They verify and deploy staff and run attendance, payroll and compliance.
 - **Ops admin (internal):** approves flagged profiles and handles disputes and SOS cases.
@@ -24,17 +23,16 @@ Round 1 judges (Aethermind 2026) see the mockup through a 3-minute video and a d
 
 ## Product Purpose
 
-Shohayok (সহায়ক, "helper") is a verified, AI-matched marketplace. It turns Bangladesh's informal home-care and service workers (caregivers, nurse-aides, domestic helpers, nannies, cleaners) into formally registered micro-entrepreneurs, each with a digital ID, skill badges, digital payment history and a trust score. It targets SDG 8.3 and reports indicator 8.3.1 at platform level: every worker it onboards moves from undocumented to verified, contracted and digitally paid.
+Shohayok (সহায়ক, "helper") makes household work in Bangladesh **verified, fairly paid, safe and rewarding for the worker**, and it reaches workers even when they only have a button phone. Pitch: "We turn informal domestic work in Bangladesh into verified, fairly paid, safe jobs, and we reach even the worker with a button phone." Its three promises:
+- **Households:** verified helpers, a replacement guarantee and transparent records.
+- **Workers:** 100% of the agreed wage, a path to earn 2-3x more (a target, not a guarantee), and a welfare package: insurance, child education support, interest-free loans, hygiene and medicine kits.
+- **Society:** formal jobs, safer workplaces, no child labour, and measurable SDG progress (1, 3, 4, 5, 8, 10, 16).
 
-Success for Round 1: a judge follows one golden path from "I need a caregiver" to "she's booked, verified and logging care", sees worker formalization and the SDG 8.3 impact numbers, and understands that the AI is the team's own pipeline, not a prompt wrapper.
+The full scope is the user's Complete Guide. The binding spec is docs/superpowers/specs/2026-12-02-shohayok-round1-mockup-design-v2.md.
 
 ## Positioning
 
-Sheba.xyz sells repairs to households. Shohayok builds a verified career and record for the worker and specializes in long-term care, where trust matters most. Four edges, in pitch order:
-1. **AI-verified trust:** ID, face, skill and behaviour are checked by Shohayok's own pipeline.
-2. **Care-first:** daily care logs, vitals and alerts that families abroad can see.
-3. **Worker formalization:** income history, a trust score and skill badges that the worker owns.
-4. **B2B automation:** "we automate the back office of the home-services industry."
+Facebook groups like "Bua Lagbe?" are free but unverified, so they serve both as a competitor and as a marketing channel. Sheba.xyz is a broad home-services marketplace. Shohayok is verified, welfare-focused, voice-first, long-term household help with **zero commission on wages**. It follows the Broomees (India) trust-and-subscription model, adapted for Bangladesh with voice and IVR access, mobile-wallet salary, a safety shield and worker benefits.
 
 ## Operating Context
 
@@ -46,10 +44,11 @@ Sheba.xyz sells repairs to households. Shohayok builds a verified career and rec
 
 ## Capabilities and Constraints
 
-- Two service types: Care placements (caregiver, elderly/patient attendant, nanny, live-in helper) and On-demand home help (deep cleaning, cooking help, pest control, appliance repair).
-- Plans and prices are starting assumptions: Care Basic Tk 999/month, Care Plus Tk 2,499/month, placement fee Tk 1,000, on-demand commission 15–20%, B2B Tk 200 per active worker per month (minimum Tk 5,000), verification as a service Tk 300 per check.
-- The NID registry (Porichoy/EC) is simulated with a mock registry. All booking history is synthetic and has to be labelled as such.
-- The UI must be bilingual, Bangla and English only, with an instant toggle on every screen.
+- Services: part-time domestic help (sweeping, mopping, dishwashing), daily cook, postpartum and baby care (Japa / Daima), elderly and patient care, instant hourly help (Eid or post-event cleaning).
+- Business: a household subscription, illustratively Tk 1,800 per quarter, with zero commission on the worker's wage. Add-ons: Stepney backup, instant help, care packages. Partnership fees, B2B (apartment societies, clinics, staff housing). A welfare fund is carved from each subscription. All numbers are assumptions to be tested in the pilot.
+- NID database checks, payments and IVR are simulated in the demo. All data is synthetic and labelled.
+- AI assists and humans decide: disputes, bans, verification failures and safety alerts go to a person.
+- The UI is bilingual, Bangla and English only, with an instant toggle on every screen.
 
 ## Brand Commitments
 
