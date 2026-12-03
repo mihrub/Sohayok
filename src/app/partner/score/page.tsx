@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { ScoreScreen } from '@/components/features/score/ScoreScreen'
 
 export default function Page() {
-  return <StubPage page="score" />
+  return <ScoreScreen />
 }

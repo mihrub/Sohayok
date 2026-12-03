@@ -35,7 +35,7 @@ const TRAINING: Lesson[] = [
   { id: 'hygiene', title: loc('স্বাস্থ্যবিধি ও পরিচ্ছন্নতা', 'Hygiene and cleanliness'), minutes: 20, completed: true, score: 92, certificate: loc('স্বাস্থ্যবিধি সনদ', 'Hygiene certificate') },
   { id: 'cooking', title: loc('নিরাপদ রান্না', 'Safe cooking'), minutes: 25, completed: true, score: 88, certificate: loc('নিরাপদ রান্নার সনদ', 'Safe-cooking certificate') },
   { id: 'childcare', title: loc('শিশুর যত্ন', 'Childcare'), minutes: 30, completed: false, score: null, certificate: null },
-  { id: 'elder-care', title: loc('বয়স্কের সেবা', 'Elder care'), minutes: 30, completed: true, score: 90, certificate: loc('বয়স্ক সেবা সনদ', 'Elder-care certificate') },
+  { id: 'elder-care', title: loc('বয়স্কের সেবা (উন্নত)', 'Elder care (advanced)'), minutes: 30, completed: false, score: null, certificate: null },
   { id: 'first-aid', title: loc('প্রাথমিক চিকিৎসা ও কাজের অধিকার', 'First aid and workplace rights'), minutes: 25, completed: false, score: null, certificate: null },
 ]
 
@@ -52,7 +52,7 @@ export function getScore(workerId: string): Score {
   const components: ScoreComponent[] = COMPONENTS.map((c, i) => ({ key: c.key, label: c.label, weight: c.weight, value: values[i] }))
   const next: Record<1 | 2 | 3, { bn: string; en: string }> = {
     1: loc('৬০টি শিফট পূর্ণ করে ৪.৫ রেটিং ধরে রাখুন, তাহলে টিয়ার ২ পাবেন', 'Complete 60 shifts at a 4.5 rating to reach Tier 2'),
-    2: loc('শিশুর যত্ন কোর্সটি শেষ করলে টিয়ার ৩ এর পথে এগোবেন', 'Complete this course to reach Tier 3: Childcare'),
+    2: loc('বয়স্কের সেবা কোর্সটি শেষ করলে টিয়ার ৩-এ পৌঁছাবেন', 'Complete the Elder Care course to reach Tier 3'),
     3: loc('আপনি সর্বোচ্চ টিয়ারে আছেন। রেটিং ৪.৮ ধরে রাখুন', 'You are at the top tier. Keep your rating at 4.8'),
   }
   return {

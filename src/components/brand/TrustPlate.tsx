@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useLang } from '@/i18n/LanguageProvider'
 
 type PlateSize = 'sm' | 'lg'
@@ -13,6 +14,8 @@ type TrustPlateProps = {
   score: number
   size?: PlateSize
   className?: string
+  /** Draws the score figure instead of plain text, e.g. a rolling number. The plate's name still reads `score`. */
+  scoreSlot?: ReactNode
 }
 
 const sizes: Record<
@@ -49,7 +52,7 @@ const LABEL = { bn: 'আস্থা', en: 'Trust' }
  * top band, the plate ID sits large below, and the trust score is painted on a
  * marigold tag at the right like a fitness sticker.
  */
-export function TrustPlate({ district, plateId, score, size = 'sm', className = '' }: TrustPlateProps) {
+export function TrustPlate({ district, plateId, score, size = 'sm', className = '', scoreSlot }: TrustPlateProps) {
   const { lang, fmt } = useLang()
   const s = sizes[size]
   const clamped = Math.min(Math.max(Math.round(score), 0), 100)
@@ -84,7 +87,7 @@ export function TrustPlate({ district, plateId, score, size = 'sm', className = 
           className={`flex flex-col items-center justify-center border-l border-ink bg-marigold text-center leading-none ${s.cell}`}
         >
           <span className={`font-semibold leading-[1.3] ${s.label}`}>{LABEL[lang]}</span>
-          <span className={`font-bold leading-[1.1] ${s.num}`}>{value}</span>
+          <span className={`font-bold leading-[1.1] ${s.num}`}>{scoreSlot ?? value}</span>
           <span className={`font-semibold leading-[1.3] ${s.of}`}>/{max}</span>
         </div>
       </div>
