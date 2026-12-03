@@ -44,7 +44,7 @@ const SCENARIOS: IvrScenario[] = [
     title: { bn: 'মিসড কল দিয়ে চেক-ইন', en: 'Check-in by missed call' },
     lines: [
       { speaker: 'worker', text: { bn: 'বাসায় পৌঁছে হটলাইনে একটি মিসড কল দিলেন', en: 'Arrived and gave a missed call to the hotline' } },
-      { speaker: 'system', text: { bn: 'নম্বর মিলেছে। চুক্তির ঠিকানায় চেক-ইন, সকাল ৮:১০। অবস্থান শুধু চেক-ইনের সময়, সম্মতিতে।', en: 'Number matched. Checked in at the contract address, 8:10 AM. Location only at check-in, with consent.' } },
+      { speaker: 'system', text: { bn: 'নম্বর মিলেছে। চুক্তির ঠিকানায় চেক-ইন, সকাল ৭:৫৮। অবস্থান শুধু চেক-ইনের সময়, সম্মতিতে।', en: 'Number matched. Checked in at the contract address, 7:58 AM. Location only at check-in, with consent.' } },
       { speaker: 'ivr', text: { bn: 'আপনার চেক-ইন হয়েছে। কাজ শেষে আবার কল দিন।', en: 'You are checked in. Call again when the work ends.' } },
     ],
     outcome: { bn: 'চেক-ইন নথিভুক্ত। ইন্টারনেট ছাড়াই।', en: 'Check-in logged, no internet needed.' },

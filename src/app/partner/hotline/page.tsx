@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { HotlineScreen } from '@/components/features/ivr/HotlineScreen'
 
 export default function Page() {
-  return <StubPage page="hotline" />
+  return <HotlineScreen />
 }
