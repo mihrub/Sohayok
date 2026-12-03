@@ -1,4 +1,4 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { WorkerProfile } from '@/components/features/match/WorkerProfile'
 import { getWorkers } from '@/data'
 
 export const dynamicParams = false
@@ -8,6 +8,6 @@ export function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await params
-  return <StubPage page="worker" />
+  const { id } = await params
+  return <WorkerProfile id={id} />
 }

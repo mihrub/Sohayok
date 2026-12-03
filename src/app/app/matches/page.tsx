@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { MatchesScreen } from '@/components/features/match/MatchesScreen'
 
 export default function Page() {
-  return <StubPage page="matches" />
+  return <MatchesScreen />
 }
