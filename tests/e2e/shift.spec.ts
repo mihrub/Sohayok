@@ -51,6 +51,21 @@ test("SOS: holding for 1.5 seconds alerts the emergency team", async ({ page }) 
   await expect(page.getByText(/আপনার শেষ যাচাই করা কর্মস্থল আপনার জরুরি যোগাযোগকে পাঠানো হয়েছে/)).toBeVisible();
 });
 
+test("SOS stays reachable at 390 when the worker scrolls to the end of the confirm step", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/partner");
+  await page.getByRole("radio", { name: /কিউআর/ }).check();
+  await page.getByRole("button", { name: /স্ক্যান করুন \(ডেমো\)/ }).click();
+  await page.getByRole("button", { name: /চেক আউট করুন/ }).click({ timeout: 4000 });
+  await expect(page.getByRole("button", { name: /কাজ শেষ/ })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const sos = page.getByRole("button", { name: /SOS/ }).first();
+  await expect(sos).toBeInViewport({ ratio: 1 });
+  await sos.click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expect(page.getByTestId("sos-hold")).toBeVisible();
+});
+
 test("SOS: releasing early cancels", async ({ page }) => {
   await page.goto("/partner");
   await page.getByRole("button", { name: /SOS/ }).first().click();

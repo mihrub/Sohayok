@@ -33,7 +33,7 @@ export function RangeMeter({ low, mid, high, floor }: { low: number; mid: number
       />
       <span className={`absolute top-1 h-5 w-[3px] -translate-x-1/2 rounded-full bg-pink ${move}`} style={{ left: at(floor) }} />
       <span
-        className={`absolute top-0.5 size-6 -translate-x-1/2 rounded-full border-[3px] border-tin-50 bg-green-700 shadow-[0_1px_3px_rgb(19_32_27/0.35)] ${move}`}
+        className={`absolute top-0.5 size-6 -translate-x-1/2 rounded-full border-[3px] border-tin-50 bg-green-700 shadow-[0_1px_3px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] ${move}`}
         style={{ left: at(mid) }}
       />
     </div>
@@ -103,7 +103,7 @@ export function Calculator() {
                 <div className="relative grid grid-cols-4 rounded-xl border border-tin-300 bg-tin-200 p-1">
                   <span
                     aria-hidden
-                    className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-[9px] bg-green-700 shadow-[0_1px_2px_rgb(19_32_27/0.25)] transition-transform duration-200 ease-out"
+                    className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/4)] rounded-[9px] bg-green-700 shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-transform duration-200 ease-out"
                     style={{ transform: `translateX(${flatIndex * 100}%)` }}
                   />
                   {FLATS.map((f) => (
@@ -166,7 +166,7 @@ export function Calculator() {
                 <p id={`${ids}-hours`} className={legend}>
                   {c.hours}
                 </p>
-                <div className="inline-flex items-center rounded-xl border border-tin-300 bg-tin-50 p-1 shadow-[inset_0_1px_2px_rgb(19_32_27/0.06)]">
+                <div className="inline-flex items-center rounded-xl border border-tin-300 bg-tin-50 p-1 shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--color-ink)_6%,transparent)]">
                   <button
                     type="button"
                     aria-label={c.fewer}

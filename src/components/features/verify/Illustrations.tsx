@@ -31,7 +31,7 @@ export function Face({ eyesClosed = false, className = '' }: { eyesClosed?: bool
       <path d="M46.5 53.5c2.2-1.4 4.8-1.6 7-.6M66.5 52.9c2.2-1 4.8-.8 7 .6" stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" fill="none" />
       <ellipse cx="51" cy="61" rx="3" ry="3.6" fill="var(--color-ink)" style={eye} />
       <ellipse cx="69" cy="61" rx="3" ry="3.6" fill="var(--color-ink)" style={eye} />
-      <path d="M60 64v7" stroke="rgb(19 32 27 / 0.35)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M60 64v7" stroke="color-mix(in srgb, var(--color-ink) 35%, transparent)" strokeWidth="2" strokeLinecap="round" />
       <path d="M52.5 77.5c4.6 3.6 10.4 3.6 15 0" stroke="var(--color-ink)" strokeWidth="2.2" strokeLinecap="round" fill="none" />
       {/* orna over the shoulders */}
       <path d="M8 140c3-26 22-38 52-38s49 12 52 38Z" fill="var(--color-pink)" />
@@ -58,7 +58,7 @@ export function Viewfinder({ children, footer }: { children: ReactNode; footer?:
 /** The front of an ID card in the frame; a scanning line sweeps it while the photo is taken. */
 export function IdCardCapture({ state }: { state: CheckState | 'idle' }) {
   const read = state === 'done'
-  const value = read ? 'var(--color-green-700)' : 'rgb(19 32 27 / 0.42)'
+  const value = read ? 'var(--color-green-700)' : 'color-mix(in srgb, var(--color-ink) 42%, transparent)'
   const rows = [
     { y: 54, w: 132 },
     { y: 72, w: 104 },
@@ -68,32 +68,32 @@ export function IdCardCapture({ state }: { state: CheckState | 'idle' }) {
   ]
   return (
     <div className="relative mx-auto w-full max-w-[268px]">
-      <svg viewBox="0 0 300 190" aria-hidden focusable="false" className="block w-full drop-shadow-[0_6px_10px_rgb(0_0_0/0.35)]">
-        <rect x="0.5" y="0.5" width="299" height="189" rx="12" fill="var(--color-tin-50)" stroke="rgb(19 32 27 / 0.25)" />
+      <svg viewBox="0 0 300 190" aria-hidden focusable="false" className="block w-full drop-shadow-[0_6px_10px_color-mix(in_srgb,var(--color-ink)_35%,transparent)]">
+        <rect x="0.5" y="0.5" width="299" height="189" rx="12" fill="var(--color-tin-50)" stroke="color-mix(in srgb, var(--color-ink) 25%, transparent)" />
         <path d="M12.5.5h275a12 12 0 0 1 12 12V36H.5V12.5a12 12 0 0 1 12-12Z" fill="var(--color-green-700)" />
         <rect x="16" y="11" width="128" height="6" rx="3" fill="var(--color-tin)" opacity="0.85" />
         <rect x="16" y="22" width="84" height="4.5" rx="2.25" fill="var(--color-tin)" opacity="0.55" />
         <circle cx="276" cy="18" r="9" fill="none" stroke="var(--color-marigold)" strokeWidth="3" />
-        <rect x="16" y="46" width="74" height="92" rx="6" fill="var(--color-tin-200)" stroke="rgb(19 32 27 / 0.15)" />
+        <rect x="16" y="46" width="74" height="92" rx="6" fill="var(--color-tin-200)" stroke="color-mix(in srgb, var(--color-ink) 15%, transparent)" />
         <svg x="16" y="50" width="74" height="88" viewBox="0 0 120 140" preserveAspectRatio="xMidYMax meet">
           <Face />
         </svg>
         {rows.map((r) => (
           <g key={r.y}>
-            <rect x="104" y={r.y - 8} width="34" height="4" rx="2" fill="rgb(19 32 27 / 0.22)" />
+            <rect x="104" y={r.y - 8} width="34" height="4" rx="2" fill="color-mix(in srgb, var(--color-ink) 22%, transparent)" />
             <rect x="104" y={r.y} width={r.w} height="6.5" rx="3.25" fill={value} style={{ transition: 'fill 200ms ease-out' }} />
           </g>
         ))}
         <rect x="16" y="148" width="34" height="26" rx="4" fill="var(--color-marigold)" stroke="var(--color-marigold-600)" />
         <path d="M16 161h34M33 148v26M24 148v8M42 166v8" stroke="var(--color-marigold-600)" strokeWidth="1.5" />
         {[152, 163, 174].map((y, i) => (
-          <rect key={y} x="64" y={y} width={[214, 196, 168][i]} height="4" rx="2" fill="rgb(19 32 27 / 0.2)" />
+          <rect key={y} x="64" y={y} width={[214, 196, 168][i]} height="4" rx="2" fill="color-mix(in srgb, var(--color-ink) 20%, transparent)" />
         ))}
       </svg>
       {state === 'running' ? (
         <span
           aria-hidden
-          className="scan-line absolute inset-x-1 h-[3px] rounded-full bg-marigold shadow-[0_0_14px_3px_rgb(242_167_27/0.65)]"
+          className="scan-line absolute inset-x-1 h-[3px] rounded-full bg-marigold shadow-[0_0_14px_3px_color-mix(in_srgb,var(--color-marigold)_65%,transparent)]"
         />
       ) : null}
       {read ? (
@@ -120,7 +120,7 @@ export function SelfieCapture({
   counter: string
 }) {
   const ring =
-    state === 'done' ? 'var(--color-ok)' : state === 'running' ? 'var(--color-marigold)' : 'rgb(244 246 245 / 0.55)'
+    state === 'done' ? 'var(--color-ok)' : state === 'running' ? 'var(--color-marigold)' : 'color-mix(in srgb, var(--color-tin) 55%, transparent)'
   return (
     <Viewfinder
       footer={
@@ -141,7 +141,7 @@ export function SelfieCapture({
               <ellipse cx="100" cy="116" rx="78" ry="104" />
             </clipPath>
           </defs>
-          <ellipse cx="100" cy="116" rx="78" ry="104" fill="rgb(244 246 245 / 0.08)" />
+          <ellipse cx="100" cy="116" rx="78" ry="104" fill="color-mix(in srgb, var(--color-tin) 8%, transparent)" />
           <g clipPath="url(#selfie-oval)">
             <svg x="16" y="38" width="168" height="196" viewBox="0 0 120 140">
               <Face eyesClosed={eyesClosed} />
@@ -198,7 +198,7 @@ export function Medal({ badge, size = 'lg' }: { badge: Badge; size?: 'lg' | 'sm'
       </svg>
       <span
         className={`relative inline-flex items-center justify-center rounded-full border-ink ${METAL[badge]} ${
-          lg ? 'mt-0 size-[96px] border-[3px] shadow-[0_3px_0_rgb(19_32_27/0.35)]' : 'size-9 border-2'
+          lg ? 'mt-0 size-[96px] border-[3px] shadow-[0_3px_0_color-mix(in_srgb,var(--color-ink)_35%,transparent)]' : 'size-9 border-2'
         }`}
       >
         <span className={`absolute rounded-full border border-ink/25 ${lg ? 'inset-[7px]' : 'inset-[3px]'}`} />

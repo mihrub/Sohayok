@@ -22,13 +22,18 @@
   /* Derived shades */
   --color-green-800: #0F4D3B; /* secondary hover */
   --color-marigold-600: #E09A12; /* primary hover, ink on it 7.0:1 */
+  --color-marigold-700: #B87C0A; /* painted edge under marigold surfaces */
   --color-tin-50: #FBFCFB; /* raised surface: cards, sheets, plates */
   --color-tin-200: #E6ECE9; /* subtle fill, progress track */
   --color-tin-300: #CCD6D1; /* hairlines, input borders */
   --color-ink-muted: #4B5D55; /* secondary text, 6.5:1 on tin */
   --color-ok-700: #176B3B; /* ok text on tints */
+  --color-ok-800: #135C32; /* the Green confirm tile's hover */
+  --color-ok-900: #0F4D2A; /* painted edge under ok-700 surfaces */
   --color-alert-700: #A82822; /* alert text on tints, danger hover */
   --color-sky-700: #1B6A8F; /* info text on tints */
+  --color-sky-800: #165A79; /* sky-700 button hover */
+  --color-sky-900: #124B66; /* painted edge under sky-700 surfaces */
   --color-pink-700: #B52D5F;
   --color-silver: #D5DDE1; /* skill badge metal */
   --color-bronze: #C98A5B; /* skill badge metal, ink on it 5.8:1 */

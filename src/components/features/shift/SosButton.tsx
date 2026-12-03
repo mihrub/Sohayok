@@ -132,7 +132,7 @@ function HoldButton({ onDone, describedBy }: HoldProps) {
         }}
         onBlur={release}
         onContextMenu={(e) => e.preventDefault()}
-        className="relative grid size-[156px] touch-none place-items-center rounded-full border-4 border-tin-50 bg-alert text-tin-50 shadow-[0_3px_0_var(--color-alert-700),0_10px_24px_-8px_rgb(168_40_34/0.55)] transition-[transform,background-color,box-shadow] duration-[160ms] ease-out select-none [-webkit-touch-callout:none] data-holding:scale-[0.97] data-holding:bg-alert-700 data-holding:shadow-[0_1px_0_var(--color-alert-700),0_4px_12px_-6px_rgb(168_40_34/0.5)] motion-reduce:data-holding:scale-100"
+        className="relative grid size-[156px] touch-none place-items-center rounded-full border-4 border-tin-50 bg-alert text-tin-50 shadow-[0_3px_0_var(--color-alert-700),0_10px_24px_-8px_color-mix(in_srgb,var(--color-alert-700)_55%,transparent)] transition-[transform,background-color,box-shadow] duration-[160ms] ease-out select-none [-webkit-touch-callout:none] data-holding:scale-[0.97] data-holding:bg-alert-700 data-holding:shadow-[0_1px_0_var(--color-alert-700),0_4px_12px_-6px_color-mix(in_srgb,var(--color-alert-700)_50%,transparent)] motion-reduce:data-holding:scale-100"
       >
         <span className="grid justify-items-center gap-1">
           <Siren aria-hidden className="size-10" strokeWidth={2.1} />
@@ -175,11 +175,11 @@ export function SosButton() {
         aria-haspopup="dialog"
         aria-label={s.label}
         onClick={() => setOpen(true)}
-        className="press inline-flex min-h-14 shrink-0 items-center gap-2 rounded-2xl border-2 border-alert-700 bg-alert py-1.5 pr-4 pl-3 text-tin-50 shadow-[0_2px_0_var(--color-alert-700),0_6px_14px_-6px_rgb(168_40_34/0.6)] hover:bg-alert-700"
+        className="press inline-flex min-h-13 shrink-0 items-center gap-2 rounded-2xl border-2 border-alert-700 bg-alert py-1 pr-3.5 pl-2.5 text-tin-50 shadow-[0_2px_0_var(--color-alert-700),0_6px_14px_-6px_color-mix(in_srgb,var(--color-alert-700)_60%,transparent)] hover:bg-alert-700"
       >
-        <Siren aria-hidden className="size-7" strokeWidth={2.2} />
+        <Siren aria-hidden className="size-6" strokeWidth={2.2} />
         <span aria-hidden className="grid justify-items-start leading-none">
-          <span lang="en" className="text-[21px] font-bold tracking-[0.04em]">
+          <span lang="en" className="text-[19px] font-bold tracking-[0.04em]">
             {s.button}
           </span>
           <span className="mt-1 text-[13px] font-semibold text-tin-50/95 [&:lang(bn)]:text-[14px]">{s.word}</span>

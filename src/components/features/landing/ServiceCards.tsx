@@ -68,7 +68,7 @@ export function ServiceCards() {
                 >
                   <span
                     aria-hidden
-                    className={`inline-flex size-12 items-center justify-center rounded-full shadow-[inset_0_0_0_2px_rgb(19_32_27/0.12)] sm:size-14 ${PAINT[i % PAINT.length]}`}
+                    className={`inline-flex size-12 items-center justify-center rounded-full shadow-[inset_0_0_0_2px_color-mix(in_srgb,var(--color-ink)_12%,transparent)] sm:size-14 ${PAINT[i % PAINT.length]}`}
                   >
                     <Icon className="size-6 sm:size-7" strokeWidth={1.8} />
                   </span>

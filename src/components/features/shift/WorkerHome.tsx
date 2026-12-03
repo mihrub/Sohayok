@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useReducer, useRef, type ReactNode } from 'react'
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Award, Check, CircleCheck, LifeBuoy, LoaderCircle, LogIn, LogOut, MapPin, Mic, PhoneIncoming, ScanLine, SlidersHorizontal } from 'lucide-react'
 import { ActionDock, DEMO_TODAY, dateLabel, screenRoot } from '@/components/features/booking/parts'
 import { clock, fill, possessive } from '@/components/features/landing/parts'
@@ -86,6 +86,28 @@ export function WorkerHome() {
   const [s, dispatch] = useReducer(reducer, INITIAL)
   const sectionRef = useRef<HTMLHeadingElement>(null)
   const bannerRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const [headerH, setHeaderH] = useState(72)
+  const [stuck, setStuck] = useState(false)
+
+  // The SOS band sticks right under the shell header, whatever its height in either language.
+  useEffect(() => {
+    const header = document.getElementById('content')?.previousElementSibling
+    if (!(header instanceof HTMLElement)) return
+    const measure = () => setHeaderH(header.offsetHeight)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(header)
+    return () => ro.disconnect()
+  }, [])
+  // Once the band is stuck, a hairline and a soft shadow separate it from the content under it.
+  useEffect(() => {
+    const el = sentinelRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: `-${headerH}px 0px 0px 0px` })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [headerH])
   const firstPhase = useRef(true)
 
   // Simulated waits live here, so leaving the screen cancels them.
@@ -200,10 +222,17 @@ export function WorkerHome() {
 
   return (
     <div className={`${screenRoot} gap-5`}>
-      {/* Greeting and the SOS, both in the first glance */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="grid min-w-0 gap-0.5 pt-0.5">
-          <h1 className="text-[1.5rem] leading-snug font-bold [&:lang(bn)]:text-[1.6rem]">{fill(sh.greeting, { name: firstName })}</h1>
+      {/* Greeting and the SOS: a band that sticks under the header, so the SOS is one tap away at every scroll position */}
+      <div ref={sentinelRef} aria-hidden className="-mb-5 h-0" />
+      <div
+        data-sos-band
+        style={{ top: headerH }}
+        className={`sticky z-20 -mx-4 -my-2 flex items-center justify-between gap-3 border-b bg-tin px-4 py-2 transition-[border-color,box-shadow] duration-200 ease-out ${
+          stuck ? 'border-tin-300 shadow-[0_8px_14px_-12px_color-mix(in_srgb,var(--color-ink)_40%,transparent)]' : 'border-transparent'
+        }`}
+      >
+        <div className="grid min-w-0 gap-0.5">
+          <h1 className="text-[1.35rem] leading-snug font-bold [&:lang(bn)]:text-[1.45rem]">{fill(sh.greeting, { name: firstName })}</h1>
           <p className={`${smallText} text-ink-muted`}>{dateLabel(DEMO_TODAY, lang, { weekday: true, year: false })}</p>
         </div>
         <SosButton />
@@ -370,7 +399,7 @@ function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void;
       {children}
       <span aria-hidden className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ease-out ${on ? 'bg-green-700' : 'bg-tin-300'}`}>
         <span
-          className={`absolute top-1 left-1 size-5 rounded-full bg-tin-50 shadow-[0_1px_2px_rgb(19_32_27/0.3)] transition-transform duration-200 ease-out ${on ? 'translate-x-5' : ''}`}
+          className={`absolute top-1 left-1 size-5 rounded-full bg-tin-50 shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_30%,transparent)] transition-transform duration-200 ease-out ${on ? 'translate-x-5' : ''}`}
         />
       </span>
     </button>

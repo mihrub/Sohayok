@@ -21,7 +21,7 @@ export function StepIntro({ icon: Icon, title, body, headingRef }: IntroProps) {
     <div className="flex items-start gap-3.5">
       <span
         aria-hidden
-        className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-green-700 text-marigold shadow-[0_2px_0_rgb(19_32_27/0.25)]"
+        className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-green-700 text-marigold shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_25%,transparent)]"
       >
         <Icon className="size-6" strokeWidth={2.1} />
       </span>
@@ -38,7 +38,7 @@ export function StepIntro({ icon: Icon, title, body, headingRef }: IntroProps) {
 /** A determinate bar that fills over the simulated wait, so "checking" has a visible end. */
 export function WaitBar({ ms, tone = 'sky' }: { ms: number; tone?: 'sky' | 'green' }) {
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_rgb(19_32_27/0.08)]">
+    <div className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_color-mix(in_srgb,var(--color-ink)_8%,transparent)]">
       <div
         data-reveal
         className={`wait-fill h-full rounded-full ${tone === 'sky' ? 'bg-sky-700' : 'bg-green-700'}`}

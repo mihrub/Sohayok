@@ -249,7 +249,7 @@ export function FaceStep({ state, ms }: { state: StepState; ms: number }) {
             aria-valuemax={1}
             aria-valuenow={done ? score : 0}
             aria-valuetext={done ? `${dec(score)}, ${fill(f.line, { n: dec(FACE_THRESHOLD) })}` : f.working}
-            className="relative mt-1 h-3.5 rounded-full bg-tin-200 shadow-[inset_0_1px_1px_rgb(19_32_27/0.1)]"
+            className="relative mt-1 h-3.5 rounded-full bg-tin-200 shadow-[inset_0_1px_1px_color-mix(in_srgb,var(--color-ink)_10%,transparent)]"
           >
             <div
               data-reveal
@@ -469,7 +469,7 @@ export function GatePass({ badge }: { badge: BadgeLevel }) {
       className="mx-auto w-full max-w-[330px] overflow-hidden rounded-[18px] border-2 border-ink bg-tin-50 shadow-raised"
     >
       <div className="surface-dark relative bg-green-900 px-4 pt-5 pb-3">
-        <span aria-hidden className="absolute top-2 left-1/2 h-2 w-14 -translate-x-1/2 rounded-full bg-ink/70 shadow-[inset_0_1px_2px_rgb(0_0_0/0.5)]" />
+        <span aria-hidden className="absolute top-2 left-1/2 h-2 w-14 -translate-x-1/2 rounded-full bg-ink/70 shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--color-ink)_50%,transparent)]" />
         <div className="flex items-center justify-between gap-3">
           <Logo size="sm" tone="green" />
           <span className="text-[14px] leading-tight font-bold text-marigold [&:lang(bn)]:text-[15px]">{g.pass}</span>

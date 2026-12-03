@@ -92,7 +92,7 @@ export function Hotline() {
                 <li key={l.key} className="flex items-center gap-3 text-[16px] leading-snug font-semibold">
                   <span
                     aria-hidden
-                    className={`tabular inline-flex size-10 shrink-0 items-center justify-center rounded-[11px] text-[17px] font-bold shadow-[0_2px_0_rgb(19_32_27/0.35)] ${KEY_PAINT[l.key]}`}
+                    className={`tabular inline-flex size-10 shrink-0 items-center justify-center rounded-[11px] text-[17px] font-bold shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_35%,transparent)] ${KEY_PAINT[l.key]}`}
                   >
                     {digits(l.key, lang)}
                   </span>

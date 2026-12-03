@@ -5,7 +5,7 @@ import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode 
 /** Shared look for text inputs, selects and textareas placed inside a Field. */
 export const inputClass =
   'block w-full min-h-11 rounded-[10px] border border-tin-300 bg-tin-50 px-3.5 py-2.5 text-base leading-normal text-ink ' +
-  'shadow-[inset_0_1px_2px_rgb(19_32_27/0.06)] transition-[border-color,box-shadow] duration-150 ease-out ' +
+  'shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--color-ink)_6%,transparent)] transition-[border-color,box-shadow] duration-150 ease-out ' +
   'placeholder:text-ink-muted hover:border-ink-muted/60 ' +
   'focus-visible:border-green-700 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-green-700/35 ' +
   'aria-invalid:border-alert disabled:cursor-not-allowed disabled:bg-tin-200 disabled:text-ink-muted'

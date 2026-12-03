@@ -65,7 +65,7 @@ export function LandingNav() {
       </a>
       <header
         data-scrolled={scrolled || open}
-        className="group/nav surface-dark sticky top-0 z-40 bg-green-900 transition-shadow duration-200 ease-out data-[scrolled=true]:shadow-[0_10px_24px_-14px_rgb(0_0_0/0.55)]"
+        className="group/nav surface-dark sticky top-0 z-40 bg-green-900 transition-shadow duration-200 ease-out data-[scrolled=true]:shadow-[0_10px_24px_-14px_color-mix(in_srgb,var(--color-ink)_55%,transparent)]"
       >
         <div className={`${wrap} flex h-16 items-center gap-3 md:h-[72px]`}>
           <Link href="/" aria-label={t.common.brand} className="press mr-auto rounded-md no-underline" onClick={close}>

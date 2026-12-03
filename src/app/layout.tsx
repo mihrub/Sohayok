@@ -14,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // The browser bar cannot read CSS variables: this is --color-green-900 from globals.css, by value.
   themeColor: "#0B3B2E",
 };
 

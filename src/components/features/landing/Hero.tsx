@@ -17,7 +17,7 @@ const delay = (ms: number) => ({ '--reveal-delay': `${ms}ms` }) as CSSProperties
 // Both doors share one shape: a painted double rule inside a big tile, an arrow that steps on hover.
 const door =
   'press group relative flex min-h-14 w-full items-center justify-center gap-3 rounded-[14px] border-2 px-6 py-3 ' +
-  'text-[1.15rem] leading-snug font-bold no-underline shadow-[0_2px_0_rgb(0_0_0/0.25),0_12px_24px_-12px_rgb(0_0_0/0.6)] ' +
+  'text-[1.15rem] leading-snug font-bold no-underline shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_25%,transparent),0_12px_24px_-12px_color-mix(in_srgb,var(--color-ink)_60%,transparent)] ' +
   'before:pointer-events-none before:absolute before:inset-[5px] before:rounded-[9px] before:border-[1.5px] ' +
   'sm:min-h-16 sm:text-[1.25rem]'
 

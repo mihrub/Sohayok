@@ -44,7 +44,7 @@ export function TaskConfirm({ onGreen, onYellow, disabled, headingRef }: Confirm
       <VoicePrompt text={c.prompt} spoken={bn.shift.confirm.prompt} />
 
       <div id="confirm-choices" role="group" aria-label={c.choices} className="grid scroll-mb-[152px] grid-cols-2 gap-3">
-        <button type="button" disabled={disabled} onClick={onGreen} className={`${tile} border-ok-700 bg-ok-700 text-tin-50 shadow-[0_3px_0_#0f4d2a] hover:bg-[#135c32]`}>
+        <button type="button" disabled={disabled} onClick={onGreen} className={`${tile} border-ok-700 bg-ok-700 text-tin-50 shadow-[0_3px_0_var(--color-ok-900)] hover:bg-ok-800`}>
           <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-full bg-tin-50 text-ok-700">
             <CircleCheck className="size-9" strokeWidth={2.4} />
           </span>
@@ -53,7 +53,7 @@ export function TaskConfirm({ onGreen, onYellow, disabled, headingRef }: Confirm
             {c.greenSub}
           </span>
         </button>
-        <button type="button" disabled={disabled} onClick={onYellow} className={`${tile} border-marigold-600 bg-marigold text-ink shadow-[0_3px_0_#b87c0a] hover:bg-marigold-600`}>
+        <button type="button" disabled={disabled} onClick={onYellow} className={`${tile} border-marigold-600 bg-marigold text-ink shadow-[0_3px_0_var(--color-marigold-700)] hover:bg-marigold-600`}>
           <span aria-hidden className="inline-flex size-14 items-center justify-center rounded-full bg-ink text-marigold">
             <TriangleAlert className="size-8" strokeWidth={2.4} />
           </span>
@@ -81,7 +81,7 @@ export function ConfirmOutcome({ outcome, headingRef }: { outcome: Outcome; head
         <span
           data-reveal
           aria-hidden
-          className="badge-pop relative inline-flex size-[76px] items-center justify-center rounded-full border-[3px] border-ink bg-ok shadow-[0_3px_0_rgb(19_32_27/0.35)]"
+          className="badge-pop relative inline-flex size-[76px] items-center justify-center rounded-full border-[3px] border-ink bg-ok shadow-[0_3px_0_color-mix(in_srgb,var(--color-ink)_35%,transparent)]"
           style={{ '--reveal-delay': '40ms' } as CSSProperties}
         >
           <Rosette tone="tin" className="absolute -top-3 -right-3 size-8" />
@@ -98,7 +98,7 @@ export function ConfirmOutcome({ outcome, headingRef }: { outcome: Outcome; head
 
   const Icon = outcome === 'yellow' ? PhoneCall : Mic
   return (
-    <section aria-labelledby="outcome-title" className="grid scroll-mt-24 gap-3 rounded-2xl border-2 border-marigold-600/60 bg-marigold/12 p-5">
+    <section aria-labelledby="outcome-title" className="grid scroll-mt-24 gap-3 rounded-2xl border-2 border-marigold-700 bg-marigold/35 p-5">
       <div className="flex items-start gap-3.5">
         <span aria-hidden className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-ink text-marigold">
           <Icon className="size-6" strokeWidth={2.3} />

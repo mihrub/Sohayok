@@ -218,7 +218,7 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
           <p id={`${ids}-hours`} className={legendClass}>
             {b.hours}
           </p>
-          <div className="inline-flex items-center rounded-xl border border-tin-300 bg-tin-50 p-1 shadow-[inset_0_1px_2px_rgb(19_32_27/0.06)]">
+          <div className="inline-flex items-center rounded-xl border border-tin-300 bg-tin-50 p-1 shadow-[inset_0_1px_2px_color-mix(in_srgb,var(--color-ink)_6%,transparent)]">
             <button
               type="button"
               aria-label={t.landing.calculator.fewer}

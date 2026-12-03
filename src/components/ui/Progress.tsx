@@ -30,7 +30,7 @@ export function Progress({ value, max = 100, label, valueText, className = '' }:
         aria-valuemax={max}
         aria-valuenow={clamped}
         aria-valuetext={readout}
-        className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_rgb(19_32_27/0.08)]"
+        className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_color-mix(in_srgb,var(--color-ink)_8%,transparent)]"
       >
         <div
           className="h-full rounded-full bg-green-700 transition-transform duration-250 ease-out"

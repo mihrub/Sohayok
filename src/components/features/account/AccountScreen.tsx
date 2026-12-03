@@ -48,7 +48,7 @@ export function AccountScreen() {
         <div className="flex items-center gap-3.5 border-t border-tin-200 pt-4">
           <span
             aria-hidden
-            className="tabular inline-flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-marigold bg-green-700 text-[19px] font-bold tracking-[0.02em] text-tin-50 shadow-[0_2px_0_rgb(19_32_27/0.22)]"
+            className="tabular inline-flex size-14 shrink-0 items-center justify-center rounded-full border-2 border-marigold bg-green-700 text-[19px] font-bold tracking-[0.02em] text-tin-50 shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_22%,transparent)]"
           >
             {INITIALS}
           </span>

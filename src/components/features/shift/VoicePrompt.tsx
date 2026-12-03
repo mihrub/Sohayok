@@ -61,7 +61,7 @@ export function VoicePrompt({ text, spoken }: Props) {
         type="button"
         onClick={play}
         aria-pressed={playing}
-        className="press grid min-h-[72px] w-[72px] shrink-0 content-center justify-items-center gap-1 rounded-2xl bg-sky-700 px-1 text-[14px] leading-tight font-bold text-tin-50 shadow-[0_2px_0_#124b66] hover:bg-[#165a79] [&:lang(bn)]:text-[15px]"
+        className="press grid min-h-[72px] w-[72px] shrink-0 content-center justify-items-center gap-1 rounded-2xl bg-sky-700 px-1 text-[14px] leading-tight font-bold text-tin-50 shadow-[0_2px_0_var(--color-sky-900)] hover:bg-sky-800 [&:lang(bn)]:text-[15px]"
       >
         <span aria-hidden className="inline-flex h-6 items-center">
           {playing ? (

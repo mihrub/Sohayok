@@ -182,7 +182,7 @@ export function JoinForm() {
 
       <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 px-4 pt-3.5 pb-3 shadow-raised">
         <div className="flex items-start gap-3.5">
-          <span aria-hidden className="relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_rgb(0_0_0/0.25)]">
+          <span aria-hidden className="relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_25%,transparent)]">
             {listening === 'all' ? <span className="mic-ring absolute inset-0 rounded-full border-2 border-marigold opacity-0" /> : null}
             <Mic className="size-7" strokeWidth={2.25} />
           </span>

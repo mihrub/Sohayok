@@ -29,11 +29,11 @@ const sizes: Record<ButtonSize, string> = {
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'border-marigold-600 bg-marigold text-ink shadow-[0_1px_2px_rgb(19_32_27/0.18)] hover:bg-marigold-600',
+    'border-marigold-600 bg-marigold text-ink shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] hover:bg-marigold-600',
   secondary:
-    'border-green-700 bg-green-700 text-tin shadow-[0_1px_2px_rgb(19_32_27/0.18)] hover:border-green-800 hover:bg-green-800',
+    'border-green-700 bg-green-700 text-tin shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] hover:border-green-800 hover:bg-green-800',
   ghost: 'border-transparent bg-transparent text-current hover:bg-current/8',
-  danger: 'border-alert bg-alert text-tin shadow-[0_1px_2px_rgb(19_32_27/0.18)] hover:border-alert-700 hover:bg-alert-700',
+  danger: 'border-alert bg-alert text-tin shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_18%,transparent)] hover:border-alert-700 hover:bg-alert-700',
 }
 
 export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className = '') {

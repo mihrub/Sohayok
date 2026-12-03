@@ -180,7 +180,7 @@ export function Confirmed({ contract, wage, method, headingRef }: DoneProps) {
           <span
             data-reveal
             aria-hidden
-            className="badge-pop relative inline-flex size-[76px] items-center justify-center rounded-full border-[3px] border-ink bg-ok shadow-[0_3px_0_rgb(19_32_27/0.35)]"
+            className="badge-pop relative inline-flex size-[76px] items-center justify-center rounded-full border-[3px] border-ink bg-ok shadow-[0_3px_0_color-mix(in_srgb,var(--color-ink)_35%,transparent)]"
             style={{ '--reveal-delay': '60ms' } as CSSProperties}
           >
             <Rosette tone="green" className="absolute -top-3 -right-3 size-8" />

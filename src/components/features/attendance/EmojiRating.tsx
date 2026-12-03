@@ -15,6 +15,9 @@ const ON = [
   'border-ok bg-ok/12 text-ok-700',
 ]
 
+/** Before a choice each face already carries its tone, quietly. */
+const TONE = ['text-alert-700', 'text-alert-700', 'text-marigold-700', 'text-ok-700', 'text-ok-700']
+
 /** One-tap rating of today's shift: five drawn faces, one choice, saved at once. */
 export function EmojiRating({ labelledBy }: { labelledBy: string }) {
   const { t } = useLang()
@@ -34,7 +37,7 @@ export function EmojiRating({ labelledBy }: { labelledBy: string }) {
               aria-pressed={on}
               onClick={() => setValue(i)}
               className={`press flex aspect-square min-h-14 items-center justify-center rounded-2xl border-2 ${
-                on ? ON[i] : `border-tin-300 bg-tin-50 text-ink-muted hover:border-green-700/50 hover:text-ink ${value !== null ? 'opacity-70' : ''}`
+                on ? ON[i] : `border-tin-300 bg-tin-50 ${TONE[i]} hover:border-current ${value !== null ? 'opacity-60' : ''}`
               }`}
             >
               <Face aria-hidden className={`size-8 transition-transform duration-200 ease-out ${on ? 'scale-110' : ''}`} strokeWidth={on ? 2.3 : 1.9} />

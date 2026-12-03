@@ -50,7 +50,7 @@ export function WhyMatch({ match }: { match: Match }) {
                         <span className="font-bold text-ink">{fmt.num(r.contribution)}</span>/{fmt.num(max)}
                       </span>
                     </div>
-                    <div aria-hidden className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_rgb(19_32_27/0.08)]">
+                    <div aria-hidden className="h-2 overflow-hidden rounded-full bg-tin-200 shadow-[inset_0_1px_1px_color-mix(in_srgb,var(--color-ink)_8%,transparent)]">
                       <div
                         className="h-full origin-left rounded-full bg-green-700 transition-transform duration-250 ease-out"
                         style={{ transform: `scaleX(${open ? ratio : 0})`, transitionDelay: open ? `${i * 30}ms` : '0ms' }}

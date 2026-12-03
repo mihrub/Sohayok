@@ -60,7 +60,7 @@ export function WorkerAvatar({ worker, size = 'md' }: { worker: Worker; size?: k
   return (
     <span
       aria-hidden
-      className={`tabular inline-flex shrink-0 items-center justify-center rounded-full border-2 border-marigold bg-green-700 font-bold tracking-[0.02em] text-tin-50 shadow-[0_2px_0_rgb(19_32_27/0.22)] ${AVATAR[size]}`}
+      className={`tabular inline-flex shrink-0 items-center justify-center rounded-full border-2 border-marigold bg-green-700 font-bold tracking-[0.02em] text-tin-50 shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_22%,transparent)] ${AVATAR[size]}`}
     >
       {worker.initials}
     </span>
@@ -209,7 +209,7 @@ export function Segmented<T extends string>({ name, legend, options, value, onCh
       <div className="relative grid rounded-xl border border-tin-300 bg-tin-200 p-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         <span
           aria-hidden
-          className="absolute inset-y-1 left-1 rounded-[9px] bg-green-700 shadow-[0_1px_2px_rgb(19_32_27/0.25)] transition-transform duration-200 ease-out"
+          className="absolute inset-y-1 left-1 rounded-[9px] bg-green-700 shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-transform duration-200 ease-out"
           style={{ width: `calc((100% - 0.5rem) / ${n})`, transform: `translateX(${index * 100}%)` }}
         />
         {options.map((o) => (
