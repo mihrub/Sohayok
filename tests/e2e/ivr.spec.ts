@@ -50,7 +50,7 @@ test("problem call: press 2, speak after the beep, AI flags and Shirin takes ove
   await expect(agent).toContainText("শিরিন");
   const kase = page.getByRole("region", { name: /C-১০৪২/ });
   await expect(kase).toBeVisible({ timeout: 8000 });
-  await expect(kase.locator('a[href="/support"]')).toBeVisible();
+  await expect(kase.locator('a[href="/support?case=C-1042"]')).toBeVisible();
 });
 
 test("restart mid-call clears the transcript and no stray lines arrive later", async ({ page }) => {

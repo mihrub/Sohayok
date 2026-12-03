@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { SupportScreen } from '@/components/features/support/SupportScreen'
 
 export default function Page() {
-  return <StubPage page="support" />
+  return <SupportScreen />
 }

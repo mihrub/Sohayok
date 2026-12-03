@@ -46,7 +46,7 @@ export function CallOutcome({ outcome, headingRef, cardRef }: Props) {
           icon: ClipboardCheck,
           title: fill(o.handoff.title, { id: digits(CASE_ID, lang) }),
           body: pick(scenarioOutcome('problem')),
-          href: '/support',
+          href: `/support?case=${CASE_ID}`,
           link: o.handoff.link,
         }
       case 'checkin':
