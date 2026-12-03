@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { Overview } from '@/components/features/admin/Overview'
 
 export default function Page() {
-  return <StubPage page="adminHome" />
+  return <Overview />
 }

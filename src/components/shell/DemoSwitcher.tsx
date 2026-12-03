@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Compass, LogIn, Shield, UserRound, Wrench } from 'lucide-react'
 import { useLang } from '@/i18n/LanguageProvider'
@@ -8,6 +9,8 @@ import { useLang } from '@/i18n/LanguageProvider'
 /** Floating pill (bottom-left) that jumps between roles and walks the golden path. */
 export function DemoSwitcher() {
   const { t, fmt } = useLang()
+  // The ops and impact pages have no tab bar: under 768px the pill rests in their bottom dock instead
+  const low = /^\/(admin|impact)(\/|$)/.test(usePathname())
   const d = t.demo
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -50,7 +53,7 @@ export function DemoSwitcher() {
   ] as const
 
   return (
-    <div ref={rootRef} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 z-40 md:bottom-4 md:left-4 print:hidden">
+    <div ref={rootRef} className={`fixed ${low ? 'bottom-[calc(0.75rem+env(safe-area-inset-bottom))]' : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom))]'} left-3 z-40 md:bottom-4 md:left-4 print:hidden`}>
       <button
         ref={buttonRef}
         type="button"

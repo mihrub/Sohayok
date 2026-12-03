@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { HotlineLog } from '@/components/features/admin/HotlineLog'
 
 export default function Page() {
-  return <StubPage page="adminHotline" />
+  return <HotlineLog />
 }

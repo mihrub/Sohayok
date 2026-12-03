@@ -17,24 +17,30 @@ type SheetProps = {
   className?: string
   /** `alertdialog` for an urgent confirmation (SOS). */
   role?: 'dialog' | 'alertdialog'
+  /** `right`: a full-height side drawer for wide screens (admin tables). */
+  side?: 'bottom' | 'right'
   children?: ReactNode
 }
 
 /** Bottom sheet (vaul). Drag the handle or the header down to dismiss. Lines up with the phone column inside the app shells. */
-export function Sheet({ open, onOpenChange, title, description, className = '', role, children }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, description, className = '', role, side = 'bottom', children }: SheetProps) {
   const { t } = useLang()
   const inPhone = useInPhoneColumn()
+  const right = side === 'right'
+  const frame = right
+    ? 'inset-y-0 right-0 h-full w-full max-w-[32rem] border-l border-tin-300'
+    : `inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full ${inPhone ? phoneColumn : 'max-w-xl'} rounded-t-[20px] border border-b-0 border-tin-300`
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} direction={right ? 'right' : 'bottom'}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/45" />
         <Drawer.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
           {...(role ? { role } : {})}
-          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full ${inPhone ? phoneColumn : 'max-w-xl'} flex-col rounded-t-[20px] border border-b-0 border-tin-300 bg-tin-50 text-ink shadow-raised outline-none ${className}`.trim()}
+          className={`fixed z-50 flex flex-col bg-tin-50 text-ink shadow-raised outline-none ${frame} ${className}`.trim()}
         >
-          <Drawer.Handle className="mt-2.5! mb-1! h-1.5! w-11! bg-tin-300! opacity-100!" />
-          <div className="flex items-start gap-3 px-5 pt-2 pb-3">
+          {right ? null : <Drawer.Handle className="mt-2.5! mb-1! h-1.5! w-11! bg-tin-300! opacity-100!" />}
+          <div className={`flex items-start gap-3 px-5 pb-3 ${right ? 'border-b border-tin-300 pt-4' : 'pt-2'}`}>
             <div className="min-w-0 flex-1 pt-1.5">
               <Drawer.Title className="text-lg font-bold leading-snug text-ink">{title}</Drawer.Title>
               {description ? (
@@ -50,7 +56,7 @@ export function Sheet({ open, onOpenChange, title, description, className = '', 
               <X aria-hidden className="size-5" />
             </Drawer.Close>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] ${right ? 'pt-4' : ''}`}>
             {children}
           </div>
         </Drawer.Content>

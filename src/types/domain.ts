@@ -197,6 +197,8 @@ export type VerificationCase = {
   ocr: OcrField[]
   faceMatch: number // 0-1
   tamper: 'clear' | 'suspicious'
+  /** Whether the NID matches another profile. */
+  duplicate: 'none' | 'possible'
   age: number
   flags: Localized[]
 }
