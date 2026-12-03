@@ -11,6 +11,15 @@ export function fill(template: string, vars: Record<string, string | number>): s
   return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
 }
 
+/**
+ * A name as an owner: "Rehana’s" / "রেহানার", "তানভীর আহমেদের". In Bangla the
+ * ending follows the last letter: a vowel takes র, a consonant takes ের.
+ */
+export function possessive(name: string, lang: Lang): string {
+  if (lang === 'en') return `${name}’s`
+  return /[\u0985-\u0994\u09BE-\u09CC]$/.test(name) ? `${name}র` : `${name}ের`
+}
+
 /** Renders **marked** runs of a dictionary string with the given class (painted emphasis). */
 export function Painted({ text, className }: { text: string; className: string }) {
   return (

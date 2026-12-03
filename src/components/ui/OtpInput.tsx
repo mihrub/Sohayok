@@ -23,13 +23,18 @@ type OtpInputProps = {
    * in, `false` when the person had already started typing.
    */
   onAutofill?: (filled: boolean) => void
+  /** Number of boxes (default 6). */
+  length?: number
+  /** Fill the demo code as if the SMS arrived (default true). Off when the person reads the code from someone else. */
+  autofill?: boolean
 }
 
 /**
- * Six one-digit boxes. The demo code lands 800ms after they appear, as if the
- * SMS had arrived; digits the person already typed are never overwritten.
+ * One-digit boxes (six by default). The demo code lands 800ms after they
+ * appear, as if the SMS had arrived; digits the person already typed are never
+ * overwritten. With `autofill={false}` the person types the code themselves.
  */
-export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, describedBy, onAutofill }: OtpInputProps) {
+export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, describedBy, onAutofill, length = OTP_LENGTH, autofill = true }: OtpInputProps) {
   const { lang, fmt } = useLang()
   const local = (s: string) => (lang === 'bn' ? toBanglaDigits(s) : s)
   const refs = useRef<(HTMLInputElement | null)[]>([])
@@ -41,27 +46,27 @@ export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, des
   })
 
   useEffect(() => {
-    if (valueRef.current.length > 0) return
+    if (!autofill || valueRef.current.length > 0) return
     const id = window.setTimeout(() => {
       const empty = valueRef.current.length === 0
       if (empty) handlers.current.onChange(DEMO_OTP)
       handlers.current.onAutofill?.(empty)
     }, AUTOFILL_MS)
     return () => window.clearTimeout(id)
-  }, [])
+  }, [autofill])
 
   const setDigits = (typed: string, from: number) => {
     const digits = toAsciiDigits(typed).replace(/\D/g, '')
-    const chars = value.padEnd(OTP_LENGTH, ' ').split('')
-    for (let i = 0; i < digits.length && from + i < OTP_LENGTH; i++) chars[from + i] = digits[i]
+    const chars = value.padEnd(length, ' ').split('')
+    for (let i = 0; i < digits.length && from + i < length; i++) chars[from + i] = digits[i]
     // Boxes fill left to right; a gap (space) ends the code.
     onChange(chars.join('').trimEnd().replace(/ .*/, ''))
-    refs.current[Math.min(from + Math.max(digits.length, 1), OTP_LENGTH - 1)]?.focus()
+    refs.current[Math.min(from + Math.max(digits.length, 1), length - 1)]?.focus()
   }
 
   return (
-    <div role="group" aria-label={groupLabel} data-otp className="grid grid-cols-6 gap-2">
-      {Array.from({ length: OTP_LENGTH }, (_, i) => (
+    <div role="group" aria-label={groupLabel} data-otp className="grid gap-2" style={{ gridTemplateColumns: `repeat(${length}, minmax(0, 1fr))` }}>
+      {Array.from({ length }, (_, i) => (
         <input
           key={i}
           ref={(el) => {

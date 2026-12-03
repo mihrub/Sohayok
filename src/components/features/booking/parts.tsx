@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode, Ref } from 'react'
-import { Star } from 'lucide-react'
+import { Star, type LucideIcon } from 'lucide-react'
 import { TrustPlate } from '@/components/brand/TrustPlate'
 import { RangeMeter } from '@/components/features/landing/Calculator'
 import { RollingNumber, digits, fill } from '@/components/features/landing/parts'
@@ -190,18 +190,22 @@ export function FairWage({ est, perMonth, rangeLabel, floorText, size = 'md' }: 
 type SegmentedProps<T extends string> = {
   name: string
   legend: string
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; icon?: LucideIcon }[]
   value: T
   onChange: (v: T) => void
+  /** `lg`: taller segments with the icon above the word (worker screens). */
+  size?: 'md' | 'lg'
+  /** Visually hide the legend when a heading above already names the choice. */
+  hideLegend?: boolean
 }
 
 /** A row of radios drawn as one segmented control; the green pill slides to the choice. */
-export function Segmented<T extends string>({ name, legend, options, value, onChange }: SegmentedProps<T>) {
+export function Segmented<T extends string>({ name, legend, options, value, onChange, size = 'md', hideLegend = false }: SegmentedProps<T>) {
   const index = Math.max(0, options.findIndex((o) => o.value === value))
   const n = options.length
   return (
     <fieldset>
-      <legend className={legendClass}>{legend}</legend>
+      <legend className={hideLegend ? 'sr-only' : legendClass}>{legend}</legend>
       <div className="relative grid rounded-xl border border-tin-300 bg-tin-200 p-1" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         <span
           aria-hidden
@@ -209,7 +213,7 @@ export function Segmented<T extends string>({ name, legend, options, value, onCh
           style={{ width: `calc((100% - 0.5rem) / ${n})`, transform: `translateX(${index * 100}%)` }}
         />
         {options.map((o) => (
-          <label key={o.value} className="relative flex min-h-11 items-center justify-center px-1 text-center">
+          <label key={o.value} className={`relative flex items-center justify-center px-1 text-center ${size === 'lg' ? 'min-h-[68px]' : 'min-h-11'}`}>
             <input
               type="radio"
               name={name}
@@ -218,7 +222,12 @@ export function Segmented<T extends string>({ name, legend, options, value, onCh
               onChange={() => onChange(o.value)}
               className="peer absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
             />
-            <span className="relative text-[15px] leading-tight font-semibold text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 [&:lang(bn)]:text-[16px]">
+            <span
+              className={`relative flex items-center justify-center leading-tight font-semibold text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 ${
+                size === 'lg' ? 'flex-col gap-1 text-[16px] [&:lang(bn)]:text-[17px]' : 'gap-1.5 text-[15px] [&:lang(bn)]:text-[16px]'
+              }`}
+            >
+              {o.icon ? <o.icon aria-hidden className={size === 'lg' ? 'size-6' : 'size-[18px]'} strokeWidth={2.2} /> : null}
               {o.label}
             </span>
           </label>

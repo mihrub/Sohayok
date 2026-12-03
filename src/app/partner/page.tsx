@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { WorkerHome } from '@/components/features/shift/WorkerHome'
 
 export default function Page() {
-  return <StubPage page="partnerHome" />
+  return <WorkerHome />
 }
