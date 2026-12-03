@@ -25,13 +25,21 @@ import { beep, dtmf, hush, ring, speak } from './audio'
 import { ButtonPhone } from './ButtonPhone'
 import { CallOutcome } from './CallOutcome'
 import { CallTranscript } from './CallTranscript'
-import { DIAL_MS, RECORD_MS, SCENARIO_IDS, fresh, isIncoming, isLive, reducer, waiting, type Key, type ScenarioId } from './call'
+import { DIAL_MS, RECORD_MS, SCENARIO_IDS, fresh, isIncoming, isLive, nextDelay, reducer, toSpeak, waiting, type Key, type ScenarioId } from './call'
+import { CallBar } from './CallBar'
 import { ScenarioPicker } from './ScenarioPicker'
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const behavior = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth')
-/** The transcript's header plus its live window (12rem): what the settled call keeps in view. */
-const TRANSCRIPT_RESERVE = 57 + 192
+
+/** The transcript's live window: 12rem, never under 9rem while there is room, ~6rem at the very least. */
+const LOG_MAX = 192
+const LOG_MIN = 144
+const LOG_FLOOR = 96
+/** The sticky call bar that stands in for the LCD when the LCD has scrolled away. */
+const BAR_H = 56
+
+export type Fit = { logH: number; tier: 'whole' | 'bar' | 'compact' }
 
 /**
  * /partner/hotline: the button-phone IVR simulator. One reducer drives the
@@ -52,14 +60,17 @@ export function HotlineScreen() {
   const outcomeHeadingRef = useRef<HTMLHeadingElement>(null)
 
   const live = isLive(s.phase)
-  const nextDelay = s.queue[0]?.delay ?? 500
+  const delay = nextDelay(s)
+  const [fit, setFit] = useState<Fit | null>(null)
+  const [headerH, setHeaderH] = useState(64)
+  const [lcdInView, setLcdInView] = useState(true)
 
   // The hotline plays its queued lines one by one, 500ms apart.
   useEffect(() => {
     if (s.queue.length === 0 || s.recording) return
-    const id = window.setTimeout(() => dispatch({ type: 'tick' }), nextDelay)
+    const id = window.setTimeout(() => dispatch({ type: 'tick' }), delay)
     return () => window.clearTimeout(id)
-  }, [s.queue, s.recording, nextDelay])
+  }, [s.queue, s.recording, delay])
 
   // An outgoing call rings out, then connects (or, for a missed call, cuts off by itself).
   useEffect(() => {
@@ -96,12 +107,23 @@ export function HotlineScreen() {
     const from = spokenUpTo.current
     spokenUpTo.current = s.seq
     if (!sound || !gestured.current) return
-    for (const e of s.entries) if (e.id > from && e.kind === 'line' && e.speaker === 'ivr') speak(e.text.bn)
-    for (const a of s.agent) if (a.id > from) speak(a.text.bn, { agent: true })
-  }, [s.entries, s.agent, s.seq, sound])
+    // Lines a barge-in or a hang-up flushed are marked silent in the reducer and skipped here.
+    for (const l of toSpeak(s, from)) speak(l.text, { agent: l.agent })
+  }, [s, sound])
 
   // Leaving the screen silences the call.
   useEffect(() => () => hush(), [])
+
+  // No scroll anchoring on this screen: lines arriving in the log would otherwise nudge the
+  // settled page (the browser keeps the footer still and pushes the phone up).
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.style.overflowAnchor
+    root.style.overflowAnchor = 'none'
+    return () => {
+      root.style.overflowAnchor = before
+    }
+  }, [])
 
   // A person joins: bring Shirin's panel into view.
   const agentShown = s.agent.length > 0
@@ -112,37 +134,83 @@ export function HotlineScreen() {
   // The call's result: into view, and focus on its heading.
   useEffect(() => {
     if (!s.outcome) return
-    outcomeRef.current?.scrollIntoView({ block: 'nearest', behavior: behavior() })
+    // After a handoff, Shirin's panel leads (its heading under the call bar) with the case card below it.
+    // Never past where the dock rests, so it stays docked above the tab bar.
+    const agent = agentRef.current
+    const root = phoneRef.current?.parentElement
+    if (agent && root) {
+      const tabs = document.querySelector('nav[aria-label]')?.getBoundingClientRect().height ?? 57
+      const y = window.scrollY
+      const want = agent.getBoundingClientRect().top + y - headerH - BAR_H - 16
+      const rest = root.getBoundingClientRect().bottom + y - (window.innerHeight - tabs)
+      window.scrollTo({ top: Math.max(0, Math.min(want, rest)), behavior: behavior() })
+    } else outcomeRef.current?.scrollIntoView({ block: 'nearest', behavior: behavior() })
     outcomeHeadingRef.current?.focus({ preventScroll: true })
-  }, [s.outcome])
+  }, [s.outcome, headerH])
 
-  // Once the call is on, the page settles so the keypad and the transcript share the screen.
-  // On a short screen the top of the phone (earpiece, LCD) slides under the header; the call
-  // clock is repeated in the transcript header, so nothing is lost.
+  // The shell header's height (it wraps in some languages): the call bar sticks right under it.
+  useEffect(() => {
+    const header = document.getElementById('content')?.previousElementSibling
+    if (!(header instanceof HTMLElement)) return
+    const ro = new ResizeObserver(() => setHeaderH(header.offsetHeight))
+    ro.observe(header)
+    return () => ro.disconnect()
+  }, [])
+
+  // Has the phone's screen slid under the header? Then the call bar carries caller, status and clock.
+  useEffect(() => {
+    const lcd = phoneRef.current?.querySelector('[data-lcd]')
+    if (!lcd) return
+    // Only "scrolled up under the header" counts: below the fold the phone is simply further down.
+    const io = new IntersectionObserver(([e]) => setLcdInView(e.intersectionRatio > 0.98 || e.boundingClientRect.top > headerH), {
+      rootMargin: `-${headerH}px 0px 0px 0px`,
+      threshold: [0, 0.5, 0.98, 1],
+    })
+    io.observe(lcd)
+    return () => io.disconnect()
+  }, [headerH])
+
+  // Once the call is on, the page settles so the keypad and the transcript share the screen,
+  // and the phone's screen is never cut. In order of preference:
+  //   whole:   the whole LCD and keypad, the log gets 9–12rem;
+  //   bar:     the LCD slides under the header and the call bar shows instead, call keys kept;
+  //   compact: the call keys go under the bar too (it has its own hang-up), the log gets what is left.
   const settled = s.phase === 'connected' || s.phase === 'missed'
   useEffect(() => {
     if (!settled) return
-    const phone = phoneRef.current
-    const card = document.getElementById('transcript-title')?.closest('section')
-    if (!phone || !card) return
-    const header = document.querySelector('#content')?.previousElementSibling?.getBoundingClientRect().height ?? 64
-    const tabs = document.querySelector('nav[aria-label]')?.getBoundingClientRect().height ?? 57
-    const dockH = document.querySelector('[data-action-dock]')?.getBoundingClientRect().height ?? 77
-    const y = window.scrollY
-    const phoneTop = phone.getBoundingClientRect().top + y
-    const keysTop = (phone.querySelector('[data-callrow]')?.getBoundingClientRect().top ?? 0) + y
-    const cardTop = card.getBoundingClientRect().top + y
-    const room = window.innerHeight - tabs - dockH - 12
-    // Show the whole phone if the transcript still fits; otherwise slide the screen (LCD) cleanly
-    // under the header, never half of it. Never scroll past where the dock rests.
-    const whole = phoneTop - header - 12
-    const top = cardTop + TRANSCRIPT_RESERVE - room > whole ? keysTop - header - 6 : whole
-    const root = phone.parentElement
-    // The log is about to grow to its full window: count that in, so its foot clears the dock.
-    const growth = Math.max(0, TRANSCRIPT_RESERVE - card.getBoundingClientRect().height)
-    const rest = root ? root.getBoundingClientRect().bottom + y + growth - (window.innerHeight - tabs) : top
-    window.scrollTo({ top: Math.max(0, Math.min(top, rest)), behavior: behavior() })
-  }, [settled])
+    const raf = window.requestAnimationFrame(() => {
+      const phone = phoneRef.current
+      const card = document.getElementById('transcript-title')?.closest('section')
+      const q = (sel: string) => phone?.querySelector(sel)?.getBoundingClientRect().top
+      if (!phone || !card) return
+      const tabs = document.querySelector('nav[aria-label]')?.getBoundingClientRect().height ?? 57
+      const dockH = document.querySelector('[data-action-dock]')?.getBoundingClientRect().height ?? 77
+      const y = window.scrollY
+      const at = (v: number | undefined) => (v ?? 0) + y
+      const lcdTop = at(q('[data-lcd]'))
+      const callTop = at(q('[data-callrow]'))
+      const padTop = at(q('[data-keypad]'))
+      const cardTop = card.getBoundingClientRect().top + y
+      const cardHead = card.firstElementChild?.getBoundingClientRect().height ?? 57
+      const dockTop = window.innerHeight - tabs - dockH - 12
+      const room = (top: number) => dockTop - (cardTop - top) - cardHead
+      const tiers: [Fit['tier'], number][] = [
+        ['whole', lcdTop - headerH - 8],
+        ['bar', callTop - headerH - BAR_H - 8],
+        ['compact', padTop - headerH - BAR_H - 8],
+      ]
+      const pick = tiers.find(([, top]) => room(top) >= LOG_MIN) ?? tiers[2]
+      const [tier, want] = pick
+      const logH = Math.max(LOG_FLOOR, Math.min(LOG_MAX, room(want)))
+      // Never scroll past where the dock rests (count the log's coming growth).
+      const root = phone.parentElement
+      const growth = Math.max(0, cardHead + logH - card.getBoundingClientRect().height)
+      const rest = root ? root.getBoundingClientRect().bottom + y + growth - (window.innerHeight - tabs) : want
+      window.scrollTo({ top: Math.max(0, Math.min(want, rest)), behavior: behavior() })
+      setFit({ tier, logH })
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [settled, headerH])
 
   const bringPhone = () => phoneRef.current?.scrollIntoView({ block: 'start', behavior: behavior() })
 
@@ -210,6 +278,15 @@ export function HotlineScreen() {
         </p>
       </div>
 
+      <CallBar
+        top={headerH}
+        show={!lcdInView && (live || s.phase === 'dialing' || s.phase === 'missed' || s.phase === 'ringing')}
+        phase={s.phase}
+        elapsed={s.elapsed}
+        dtmf={s.dtmf}
+        onRed={onRed}
+      />
+
       <div ref={phoneRef} className="grid scroll-mt-[4.75rem] justify-items-center">
         <ButtonPhone
           phase={s.phase}
@@ -226,6 +303,7 @@ export function HotlineScreen() {
         entries={s.entries}
         live={live || s.phase === 'missed'}
         bounded={live && (s.wait !== null || s.recording)}
+        logH={fit?.logH}
         clock={live || (s.phase === 'ended' && s.elapsed > 0) ? s.elapsed : null}
         started={s.phase !== 'idle'}
         sound={sound}
@@ -233,7 +311,14 @@ export function HotlineScreen() {
         onRestart={() => reset()}
       />
 
-      {agentShown ? <AgentPanel panelRef={agentRef} lines={s.agent} live={s.phase === 'handoff'} /> : null}
+      {agentShown ? (
+        <AgentPanel
+          panelRef={agentRef}
+          lines={s.agent}
+          live={s.phase === 'handoff'}
+          seconds={s.reportAt !== null && s.agentAt !== null ? Math.max(1, s.agentAt - s.reportAt) : null}
+        />
+      ) : null}
 
       {s.outcome ? <CallOutcome outcome={s.outcome} cardRef={outcomeRef} headingRef={outcomeHeadingRef} /> : null}
 

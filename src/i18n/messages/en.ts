@@ -986,6 +986,7 @@ export const en = {
       hungUp: 'Call ended.',
     },
     analysis: {
+      demo: 'Demo: sample analysis',
       title: 'AI analysis',
       distress: 'Distress',
       levels: { low: 'Low', medium: 'Medium', high: 'High' },
@@ -993,6 +994,7 @@ export const en = {
       human: 'AI flags, a person decides',
     },
     agent: {
+      speed: 'Demo: from her report to a person in {n} s',
       title: 'Shirin joined the call',
       role: 'Support · a person, not a machine',
       live: 'On the line',

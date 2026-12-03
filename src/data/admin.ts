@@ -16,7 +16,7 @@ export function getAdminOverview(): AdminOverview {
       { id: 'sos-13', worker: loc('সালমা পারভীন', 'Salma Parvin'), area: loc('উত্তরা', 'Uttara'), time: '2026-11-30 17:45', status: 'handled' },
     ],
     complaints: [
-      { id: 'GR-0231', type: loc('অতিরিক্ত কাজের মজুরি', 'Unpaid extra hours'), status: 'in-progress', ageHours: 6 },
+      { id: 'C-1042', type: loc('অতিরিক্ত কাজের মজুরি', 'Unpaid extra hours'), status: 'in-progress', ageHours: 6 },
       { id: 'GR-0224', type: loc('বিলম্বিত মজুরি', 'Delayed wage'), status: 'open', ageHours: 30 },
       { id: 'GR-0209', type: loc('রিভিউ নিয়ে আপিল', 'Review appeal'), status: 'in-progress', ageHours: 52 },
     ],

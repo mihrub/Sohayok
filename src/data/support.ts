@@ -13,7 +13,7 @@ const THREAD: SupportTurn[] = [
 ]
 
 const CASES: GrievanceCase[] = [
-  { id: 'GR-0231', type: loc('অতিরিক্ত কাজের মজুরি', 'Unpaid extra hours'), owner: loc('শিরিন (সাপোর্ট)', 'Shirin (support)'), status: 'in-progress', deadline: '2026-12-03' },
+  { id: 'C-1042', type: loc('অতিরিক্ত কাজের মজুরি', 'Unpaid extra hours'), owner: loc('শিরিন (সাপোর্ট)', 'Shirin (support)'), status: 'in-progress', deadline: '2026-12-03', ivrScenario: 'problem' },
   { id: 'GR-0224', type: loc('বিলম্বিত মজুরি', 'Delayed wage'), owner: loc('শিরিন (সাপোর্ট)', 'Shirin (support)'), status: 'open', deadline: '2026-12-04' },
   { id: 'GR-0209', type: loc('রিভিউ নিয়ে আপিল', 'Review appeal'), owner: loc('রিভিউ কমিটি', 'Review panel'), status: 'in-progress', deadline: '2026-12-06' },
   { id: 'GR-0187', type: loc('বদলির অনুরোধ', 'Replacement request'), owner: loc('নাজমুল (অপারেশন্স)', 'Nazmul (operations)'), status: 'resolved', deadline: '2026-11-27' },

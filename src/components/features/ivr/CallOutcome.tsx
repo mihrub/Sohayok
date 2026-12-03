@@ -79,7 +79,7 @@ export function CallOutcome({ outcome, headingRef, cardRef }: Props) {
       aria-labelledby="outcome-title"
       data-reveal
       data-outcome={outcome}
-      className={`line-in relative grid scroll-mt-24 scroll-mb-36 gap-3 overflow-hidden rounded-2xl border-2 p-4 ${tone.box}`}
+      className={`line-in relative grid scroll-mt-36 scroll-mb-36 gap-3 overflow-hidden rounded-2xl border-2 p-4 ${tone.box}`}
     >
       <div className="flex items-start gap-3.5">
         <span

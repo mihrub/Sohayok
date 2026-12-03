@@ -157,6 +157,12 @@ describe('support, admin, verification, impact', () => {
     expect(getCases().length).toBeGreaterThanOrEqual(3)
     expect(getCases().every((c) => ['open', 'in-progress', 'resolved'].includes(c.status))).toBe(true)
   })
+  it('owns the case the hotline problem call opens', () => {
+    const c = getCases().find((x) => x.ivrScenario === 'problem')
+    expect(c?.id).toBe('C-1042')
+    expect(c?.owner.en).toBe('Shirin (support)')
+    expect(getAdminOverview().complaints.some((x) => x.id === c?.id)).toBe(true)
+  })
   it('has the admin overview with a consistent revenue split', () => {
     const o = getAdminOverview()
     expect(o.revenue.quarterRevenue).toBe(o.revenue.subscriptions * 1800)

@@ -75,7 +75,7 @@ export function ButtonPhone({ phase, elapsed, dtmf, expected, onKey, onGreen, on
 
         <span
           aria-hidden
-          className="relative mx-auto grid size-[68px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-tin)_16%,transparent)] shadow-[inset_0_2px_3px_color-mix(in_srgb,var(--color-ink)_45%,transparent),0_1px_0_color-mix(in_srgb,var(--color-tin)_14%,transparent)]"
+          className="relative mx-auto grid size-[68px] place-items-center rounded-full bg-[color-mix(in_srgb,var(--color-tin)_9%,transparent)] shadow-[inset_0_2px_3px_color-mix(in_srgb,var(--color-ink)_45%,transparent),0_1px_0_color-mix(in_srgb,var(--color-tin)_14%,transparent)]"
         >
           {[0, 90, 180, 270].map((deg) => (
             <span
@@ -83,10 +83,10 @@ export function ButtonPhone({ phase, elapsed, dtmf, expected, onKey, onGreen, on
               className="absolute inset-0 grid justify-items-center pt-[7px]"
               style={{ transform: `rotate(${deg}deg)` }}
             >
-              <span className="h-0 w-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-tin/45" />
+              <span className="h-0 w-0 border-x-[5px] border-b-[6px] border-x-transparent border-b-tin/25" />
             </span>
           ))}
-          <span className="size-7 rounded-full bg-[color-mix(in_srgb,var(--color-tin)_24%,var(--color-green-900))] shadow-[0_1px_0_color-mix(in_srgb,var(--color-ink)_50%,transparent)]" />
+          <span className="size-7 rounded-full bg-[color-mix(in_srgb,var(--color-tin)_13%,var(--color-green-900))] shadow-[0_1px_0_color-mix(in_srgb,var(--color-ink)_50%,transparent)]" />
         </span>
 
         <button
@@ -103,7 +103,9 @@ export function ButtonPhone({ phase, elapsed, dtmf, expected, onKey, onGreen, on
         </button>
       </div>
 
-      <Keypad listen={live} onKey={onKey} expected={expected} />
+      <div data-keypad>
+        <Keypad listen={live} onKey={onKey} expected={expected} />
+      </div>
     </div>
   )
 }
@@ -127,7 +129,7 @@ function Screen({ phase, elapsed, dtmf }: { phase: Phase; elapsed: number; dtmf:
   })()
 
   return (
-    <div className="rounded-[20px] bg-ink p-2 shadow-[inset_0_2px_4px_color-mix(in_srgb,var(--color-tin)_8%,transparent)]">
+    <div data-lcd className="rounded-[20px] bg-ink p-2 shadow-[inset_0_2px_4px_color-mix(in_srgb,var(--color-tin)_8%,transparent)]">
       <div
         data-lit={lit}
         className={`lcd-grid lcd-text relative grid h-[104px] grid-rows-[auto_1fr_auto] overflow-hidden rounded-[11px] px-2.5 pt-1.5 pb-1 text-green-900 shadow-[inset_0_2px_6px_color-mix(in_srgb,var(--color-ink)_35%,transparent)] transition-[background-color] duration-200 ease-out ${
@@ -156,6 +158,17 @@ function Screen({ phase, elapsed, dtmf }: { phase: Phase; elapsed: number; dtmf:
             {isLive(phase) || phase === 'ended' ? digits(dtmf, lang) : ''}
           </p>
         </div>
+
+        {/* Each key press flashes its digit large and inverted on the screen for ~600ms (keyed, so it replays) */}
+        {isLive(phase) && dtmf ? (
+          <span
+            key={dtmf.length}
+            aria-hidden
+            className="lcd-echo tabular absolute top-1/2 right-2.5 grid size-12 place-items-center rounded-lg bg-green-900 text-[30px] leading-none font-bold text-[color-mix(in_srgb,var(--color-ok)_32%,var(--color-tin-50))]"
+          >
+            {digits(dtmf.slice(-1), lang)}
+          </span>
+        ) : null}
 
         <div aria-hidden className="flex items-center justify-between border-t border-green-900/25 pt-0.5 text-[13px] leading-tight font-semibold">
           <span>{soft[0]}</span>

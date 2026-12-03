@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { AudioLines, AudioWaveform, FileCheck2, PhoneForwarded, RotateCcw, ScanSearch, UsersRound, Volume2, VolumeX } from 'lucide-react'
-import { digits } from '@/components/features/landing/parts'
+import { Tag, digits } from '@/components/features/landing/parts'
 import { WaitBar, smallText } from '@/components/features/verify/parts'
 import { useLang } from '@/i18n/LanguageProvider'
 import type { Entry, Sentiment } from './call'
@@ -13,6 +13,8 @@ type Props = {
   live: boolean
   /** The keypad is needed: the log keeps to a short window so the keys stay in view. */
   bounded: boolean
+  /** The window's height while bounded, as the settled layout measured it (px). */
+  logH?: number
   /** Seconds on the call, mirrored from the phone's screen (null before it connects). */
   clock: number | null
   started: boolean
@@ -29,7 +31,7 @@ const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('
  * pressed as a keycap), records centred (green). Every spoken line is here,
  * so the call works with the sound off.
  */
-export function CallTranscript({ entries, live, bounded, clock, started, sound, onSound, onRestart }: Props) {
+export function CallTranscript({ entries, live, bounded, logH, clock, started, sound, onSound, onRestart }: Props) {
   const { t, lang } = useLang()
   const c = t.ivr.transcript
   const logRef = useRef<HTMLOListElement>(null)
@@ -89,12 +91,13 @@ export function CallTranscript({ entries, live, bounded, clock, started, sound, 
         role="log"
         aria-live="polite"
         aria-labelledby="transcript-title"
+        style={bounded && logH ? { maxHeight: logH } : undefined}
         className={`grid content-start gap-3 overflow-y-auto overscroll-contain px-3.5 py-4 ${
-          bounded ? 'max-h-48' : ''
+          bounded ? 'log-fade max-h-36 [@media(min-height:700px)]:max-h-48' : ''
         } ${entries.length === 0 ? 'hidden' : ''}`}
       >
         {entries.map((e) => (
-          <li key={e.id} data-line data-reveal className="line-in scroll-mt-24 scroll-mb-36">
+          <li key={e.id} data-line data-reveal className="line-in scroll-mt-36 scroll-mb-36">
             {e.kind === 'line' ? <Line entry={e} /> : e.kind === 'analysis' ? <Analysis sentiment={e.sentiment} /> : <Transfer ms={e.ms} />}
           </li>
         ))}
@@ -192,6 +195,7 @@ function Analysis({ sentiment }: { sentiment: Sentiment }) {
           </span>
           {a.title}
         </p>
+        <Tag>{a.demo}</Tag>
       </div>
       <p className={`${smallText} font-semibold text-ink`}>{pick(sentiment.label)}</p>
 

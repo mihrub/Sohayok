@@ -175,7 +175,15 @@ export type Benefit = {
 }
 
 export type SupportTurn = { id: string; from: 'user' | 'bot' | 'agent'; text: Localized; options?: Localized[] }
-export type GrievanceCase = { id: string; type: Localized; owner: Localized; status: 'open' | 'in-progress' | 'resolved'; deadline: string }
+export type GrievanceCase = {
+  id: string
+  type: Localized
+  owner: Localized
+  status: 'open' | 'in-progress' | 'resolved'
+  deadline: string
+  /** The hotline call that opened this case, if one did. */
+  ivrScenario?: 'confirm' | 'problem' | 'checkin' | 'sos'
+}
 
 export type OcrField = { field: Localized; value: Localized; confidence: number }
 

@@ -469,6 +469,62 @@
   animation: line-in 220ms var(--ease-out) both;
 }
 
+/* The bounded transcript window fades out at its top edge instead of cutting a bubble in half */
+.log-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, black 28px);
+}
+
+/* A key press flashes its digit on the LCD: in fast, held, then gone (~600ms) */
+@keyframes lcd-echo {
+  0% {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.92);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-50%) scale(1);
+  }
+}
+
+.lcd-echo {
+  animation: lcd-echo 600ms var(--ease-out) both;
+}
+
+/* A person joins: her panel rises in, and a ring goes out from her avatar */
+@keyframes agent-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.agent-in {
+  animation: agent-in 240ms var(--ease-out) both;
+}
+
+@keyframes ring-once {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+.ring-once {
+  animation: ring-once 240ms var(--ease-out) both;
+}
+
 /* A live-call dot */
 @keyframes live-dot {
   0%,
@@ -539,5 +595,11 @@
   .key-hint,
   .live-dot {
     animation: none !important;
+  }
+
+  /* No travelling rings or flashes; the dtmf row on the LCD still lists every key */
+  .ring-once,
+  .lcd-echo {
+    display: none;
   }
 }

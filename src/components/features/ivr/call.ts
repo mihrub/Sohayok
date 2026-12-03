@@ -1,4 +1,4 @@
-import { getIvrScenarios } from '@/data'
+import { getCases, getIvrScenarios } from '@/data'
 import type { IvrLine, IvrScenario, Localized } from '@/data'
 import { bn } from '@/i18n/messages/bn'
 import { en } from '@/i18n/messages/en'
@@ -24,7 +24,7 @@ export type Phase = 'idle' | 'ringing' | 'dialing' | 'connected' | 'missed' | 'h
 
 /** One row of the transcript. */
 export type Entry =
-  | { kind: 'line'; id: number; speaker: Speaker; text: Localized; key?: string; voice?: boolean }
+  | { kind: 'line'; id: number; speaker: Speaker; text: Localized; key?: string; voice?: boolean; silent?: boolean }
   | { kind: 'analysis'; id: number; sentiment: Sentiment }
   | { kind: 'transfer'; id: number; ms: number }
 
@@ -47,7 +47,10 @@ export type CallState = {
   entries: Entry[]
   queue: Item[]
   wait: Wait | null
-  agent: { id: number; text: Localized }[]
+  agent: { id: number; text: Localized; silent?: boolean }[]
+  /** Call seconds when the worker finished reporting (speech, or 9), and when a person answered. */
+  reportAt: number | null
+  agentAt: number | null
   outcome: Outcome | null
   recording: boolean
   /** Keys pressed during this call, shown on the phone's screen. */
@@ -86,8 +89,11 @@ export const scenarioOutcome = (id: ScenarioId) => SCENARIOS[id].outcome
 /** The hotline calls the worker for these; for the others she calls the hotline. */
 export const isIncoming = (id: ScenarioId) => id === 'confirm' || id === 'problem'
 
-/** The demo case opened by the problem call. */
-export const CASE_ID = 'C-1042'
+/**
+ * The case the problem call opens is owned by the support data (the grievance
+ * linked to this scenario). In Bangla it keeps its Latin "C-" with Bangla digits.
+ */
+export const CASE_ID = getCases().find((c) => c.ivrScenario === 'problem')!.id
 const CASE_ID_BN = CASE_ID.replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])
 
 export const DIAL_MS = 1400
@@ -109,6 +115,8 @@ export function fresh(scenario: ScenarioId): CallState {
     dtmf: '',
     elapsed: 0,
     nudge: null,
+    reportAt: null,
+    agentAt: null,
     welfare: { paid: true, safe: true },
     seq: 0,
   }
@@ -137,37 +145,51 @@ function opening(s: CallState): CallState {
   }
 }
 
-/** Appends items straight to the transcript (a key press shows at once). */
-function show(s: CallState, items: Item[]): CallState {
+/**
+ * Appends items straight to the transcript (a key press shows at once).
+ * `silent` lines are shown but never read aloud: the prompt a key cut short.
+ */
+function show(s: CallState, items: Item[], silent = false): CallState {
   let next = s
-  for (const it of items) next = apply(next, it)
+  for (const it of items) next = apply(next, it, silent)
   return next
 }
 
-function apply(s: CallState, it: Item): CallState {
+function apply(s: CallState, it: Item, silent = false): CallState {
   const id = s.seq + 1
   switch (it.t) {
     case 'line':
-      return { ...s, seq: id, entries: [...s.entries, { kind: 'line', id, speaker: it.speaker, text: it.text, key: it.key, voice: it.voice }] }
+      return {
+        ...s,
+        seq: id,
+        entries: [...s.entries, { kind: 'line', id, speaker: it.speaker, text: it.text, key: it.key, voice: it.voice, silent: silent || undefined }],
+      }
     case 'analysis':
       return { ...s, seq: id, entries: [...s.entries, { kind: 'analysis', id, sentiment: it.sentiment }] }
     case 'transfer':
       return { ...s, seq: id, entries: [...s.entries, { kind: 'transfer', id, ms: it.ms }] }
     case 'agent':
-      return { ...s, seq: id, phase: s.phase === 'connected' ? 'handoff' : s.phase, agent: [...s.agent, { id, text: it.text }] }
+      return {
+        ...s,
+        seq: id,
+        phase: s.phase === 'connected' ? 'handoff' : s.phase,
+        agent: [...s.agent, { id, text: it.text, silent: silent || undefined }],
+        agentAt: s.agentAt ?? s.elapsed,
+      }
     case 'outcome':
       return { ...s, outcome: it.outcome, phase: it.end ? 'ended' : s.phase }
   }
 }
 
 /** Shows whatever is still queued, so a key can be taken mid-prompt. */
-const flush = (s: CallState): CallState => show({ ...s, queue: [] }, s.queue)
+const flush = (s: CallState): CallState => show({ ...s, queue: [] }, s.queue, true)
 
 /** The emergency branch: 9 works at any key prompt, in any call. */
 function sos(s: CallState): CallState {
   const shown = show(flush(s), [line(L('sos', 0))])
   return {
     ...shown,
+    reportAt: shown.reportAt ?? s.elapsed,
     wait: null,
     queue: [line(L('sos', 1)), { t: 'agent', text: L('sos', 2).text, delay: 900 }, { t: 'outcome', outcome: 'sos', end: false }],
   }
@@ -176,7 +198,7 @@ function sos(s: CallState): CallState {
 /** The worker spoke after the beep: her words, the AI's read of them, then a person. */
 function spoken(s: CallState): CallState {
   const words = L('problem', 3)
-  const shown = show({ ...s, recording: false }, [{ t: 'line', speaker: 'worker', text: words.text, voice: true }])
+  const shown = show({ ...s, recording: false, reportAt: s.reportAt ?? s.elapsed }, [{ t: 'line', speaker: 'worker', text: words.text, voice: true }])
   return {
     ...shown,
     wait: null,
@@ -293,6 +315,18 @@ export const nextDelay = (s: CallState) => s.queue[0]?.delay ?? 500
 
 /** The phone is in a live call (keys and the call clock work). */
 export const isLive = (p: Phase) => p === 'connected' || p === 'handoff'
+
+/**
+ * What to read aloud since entry `from`: new hotline and agent lines, in order,
+ * except lines flushed by a barge-in or a hang-up (shown, never spoken).
+ */
+export function toSpeak(s: CallState, from: number): { id: number; text: string; agent: boolean }[] {
+  const lines = s.entries.flatMap((e) =>
+    e.kind === 'line' && e.speaker === 'ivr' && e.id > from && !e.silent ? [{ id: e.id, text: e.text.bn, agent: false }] : [],
+  )
+  const agent = s.agent.flatMap((a) => (a.id > from && !a.silent ? [{ id: a.id, text: a.text.bn, agent: true }] : []))
+  return [...lines, ...agent].sort((a, b) => a.id - b.id)
+}
 
 /** Is this the step after `wait` became active (nothing left to play)? */
 export const waiting = (s: CallState) => s.queue.length === 0 && s.wait !== null && !s.recording
