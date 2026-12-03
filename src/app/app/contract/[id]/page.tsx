@@ -1,4 +1,4 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { ContractFlow } from '@/components/features/contract/ContractFlow'
 import { getWorkers } from '@/data'
 
 export const dynamicParams = false
@@ -8,6 +8,6 @@ export function generateStaticParams() {
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  await params
-  return <StubPage page="contract" />
+  const { id } = await params
+  return <ContractFlow workerId={id} />
 }
