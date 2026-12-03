@@ -31,10 +31,12 @@ type Props = {
   onOpenChange: (open: boolean) => void
   worker: string
   household: string
+  /** Replaces the household-side line under the title (the worker's wallet says who else sees it). */
+  description?: string
 }
 
 /** The digital pay slip: the same slip the worker sees in her wallet. */
-export function PaySlip({ slip, open, onOpenChange, worker, household }: Props) {
+export function PaySlip({ slip, open, onOpenChange, worker, household, description }: Props) {
   const { t, lang, fmt } = useLang()
   const p = t.attendance.slip
   const month = slip ? monthLabel(slip.month, lang) : ''
@@ -50,7 +52,7 @@ export function PaySlip({ slip, open, onOpenChange, worker, household }: Props) 
     : []
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={fill(p.title, { month })} description={fill(p.body, { worker })}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={fill(p.title, { month })} description={description ?? fill(p.body, { worker })}>
       {slip ? (
         <article data-testid="pay-slip" className="mb-2 overflow-hidden rounded-2xl border border-tin-300 bg-tin-50 shadow-card">
           <div className="flex items-center justify-between gap-3 border-b-2 border-dashed border-tin-300 px-4 py-3.5">

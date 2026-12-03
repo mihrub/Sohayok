@@ -12,7 +12,7 @@ export function getImpact(): Impact {
       {
         goal: '1-3', title: loc('দারিদ্র্য নির্মূল ও সুস্বাস্থ্য', 'No poverty and good health'),
         metrics: [
-          m(loc('বিমা পলিসি চালু', 'Insurance policies active'), [12, 31, 58, 96, 142, 190, 241, 298]),
+          m(loc('বীমা পলিসি চালু', 'Insurance policies active'), [12, 31, 58, 96, 142, 190, 241, 298]),
           m(loc('সুদমুক্ত অগ্রিম দেওয়া হয়েছে', 'Interest-free advances given'), [4, 11, 22, 37, 55, 74, 96, 121]),
           m(loc('ওষুধ ও হাইজিন কিট বিতরণ', 'Medicine and hygiene kits delivered'), [20, 54, 101, 163, 232, 301, 384, 462]),
         ],

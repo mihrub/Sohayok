@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { Award, Check, CircleCheck, LifeBuoy, LoaderCircle, LogIn, LogOut, MapPin, Mic, PhoneIncoming, ScanLine, SlidersHorizontal } from 'lucide-react'
+import { BenefitsLink } from '@/components/features/benefits/BenefitsLink'
 import { ActionDock, DEMO_TODAY, dateLabel, screenRoot } from '@/components/features/booking/parts'
 import { clock, fill, possessive } from '@/components/features/landing/parts'
 import { Panel, ResultRow, smallText } from '@/components/features/verify/parts'
@@ -277,6 +278,8 @@ export function WorkerHome() {
       ) : null}
 
       {confirmed ? <ConfirmOutcome outcome={s.phase as Outcome} headingRef={sectionRef} /> : null}
+
+      <BenefitsLink />
 
       <DemoControls on={s.overtime} onToggle={() => dispatch({ type: 'overtime' })} />
 

@@ -6,9 +6,9 @@ const loc = (bn: string, en: string) => ({ bn, en })
 const BENEFITS: Benefit[] = [
   {
     id: 'insurance', status: 'active',
-    title: loc('স্বাস্থ্য বিমা', 'Health insurance'),
-    summary: loc('পরিবারের সাবস্ক্রিপশনের সঙ্গে যুক্ত ক্ষুদ্র বিমা', 'Micro-insurance bundled into the household subscription'),
-    points: [loc('কর্মীকে আলাদা কিস্তি দিতে হয় না', 'No separate premium for the worker'), loc('হাসপাতালে ভর্তির খরচের একটি অংশ বিমা দেয়', 'Covers part of hospital admission costs'), loc('নিশ্চিত শিফট পূর্ণ হলে চালু হয়', 'Starts after confirmed shifts are completed')],
+    title: loc('স্বাস্থ্য বীমা', 'Health insurance'),
+    summary: loc('পরিবারের সাবস্ক্রিপশনের সঙ্গে যুক্ত ক্ষুদ্র বীমা', 'Micro-insurance bundled into the household subscription'),
+    points: [loc('কর্মীকে আলাদা কিস্তি দিতে হয় না', 'No separate premium for the worker'), loc('হাসপাতালে ভর্তির খরচের একটি অংশ বীমা দেয়', 'Covers part of hospital admission costs'), loc('নিশ্চিত শিফট পূর্ণ হলে চালু হয়', 'Starts after confirmed shifts are completed')],
     unlockRule: loc('৩০টি নিশ্চিত শিফটের পর চালু', 'Starts after 30 confirmed shifts'),
   },
   {

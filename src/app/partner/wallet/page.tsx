@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { WalletScreen } from '@/components/features/wallet/WalletScreen'
 
 export default function Page() {
-  return <StubPage page="wallet" />
+  return <WalletScreen />
 }
