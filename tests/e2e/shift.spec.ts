@@ -86,3 +86,27 @@ test("voice prompt falls back to text without speechSynthesis and throws nothing
   await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("attendance: hotline-verified row, emoji rating and the salary pay slip", async ({ page }) => {
+  await page.goto("/app/attendance");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "১১:৩২" })).toHaveCount(1);
+  await expect(page.getByText(/হটলাইনে শিফট যাচাই হয়েছে, সময় সকাল ১১:৩২/).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "ভালো", exact: true }).click();
+  await expect(page.getByText(/ধন্যবাদ, রেটিং সংরক্ষিত হয়েছে/)).toBeVisible();
+
+  await expect(page.getByText("৳৮,৩০০").first()).toBeVisible();
+  await page.getByRole("button", { name: /এখনই বেতন দিন/ }).click();
+  const slip = page.getByRole("dialog");
+  await expect(slip.getByText(/পে স্লিপ/).first()).toBeVisible({ timeout: 4000 });
+  await expect(slip.getByText("৳৮,৩০০").first()).toBeVisible();
+});
+
+test("account: verified phone and address, subscription and help", async ({ page }) => {
+  await page.goto("/app/profile");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText(/পরিবারও যাচাই করা হয়/)).toBeVisible();
+  await expect(page.getByText(/৩১ মার্চ ২০২৭/)).toBeVisible();
+  await expect(page.locator('main a[href="/support"]')).toBeVisible();
+});

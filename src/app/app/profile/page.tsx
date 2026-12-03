@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { AccountScreen } from '@/components/features/account/AccountScreen'
 
 export default function Page() {
-  return <StubPage page="profile" />
+  return <AccountScreen />
 }

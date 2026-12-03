@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { AttendanceScreen } from '@/components/features/attendance/AttendanceScreen'
 
 export default function Page() {
-  return <StubPage page="attendance" />
+  return <AttendanceScreen />
 }

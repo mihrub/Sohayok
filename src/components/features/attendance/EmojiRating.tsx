@@ -1,0 +1,61 @@
+'use client'
+
+import { useState } from 'react'
+import { Angry, CircleCheck, Frown, Laugh, Meh, Smile } from 'lucide-react'
+import { smallText } from '@/components/features/verify/parts'
+import { useLang } from '@/i18n/LanguageProvider'
+
+const FACES = [Angry, Frown, Meh, Smile, Laugh]
+/** Selected paint: unhappy in alert red, okay in marigold, happy in ok green. */
+const ON = [
+  'border-alert bg-alert/12 text-alert-700',
+  'border-alert bg-alert/12 text-alert-700',
+  'border-marigold-600 bg-marigold/25 text-ink',
+  'border-ok bg-ok/12 text-ok-700',
+  'border-ok bg-ok/12 text-ok-700',
+]
+
+/** One-tap rating of today's shift: five drawn faces, one choice, saved at once. */
+export function EmojiRating({ labelledBy }: { labelledBy: string }) {
+  const { t } = useLang()
+  const r = t.attendance.rating
+  const [value, setValue] = useState<number | null>(null)
+
+  return (
+    <div className="grid gap-2">
+      <div role="group" aria-labelledby={labelledBy} className="grid grid-cols-5 gap-2">
+        {FACES.map((Face, i) => {
+          const on = value === i
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={r.labels[i]}
+              aria-pressed={on}
+              onClick={() => setValue(i)}
+              className={`press flex aspect-square min-h-14 items-center justify-center rounded-2xl border-2 ${
+                on ? ON[i] : `border-tin-300 bg-tin-50 text-ink-muted hover:border-green-700/50 hover:text-ink ${value !== null ? 'opacity-70' : ''}`
+              }`}
+            >
+              <Face aria-hidden className={`size-8 transition-transform duration-200 ease-out ${on ? 'scale-110' : ''}`} strokeWidth={on ? 2.3 : 1.9} />
+            </button>
+          )
+        })}
+      </div>
+      <div className="flex justify-between gap-3 px-0.5" aria-hidden>
+        <span className="text-[13px] text-ink-muted [&:lang(bn)]:text-[14px]">{r.labels[0]}</span>
+        <span className="text-[13px] text-ink-muted [&:lang(bn)]:text-[14px]">{r.labels[4]}</span>
+      </div>
+      <p role="status" className={`${smallText} min-h-6 font-semibold ${value === null ? 'text-ink-muted' : 'text-ok-700'}`}>
+        {value === null ? (
+          r.hint
+        ) : (
+          <span className="inline-flex items-center gap-1.5">
+            <CircleCheck aria-hidden className="size-[18px] shrink-0" />
+            {r.saved} · {r.labels[value]}
+          </span>
+        )}
+      </p>
+    </div>
+  )
+}
