@@ -15,7 +15,8 @@ export function formatNumber(n: number, lang: Lang): string {
 }
 
 export function formatTaka(n: number, lang: Lang): string {
-  return lang === 'bn' ? `৳${formatNumber(n, 'bn')}` : `Tk ${formatNumber(n, 'en')}`
+  // A no-break space keeps "Tk" on the same line as its amount.
+  return lang === 'bn' ? `৳${formatNumber(n, 'bn')}` : `Tk\u00a0${formatNumber(n, 'en')}`
 }
 
 /** Takes a fraction: 0.84 -> 84% */

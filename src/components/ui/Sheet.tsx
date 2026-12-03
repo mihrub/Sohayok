@@ -4,6 +4,10 @@ import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Drawer } from 'vaul'
 import { useLang } from '@/i18n/LanguageProvider'
+import { useInPhoneColumn } from './PhoneColumn'
+
+/** Inside a phone shell the sheet is the column's width; from lg it is centred on the column, not the viewport. */
+const phoneColumn = 'max-w-(--phone-width) lg:left-(--phone-offset)'
 
 type SheetProps = {
   open: boolean
@@ -14,16 +18,17 @@ type SheetProps = {
   children?: ReactNode
 }
 
-/** Bottom sheet (vaul). Drag the handle or the header down to dismiss. */
+/** Bottom sheet (vaul). Drag the handle or the header down to dismiss. Lines up with the phone column inside the app shells. */
 export function Sheet({ open, onOpenChange, title, description, className = '', children }: SheetProps) {
   const { t } = useLang()
+  const inPhone = useInPhoneColumn()
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/45" />
         <Drawer.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-[20px] border border-b-0 border-tin-300 bg-tin-50 text-ink shadow-raised outline-none ${className}`.trim()}
+          className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full ${inPhone ? phoneColumn : 'max-w-xl'} flex-col rounded-t-[20px] border border-b-0 border-tin-300 bg-tin-50 text-ink shadow-raised outline-none ${className}`.trim()}
         >
           <Drawer.Handle className="mt-2.5! mb-1! h-1.5! w-11! bg-tin-300! opacity-100!" />
           <div className="flex items-start gap-3 px-5 pt-2 pb-3">

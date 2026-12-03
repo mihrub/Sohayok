@@ -59,8 +59,6 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, method, o
       onOpenChange={(o) => (paying ? undefined : onOpenChange(o))}
       title={fill(p.sheetTitle, { amount: total })}
       description={fill(p.sheetBody, { name: workerName })}
-      // Sits over the phone column: from lg the column is centred 188px right of the viewport's centre
-      className="max-w-[440px]! lg:left-[376px]"
     >
       <div className="grid gap-4 pb-2">
         {/* Sandbox ribbon: hazard stripes either side of the label */}

@@ -137,6 +137,8 @@ export const screenRoot = 'flex min-h-[calc(100dvh-148px)] flex-col'
 
 /**
  * The screen's main action, docked above the tab bar so it stays in reach.
+ * Solid tin, so scrolled text never shows through; a short fade above the
+ * hairline eases content into it.
  * Under 768px the global Demo pill floats at the bar's left, so the action
  * starts right of it; from 768px the pill sits outside the phone column.
  */
@@ -144,7 +146,7 @@ export function ActionDock({ children, className = '' }: { children: ReactNode; 
   return (
     <div
       data-action-dock
-      className={`sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t border-tin-300 bg-tin/92 py-3 pr-4 pl-[7.5rem] backdrop-blur-md md:pl-4 ${className}`.trim()}
+      className={`sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t border-tin-300 bg-tin py-3 pr-4 pl-[7.5rem] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[13px] before:h-3 before:bg-[linear-gradient(to_top,var(--color-tin),transparent)] md:pl-4 ${className}`.trim()}
     >
       {children}
     </div>

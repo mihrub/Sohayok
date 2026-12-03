@@ -77,6 +77,25 @@ export function HomeScreen() {
         ) : null}
       </div>
 
+      {/* Quick actions first, so booking is one tap from the top of the screen */}
+      <nav aria-label={h.quick.title}>
+        <ul className="grid grid-cols-3 gap-2.5">
+          {quick.map(({ href, icon: Icon, label }) => (
+            <li key={href} className="flex">
+              <Link
+                href={href}
+                className="press flex min-h-[78px] w-full flex-col items-center justify-start gap-1.5 rounded-2xl border border-tin-300 bg-tin-50 px-1.5 py-2.5 text-center text-[14px] leading-tight font-semibold text-ink no-underline shadow-card hover:border-green-700/50 [&:lang(bn)]:text-[15px]"
+              >
+                <span aria-hidden className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-green-700 text-marigold">
+                  <Icon className="size-[18px]" />
+                </span>
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {/* Active helper: the one painted surface on this screen, with her plate */}
       <section aria-labelledby="helper-title" className="surface-dark grid gap-4 rounded-2xl bg-green-900 bg-[radial-gradient(120%_80%_at_50%_0%,var(--color-green-800),var(--color-green-900)_70%)] p-4 shadow-card">
         <div className="flex items-center justify-between gap-3">
@@ -158,24 +177,6 @@ export function HomeScreen() {
         </p>
       </Card>
 
-      <section aria-labelledby="quick-title" className="grid gap-3">
-        <SectionTitle id="quick-title">{h.quick.title}</SectionTitle>
-        <ul className="grid grid-cols-3 gap-2.5">
-          {quick.map(({ href, icon: Icon, label }) => (
-            <li key={href}>
-              <Link
-                href={href}
-                className="press flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-2xl border border-tin-300 bg-tin-50 px-2 py-3 text-center text-[15px] leading-tight font-semibold text-ink no-underline shadow-card hover:border-green-700/50 [&:lang(bn)]:text-[16px]"
-              >
-                <span aria-hidden className="inline-flex size-10 items-center justify-center rounded-xl bg-green-700 text-marigold">
-                  <Icon className="size-5" />
-                </span>
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <ActionDock>
         <Button href="/app/attendance" size="lg" className="w-full">

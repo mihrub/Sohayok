@@ -58,6 +58,17 @@
     accent-color: var(--color-green-700);
     caret-color: var(--color-green-700);
     scrollbar-color: var(--color-tin-300) transparent;
+
+    /*
+     * Phone-column geometry for the app and partner shells, defined once.
+     * From lg the column sits right of a side panel; everything is centred,
+     * so the column's centre is half of --phone-offset right of the viewport's.
+     * Sheets portalled to <body> read --phone-offset to line up with it.
+     */
+    --phone-width: 440px;
+    --phone-aside: 20rem;
+    --phone-gap: 3.5rem;
+    --phone-offset: calc(var(--phone-aside) + var(--phone-gap));
   }
 
   body {

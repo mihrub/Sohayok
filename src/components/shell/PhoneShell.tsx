@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { CircleHelp } from 'lucide-react'
 import { Logo } from '@/components/brand/Logo'
+import { PhoneColumnContext } from '@/components/ui/PhoneColumn'
 import { useLang } from '@/i18n/LanguageProvider'
 import { LanguageToggle } from './LanguageToggle'
 import { isActive, type NavItem } from './NavLinks'
@@ -25,14 +26,14 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
 
   return (
     <div className="surface-dark min-h-dvh bg-green-900">
-      <div className="mx-auto flex min-h-dvh w-full max-w-[1000px] items-stretch justify-center gap-14 lg:px-8">
-        <aside className="hidden w-80 shrink-0 flex-col justify-center lg:flex">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[1000px] items-stretch justify-center gap-(--phone-gap) lg:px-8">
+        <aside className="hidden w-(--phone-aside) shrink-0 flex-col justify-center lg:flex">
           <Logo size="md" tone="green" />
           <p className="mt-5 max-w-[16rem] text-lg leading-snug text-tin/85">{t.shell.tagline}</p>
           <p className="mt-6 text-sm font-semibold tracking-wide text-marigold uppercase">{t.shell[area]}</p>
         </aside>
 
-        <div className="relative flex min-h-dvh w-full max-w-[440px] flex-col bg-tin text-ink shadow-raised lg:my-0">
+        <div className="relative flex min-h-dvh w-full max-w-(--phone-width) flex-col bg-tin text-ink shadow-raised lg:my-0">
           <a
             href="#content"
             className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-marigold focus:px-3 focus:py-2 focus:font-semibold focus:text-ink"
@@ -58,7 +59,7 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
           </header>
 
           <main id="content" className="flex-1 px-4 pt-5 pb-8">
-            {children}
+            <PhoneColumnContext.Provider value={true}>{children}</PhoneColumnContext.Provider>
           </main>
 
           <footer className={`border-t border-tin-300 px-4 pt-4 md:pb-4 ${tabs.length > 0 ? 'pb-24' : 'pb-32'}`}>
