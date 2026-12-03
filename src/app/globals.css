@@ -170,6 +170,50 @@
   animation: reveal-panel 420ms var(--ease-out) both;
 }
 
+/* Worker registration (Operate screens) */
+
+/* Voice: equaliser bars while listening, a soft ring around the mic */
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  transform-origin: center;
+  animation: voice-bar 640ms ease-in-out infinite;
+}
+
+@keyframes mic-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.mic-ring {
+  animation: mic-ring 900ms var(--ease-out) infinite;
+}
+
+/* A field the voice just filled flashes marigold, then settles (an overlay, so the value stays readable) */
+@keyframes field-paint {
+  from {
+    background-color: color-mix(in srgb, var(--color-marigold) 34%, transparent);
+  }
+}
+
+.field-paint {
+  animation: field-paint 700ms var(--ease-out) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -189,5 +233,11 @@
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
+  }
+
+  /* Looping state cues hold still */
+  .voice-bar,
+  .mic-ring {
+    animation: none !important;
   }
 }

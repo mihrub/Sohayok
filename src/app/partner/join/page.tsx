@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { JoinForm } from '@/components/features/join/JoinForm'
 
 export default function Page() {
-  return <StubPage page="join" />
+  return <JoinForm />
 }

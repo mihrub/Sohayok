@@ -1,0 +1,442 @@
+'use client'
+
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowRight, Baby, Banknote, BriefcaseBusiness, Building2, Cake, Check, Clock, CookingPot, HeartPulse, House,
+  Languages, MapPin, Mic, PhoneCall, Sparkles, UserRound, Zap, type LucideIcon,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { DisplayText } from '@/components/brand/DisplayText'
+import { Tag } from '@/components/features/landing/parts'
+import { Button } from '@/components/ui/Button'
+import { inputClass } from '@/components/ui/Field'
+import { Progress } from '@/components/ui/Progress'
+import { getAreas, getDemoWorkerId, getServices, getWorker, type AreaId, type ServiceId } from '@/data'
+import { useLang } from '@/i18n/LanguageProvider'
+import { Choice, Waveform } from './parts'
+import { VoiceFieldButton } from './VoiceFieldButton'
+import { EMPTY, PAINT_STAGGER_MS, heard, shown, typed, useVoice, type Spoken } from './voice'
+
+const WORKER = getWorker(getDemoWorkerId())!
+const AREAS = getAreas()
+const SERVICES = getServices()
+const SERVICE_ICONS: Record<ServiceId, LucideIcon> = {
+  'part-time': House,
+  'daily-cook': CookingPot,
+  japa: Baby,
+  'elderly-care': HeartPulse,
+  instant: Zap,
+}
+
+type LangId = 'bangla' | 'english' | 'sylheti'
+type HoursId = 'morning' | 'afternoon' | 'fullDay' | 'liveIn'
+const LANG_IDS: LangId[] = ['bangla', 'english', 'sylheti']
+const HOURS_IDS: HoursId[] = ['morning', 'afternoon', 'fullDay', 'liveIn']
+
+type TextKey = 'name' | 'age' | 'experience' | 'wage'
+type FieldKey = TextKey | 'area' | 'skills' | 'languages' | 'hours'
+/** Screen order, and the order the voice paints a whole answer in. */
+const FIELDS: FieldKey[] = ['name', 'age', 'area', 'skills', 'experience', 'languages', 'hours', 'wage']
+
+/** What Rehana says, as the form's own values. */
+const SAID = {
+  area: WORKER.areaId,
+  skills: WORKER.services,
+  languages: WORKER.languages.map((l) => l.en.toLowerCase()) as LangId[],
+  hours: 'morning' as HoursId,
+}
+
+type State = {
+  text: Record<TextKey, Spoken>
+  area: AreaId | null
+  skills: ServiceId[]
+  languages: LangId[]
+  hours: HoursId | null
+  /** Answers that came from the voice and have not been changed since. */
+  fromVoice: FieldKey[]
+  /** Counts each voice fill per field, so its paint flash replays. */
+  painted: Partial<Record<FieldKey, number>>
+  transcript: boolean
+}
+
+type Action =
+  | { type: 'heard'; key: FieldKey }
+  | { type: 'typed'; key: TextKey; text: string }
+  | { type: 'area'; id: AreaId }
+  | { type: 'skill'; id: ServiceId }
+  | { type: 'language'; id: LangId }
+  | { type: 'hours'; id: HoursId }
+  | { type: 'transcript' }
+
+const INITIAL: State = {
+  text: { name: EMPTY, age: EMPTY, experience: EMPTY, wage: EMPTY },
+  area: null,
+  skills: [],
+  languages: [],
+  hours: null,
+  fromVoice: [],
+  painted: {},
+  transcript: false,
+}
+
+const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
+
+function reducer(s: State, a: Action): State {
+  const without = (k: FieldKey) => s.fromVoice.filter((x) => x !== k)
+  switch (a.type) {
+    case 'heard': {
+      const base = { ...s, fromVoice: [...without(a.key), a.key], painted: { ...s.painted, [a.key]: (s.painted[a.key] ?? 0) + 1 } }
+      if (a.key === 'area') return { ...base, area: SAID.area }
+      if (a.key === 'skills') return { ...base, skills: [...SAID.skills] }
+      if (a.key === 'languages') return { ...base, languages: [...SAID.languages] }
+      if (a.key === 'hours') return { ...base, hours: SAID.hours }
+      return { ...base, text: { ...s.text, [a.key]: heard } }
+    }
+    case 'typed':
+      return { ...s, fromVoice: without(a.key), text: { ...s.text, [a.key]: typed(a.text) } }
+    case 'area':
+      return { ...s, fromVoice: without('area'), area: a.id }
+    case 'skill':
+      return { ...s, fromVoice: without('skills'), skills: toggle(s.skills, a.id) }
+    case 'language':
+      return { ...s, fromVoice: without('languages'), languages: toggle(s.languages, a.id) }
+    case 'hours':
+      return { ...s, fromVoice: without('hours'), hours: a.id }
+    case 'transcript':
+      return { ...s, transcript: true }
+  }
+}
+
+const body = 'text-[16px] leading-relaxed [&:lang(bn)]:text-[17px]'
+const textInput = `${inputClass} min-h-12! text-[17px]! font-semibold`
+
+export function JoinForm() {
+  const { t, lang, pick, fmt } = useLang()
+  const j = t.join
+  const [s, dispatch] = useReducer(reducer, INITIAL)
+  const paintTimers = useRef<number[]>([])
+  const [announce, setAnnounce] = useState('')
+
+  const { listening, listen } = useVoice<FieldKey | 'all'>((key) => {
+    if (key !== 'all') {
+      dispatch({ type: 'heard', key })
+      return setAnnounce(j.voice.heard)
+    }
+    dispatch({ type: 'transcript' })
+    setAnnounce(j.voice.heard)
+    FIELDS.forEach((k, i) => {
+      paintTimers.current.push(window.setTimeout(() => dispatch({ type: 'heard', key: k }), i * PAINT_STAGGER_MS))
+    })
+  })
+  useEffect(() => () => paintTimers.current.forEach((id) => window.clearTimeout(id)), [])
+
+  const voiceText: Record<TextKey, string> = {
+    name: pick(WORKER.name),
+    age: fmt.num(WORKER.age),
+    experience: fmt.num(WORKER.yearsExperience),
+    wage: fmt.num(WORKER.monthlyRate),
+  }
+  const value = (k: TextKey) => shown(s.text[k], voiceText[k])
+  const filled = FIELDS.filter((k) => {
+    if (k === 'area') return s.area !== null
+    if (k === 'hours') return s.hours !== null
+    if (k === 'skills') return s.skills.length > 0
+    if (k === 'languages') return s.languages.length > 0
+    return value(k).trim().length > 0
+  }).length
+
+  const label = (k: FieldKey) => j.fields[k]
+  const mic = (k: FieldKey) => (
+    <VoiceFieldButton
+      field={label(k)}
+      listening={listening === k}
+      disabled={listening !== null}
+      onClick={() => {
+        setAnnounce(`${label(k)}: ${j.voice.listening}`)
+        listen(k)
+      }}
+    />
+  )
+  const common = (k: FieldKey) => ({
+    id: `join-${k}`,
+    label: label(k),
+    mic: mic(k),
+    voiced: s.fromVoice.includes(k),
+    paint: s.painted[k] ?? 0,
+  })
+  const textProps = (k: TextKey) => ({
+    id: `join-${k}`,
+    value: value(k),
+    placeholder: listening === k || listening === 'all' ? j.voice.listening : undefined,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => dispatch({ type: 'typed', key: k, text: e.target.value }),
+  })
+
+  return (
+    <div className="grid gap-6">
+      <header className="grid gap-1.5">
+        <DisplayText as="h1" className={`${lang === 'bn' ? 'text-[2.1rem]' : 'text-[1.85rem]'} text-green-700`}>
+          {j.title}
+        </DisplayText>
+        <p className={`${body} max-w-[40ch] text-ink-muted`}>{j.lede}</p>
+      </header>
+
+      <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 p-4 shadow-raised">
+        <div className="flex items-start gap-3.5">
+          <span aria-hidden className="relative inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_rgb(0_0_0/0.25)]">
+            {listening === 'all' ? <span className="mic-ring absolute inset-0 rounded-full border-2 border-marigold opacity-0" /> : null}
+            <Mic className="size-7" strokeWidth={2.25} />
+          </span>
+          <div className="grid min-w-0 gap-0.5 pt-0.5">
+            <h2 id="join-voice-title" className="text-[1.2rem] leading-snug font-bold [&:lang(bn)]:text-[1.3rem]">
+              {j.voice.title}
+            </h2>
+            <p className="text-[15px] leading-relaxed text-tin/85 [&:lang(bn)]:text-[16px]">{j.voice.body}</p>
+          </div>
+        </div>
+
+        {listening === 'all' ? (
+          <div className="mt-4 flex min-h-14 items-center gap-3 rounded-xl border border-tin/20 bg-green-800/70 px-4">
+            <Waveform />
+            <span className="text-[17px] font-bold text-marigold">{j.voice.listening}</span>
+          </div>
+        ) : s.transcript ? (
+          <figure className="mt-4 rounded-xl border border-tin/20 bg-green-800/70 px-4 py-3">
+            <figcaption className="text-[13px] leading-snug font-semibold text-marigold [&:lang(bn)]:text-[14px]">{j.voice.heard}</figcaption>
+            <blockquote className="mt-1 text-[15.5px] leading-relaxed text-tin [&:lang(bn)]:text-[16.5px]">{j.voice.transcript}</blockquote>
+          </figure>
+        ) : null}
+
+        <Button size="lg" className="mt-4 w-full" disabled={listening !== null} onClick={() => listen('all')}>
+          <Mic aria-hidden />
+          {s.transcript ? j.voice.again : j.voice.fillAll}
+        </Button>
+        <p className="mt-2.5 text-center text-[13px] leading-snug text-balance text-tin/75 [&:lang(bn)]:text-[14px]">{j.voice.demo}</p>
+      </section>
+
+      <p role="status" className="sr-only">
+        {announce}
+      </p>
+
+      <Group id="join-you" title={j.groups.you}>
+        <Question icon={UserRound} {...common('name')}>
+          <input type="text" autoComplete="name" className={textInput} {...textProps('name')} />
+        </Question>
+        <Question icon={Cake} {...common('age')}>
+          <Unit unit={j.fields.years}>
+            <input type="text" inputMode="numeric" className={`${textInput} tabular w-28!`} {...textProps('age')} />
+          </Unit>
+        </Question>
+        <Question icon={MapPin} group {...common('area')}>
+          <div className="grid grid-cols-2 gap-2">
+            {AREAS.map((a) => (
+              <Choice key={a.id} type="radio" name="join-area" checked={s.area === a.id} onChange={() => dispatch({ type: 'area', id: a.id })}>
+                {pick(a.name)}
+              </Choice>
+            ))}
+          </div>
+        </Question>
+      </Group>
+
+      <Group id="join-work" title={j.groups.work}>
+        <Question icon={Sparkles} group hint={j.fields.skillsHint} {...common('skills')}>
+          <div className="grid gap-2">
+            {SERVICES.map((svc) => (
+              <Choice
+                key={svc.id}
+                type="checkbox"
+                icon={SERVICE_ICONS[svc.id]}
+                checked={s.skills.includes(svc.id)}
+                onChange={() => dispatch({ type: 'skill', id: svc.id })}
+              >
+                {pick(svc.name)}
+              </Choice>
+            ))}
+          </div>
+        </Question>
+        <Question icon={BriefcaseBusiness} {...common('experience')}>
+          <Unit unit={j.fields.years}>
+            <input type="text" inputMode="numeric" className={`${textInput} tabular w-28!`} {...textProps('experience')} />
+          </Unit>
+        </Question>
+        <Question icon={Languages} group {...common('languages')}>
+          <div className="flex flex-wrap gap-2">
+            {LANG_IDS.map((id) => (
+              <Choice key={id} type="checkbox" checked={s.languages.includes(id)} onChange={() => dispatch({ type: 'language', id })}>
+                {j.langs[id]}
+              </Choice>
+            ))}
+          </div>
+        </Question>
+      </Group>
+
+      <Group id="join-terms" title={j.groups.terms}>
+        <Question icon={Clock} group {...common('hours')}>
+          <div className="grid gap-2">
+            {HOURS_IDS.map((id) => (
+              <Choice key={id} type="radio" name="join-hours" checked={s.hours === id} onChange={() => dispatch({ type: 'hours', id })}>
+                {j.hours[id]}
+              </Choice>
+            ))}
+          </div>
+        </Question>
+        <Question icon={Banknote} hint={j.fields.wageHint} {...common('wage')}>
+          <Unit unit={j.fields.perMonth}>
+            <div className="relative w-40">
+              <span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[17px] font-semibold text-ink-muted">
+                ৳
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-describedby="join-wage-hint"
+                className={`${textInput} tabular pl-8!`}
+                {...textProps('wage')}
+              />
+            </div>
+          </Unit>
+        </Question>
+      </Group>
+
+      <section aria-label={j.continue} className="grid gap-3.5 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
+        <Progress value={filled} max={FIELDS.length} label={j.answered} />
+        <Button href="/partner/verify" size="lg" className="w-full">
+          {j.continue}
+          <ArrowRight aria-hidden />
+        </Button>
+        <p className="text-center text-[15px] leading-snug text-balance text-ink-muted [&:lang(bn)]:text-[16px]">{j.after}</p>
+      </section>
+
+      <section aria-labelledby="join-other" className="grid gap-3">
+        <h2 id="join-other" className="text-[1.15rem] leading-snug font-bold [&:lang(bn)]:text-[1.25rem]">
+          {j.other.title}
+        </h2>
+
+        <div className="grid gap-3.5 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-green-700 text-marigold">
+              <PhoneCall className="size-6" />
+            </span>
+            <div className="grid min-w-0 gap-0.5">
+              <h3 className="text-[17px] leading-snug font-bold [&:lang(bn)]:text-[18px]">{j.other.phone.title}</h3>
+              <p className="text-[15px] leading-relaxed text-ink-muted [&:lang(bn)]:text-[16px]">{j.other.phone.body}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[3.75rem]">
+            <span className="tabular text-[2rem] leading-none font-bold tracking-wide text-green-700">{t.landing.nav.hotline}</span>
+            <Tag>{t.landing.nav.hotlineLabel}</Tag>
+          </div>
+          <Button variant="secondary" className="w-full" onClick={() => toast.info(j.other.phone.toast)}>
+            <PhoneCall aria-hidden />
+            {j.other.phone.call}
+          </Button>
+        </div>
+
+        <div className="grid gap-3 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
+          <div className="flex items-start gap-3">
+            <span aria-hidden className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-green-700 text-marigold">
+              <Building2 className="size-6" />
+            </span>
+            <div className="grid min-w-0 gap-0.5">
+              <h3 className="text-[17px] leading-snug font-bold [&:lang(bn)]:text-[18px]">{j.other.centres.title}</h3>
+              <p className="text-[15px] leading-relaxed text-ink-muted [&:lang(bn)]:text-[16px]">{j.other.centres.body}</p>
+            </div>
+          </div>
+          <ul className="grid gap-2">
+            {j.other.centres.items.map((item) => (
+              <li key={item} className="flex min-h-12 items-center gap-3 rounded-xl border border-tin-300 bg-tin px-3.5 py-2 text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">
+                <MapPin aria-hidden className="size-5 shrink-0 text-pink-700" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Group({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="grid rounded-2xl border border-tin-300 bg-tin-50 px-4 pt-3.5 pb-4 shadow-card">
+      <h2 id={id} className="pb-3 text-[1.15rem] leading-snug font-bold [&:lang(bn)]:text-[1.25rem]">
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+type QuestionProps = {
+  id: string
+  icon: LucideIcon
+  label: string
+  mic: ReactNode
+  /** Filled from the voice and untouched since: the icon tile turns green with a tick. */
+  voiced: boolean
+  /** Bumps on each voice fill; replays the marigold paint flash. */
+  paint: number
+  /** A choice group (radios, checkboxes) instead of one input. */
+  group?: boolean
+  hint?: string
+  children: ReactNode
+}
+
+function Question({ id, icon: Icon, label, mic, voiced, paint, group, hint, children }: QuestionProps) {
+  const labelId = `${id}-label`
+  const hintId = hint ? `${id}-hint` : undefined
+  const labelClass = 'text-[16.5px] leading-snug font-bold [&:lang(bn)]:text-[17.5px]'
+  const hintLine = (
+    <p id={hintId} className="text-[14px] leading-snug text-ink-muted [&:lang(bn)]:text-[15px]">
+      {hint}
+    </p>
+  )
+  return (
+    <div className="grid gap-2.5 border-t border-tin-200 py-4 last:pb-0">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden
+            className={`relative inline-flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ${
+              voiced ? 'bg-ok text-tin-50' : 'bg-green-700/10 text-green-700'
+            }`}
+          >
+            <Icon className="size-[22px]" />
+            {voiced ? (
+              <span className="absolute -right-1 -bottom-1 inline-flex size-[18px] items-center justify-center rounded-full border-2 border-tin-50 bg-marigold text-ink">
+                <Check className="size-2.5" strokeWidth={3.5} />
+              </span>
+            ) : null}
+          </span>
+          {group ? (
+            <span id={labelId} className={labelClass}>
+              {label}
+            </span>
+          ) : (
+            <label id={labelId} htmlFor={id} className={labelClass}>
+              {label}
+            </label>
+          )}
+        </div>
+        {mic}
+      </div>
+      {hint && group ? hintLine : null}
+      <div
+        className="relative"
+        {...(group ? { role: 'group', 'aria-labelledby': labelId, 'aria-describedby': hintId } : {})}
+      >
+        {paint > 0 ? <span key={paint} aria-hidden className="field-paint pointer-events-none absolute -inset-1.5 z-10 rounded-[12px]" /> : null}
+        {children}
+      </div>
+      {hint && !group ? hintLine : null}
+    </div>
+  )
+}
+
+function Unit({ unit, children }: { unit: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      {children}
+      <span className="text-[16px] font-semibold text-ink-muted [&:lang(bn)]:text-[17px]">{unit}</span>
+    </div>
+  )
+}
