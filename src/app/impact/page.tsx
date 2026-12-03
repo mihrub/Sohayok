@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { ImpactScreen } from '@/components/features/impact/ImpactScreen'
 
 export default function Page() {
-  return <StubPage page="impact" />
+  return <ImpactScreen />
 }

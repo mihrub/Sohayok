@@ -62,6 +62,28 @@ test("hotline log: 8 calls with an expandable transcript", async ({ page }) => {
   await expect(page.getByText("টাকা এখনো পাইনি, দুই দিন হয়ে গেছে").first()).toBeVisible();
 });
 
+test("impact: SDG groups, zero commission and the subscription model, in both languages", async ({ page }) => {
+  await page.goto("/impact");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/লাইভ এসডিজি প্রভাব \(ডেমো তথ্য\)/);
+  await expect(page.getByTestId("sdg-group")).toHaveCount(6);
+  await expect(page.getByText("এসডিজি ৮").first()).toBeVisible();
+  await expect(page.getByText("০%").first()).toBeVisible();
+  await expect(page.getByText(/৳১,৮০০/).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Live SDG impact \(demo data\)/);
+  await expect(page.getByText("SDG 8").first()).toBeVisible();
+  await expect(page.getByText("0%").first()).toBeVisible();
+});
+
+test("impact: the public header fits on one row at 390", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/impact");
+  const header = page.locator("header").first();
+  const box = await header.boundingBox();
+  expect(box!.height).toBeLessThan(70);
+});
+
 test("support: chat chips answer, a grievance creates a case, and C-1042 is highlighted", async ({ page }) => {
   await page.goto("/support?case=C-1042");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

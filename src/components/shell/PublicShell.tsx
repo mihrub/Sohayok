@@ -19,17 +19,17 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
         {t.shell.skipToContent}
       </a>
       <header className="surface-dark bg-green-900">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 md:px-8">
-          <Link href="/" aria-label={t.common.brand} className="press rounded-md no-underline">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-2 md:px-8">
+          <Link href="/" aria-label={t.common.brand} className="press min-w-0 rounded-md no-underline">
             <Logo size="sm" tone="green" />
           </Link>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Link
               href="/"
-              className="press inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
+              className="press inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2.5 text-sm font-semibold no-underline hover:bg-tin/10"
             >
               <ArrowLeft aria-hidden className="size-[18px]" />
-              {t.shell.backHome}
+              <span className="sr-only sm:not-sr-only">{t.shell.backHome}</span>
             </Link>
             <LanguageToggle />
           </div>
