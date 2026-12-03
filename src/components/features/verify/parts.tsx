@@ -101,8 +101,8 @@ export function ResultRow({ state, title, running, ms = 1000, chip, why, childre
         </div>
         {state === 'running' ? <WaitBar ms={ms} /> : null}
         {state === 'done' && why ? (
-          <p className={`${smallText} text-ink-muted`}>
-            <span className="font-bold text-ink">{t.verify.whyLabel}</span> {why}
+          <p className={`${smallText} text-ink`}>
+            <span className="font-bold">{t.verify.whyLabel}</span> {why}
           </p>
         ) : null}
         {children}

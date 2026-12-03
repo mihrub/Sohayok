@@ -298,7 +298,7 @@ export const en = {
       heard: 'We heard',
       transcript:
         '“My name is Rehana Akter, I am 29. I live in Mohammadpur. I clean, cook and look after elderly people, for six years now. I speak Bangla. I want to work from 8 to 12 in the morning, for 8,300 taka a month.”',
-      demo: 'Simulated Bangla speech-to-text. Demo only, nothing is recorded.',
+      demo: 'Simulated voice, demo only. Nothing is recorded.',
     },
     speak: 'Speak',
     fromVoice: 'From your voice',
@@ -391,6 +391,7 @@ export const en = {
       body: 'AI read your card. If something is wrong, fix it.',
       working: 'Reading the card…',
       sure: 'sure',
+      check: 'Check this',
       fix: 'Fix',
       done: 'Done',
       address: 'Address',

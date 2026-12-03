@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type Ref } from 'react'
-import { Award, Check, CircleCheck, HeartHandshake, Link2, Lock, Pencil, Phone, ScanLine, ShieldCheck, UserCheck, UserRound } from 'lucide-react'
+import { Award, Check, CircleCheck, Eye, HeartHandshake, Link2, Lock, Pencil, Phone, ScanLine, ShieldCheck, UserCheck, UserRound } from 'lucide-react'
 import { DisplayText } from '@/components/brand/DisplayText'
 import { PanelBorder } from '@/components/brand/PanelBorder'
 import { TrustPlate } from '@/components/brand/TrustPlate'
@@ -157,6 +157,8 @@ export function OcrStep({ state, ms }: { state: StepState; ms: number }) {
   const [edits, setEdits] = useState<Record<number, string>>({})
   const [editing, setEditing] = useState<number | null>(null)
   const done = state === 'done'
+  // The least certain read gets an amber "check this", so the eye lands there first.
+  const lowest = Math.min(...SUBJECT.ocr.map((f) => f.confidence))
   return (
     <div className="grid gap-4">
       <Panel className="py-1.5">
@@ -184,9 +186,16 @@ export function OcrStep({ state, ms }: { state: StepState; ms: number }) {
                 </div>
                 {done ? (
                   <div className="flex items-center gap-1">
-                    <span className="tabular inline-flex min-h-7 items-center rounded-full bg-ok/10 px-2.5 text-[13.5px] leading-tight font-bold whitespace-nowrap text-ok-700 [&:lang(bn)]:text-[14.5px]">
-                      {fmt.pct(f.confidence)} {o.sure}
-                    </span>
+                    {f.confidence === lowest ? (
+                      <span className="tabular inline-flex min-h-7 items-center gap-1 rounded-full border border-marigold-600 bg-marigold/25 px-2.5 text-[13.5px] leading-tight font-bold whitespace-nowrap text-ink [&:lang(bn)]:text-[14.5px]">
+                        <Eye aria-hidden className="size-3.5" strokeWidth={2.6} />
+                        {fmt.pct(f.confidence)} · {o.check}
+                      </span>
+                    ) : (
+                      <span className="tabular inline-flex min-h-7 items-center rounded-full bg-ok/10 px-2.5 text-[13.5px] leading-tight font-bold whitespace-nowrap text-ok-700 [&:lang(bn)]:text-[14.5px]">
+                        {fmt.pct(f.confidence)} {o.sure}
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => setEditing(editing === i ? null : i)}
@@ -250,7 +259,6 @@ export function FaceStep({ state, ms }: { state: StepState; ms: number }) {
             <span aria-hidden className="absolute -top-1.5 -bottom-1.5 w-[3px] -translate-x-1/2 rounded-full bg-ink" style={{ left: `${FACE_THRESHOLD * 100}%` }} />
           </div>
           <div aria-hidden className="relative h-6">
-            <span className="tabular absolute left-0 text-[13px] font-semibold text-ink-muted">{dec(0)}</span>
             <span
               className="tabular absolute -translate-x-1/2 text-[13.5px] font-bold whitespace-nowrap text-ink [&:lang(bn)]:text-[14.5px]"
               style={{ left: `${FACE_THRESHOLD * 100}%` }}

@@ -172,17 +172,17 @@ export function JoinForm() {
   })
 
   return (
-    <div className="grid gap-6">
-      <header className="grid gap-1.5">
+    <div className="grid gap-5">
+      <header className="grid gap-1">
         <DisplayText as="h1" className={`${lang === 'bn' ? 'text-[2.1rem]' : 'text-[1.85rem]'} text-green-700`}>
           {j.title}
         </DisplayText>
         <p className={`${body} max-w-[40ch] text-ink-muted`}>{j.lede}</p>
       </header>
 
-      <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 p-4 shadow-raised">
+      <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 px-4 pt-3.5 pb-3 shadow-raised">
         <div className="flex items-start gap-3.5">
-          <span aria-hidden className="relative inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_rgb(0_0_0/0.25)]">
+          <span aria-hidden className="relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_rgb(0_0_0/0.25)]">
             {listening === 'all' ? <span className="mic-ring absolute inset-0 rounded-full border-2 border-marigold opacity-0" /> : null}
             <Mic className="size-7" strokeWidth={2.25} />
           </span>
@@ -206,11 +206,11 @@ export function JoinForm() {
           </figure>
         ) : null}
 
-        <Button size="lg" className="mt-4 w-full" disabled={listening !== null} onClick={() => listen('all')}>
+        <Button size="lg" className="mt-3.5 w-full" disabled={listening !== null} onClick={() => listen('all')}>
           <Mic aria-hidden />
           {s.transcript ? j.voice.again : j.voice.fillAll}
         </Button>
-        <p className="mt-2.5 text-center text-[13px] leading-snug text-balance text-tin/75 [&:lang(bn)]:text-[14px]">{j.voice.demo}</p>
+        <p className="mt-2 text-center text-[13px] leading-snug text-balance text-tin/75 [&:lang(bn)]:text-[14px]">{j.voice.demo}</p>
       </section>
 
       <p role="status" className="sr-only">
