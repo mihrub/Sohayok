@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { VerifyFlow } from '@/components/features/verify/VerifyFlow'
 
 export default function Page() {
-  return <StubPage page="verify" />
+  return <VerifyFlow />
 }

@@ -170,7 +170,32 @@
   animation: reveal-panel 420ms var(--ease-out) both;
 }
 
-/* Worker registration (Operate screens) */
+/*
+ * Worker registration and verification (Operate screens).
+ * Steps slide in from the side they come from (--step-dir: 1 forward, -1 back).
+ */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--step-dir, 1) * 18px));
+  }
+}
+
+.step-in {
+  animation: step-in 200ms var(--ease-out) both;
+}
+
+/* Determinate "checking" bar: fills over the simulated wait (--wait) */
+@keyframes wait-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.wait-fill {
+  transform-origin: left;
+  animation: wait-fill var(--wait, 1000ms) linear both;
+}
 
 /* Voice: equaliser bars while listening, a soft ring around the mic */
 @keyframes voice-bar {
@@ -214,6 +239,54 @@
   animation: field-paint 700ms var(--ease-out) both;
 }
 
+/* NID capture: a scanning line sweeps the card */
+@keyframes scan-sweep {
+  from {
+    top: 6%;
+  }
+  to {
+    top: 90%;
+  }
+}
+
+.scan-line {
+  animation: scan-sweep 600ms ease-in-out infinite alternate;
+}
+
+/* The badge moment: the medal settles in, the plate drops onto its hook (both ≤ 250ms) */
+@keyframes badge-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+.badge-pop {
+  animation: badge-pop 240ms var(--ease-out) var(--reveal-delay, 0ms) both;
+}
+
+.plate-drop {
+  animation: reveal-drop 240ms var(--ease-out) var(--reveal-delay, 0ms) both;
+}
+
+/* Police form: print only the document */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  [data-print-area],
+  [data-print-area] * {
+    visibility: visible;
+  }
+
+  [data-print-area] {
+    position: absolute;
+    inset: 0 0 auto;
+    box-shadow: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -235,9 +308,14 @@
     transform: none !important;
   }
 
-  /* Looping state cues hold still */
+  /* Looping state cues hold still: bars at rest, the scan line mid-card */
   .voice-bar,
-  .mic-ring {
+  .mic-ring,
+  .scan-line {
     animation: none !important;
+  }
+
+  .scan-line {
+    top: 48%;
   }
 }
