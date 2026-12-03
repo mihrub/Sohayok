@@ -75,7 +75,7 @@ export function HotlineLog() {
                           e.stopPropagation()
                           toggle(c.time)
                         }}
-                        className="press -my-1.5 inline-flex size-9 items-center justify-center rounded-lg border border-tin-300 bg-tin-50 text-ink-muted hover:border-ink/30 hover:text-ink"
+                        className="press -my-2.5 -ml-1 inline-flex size-11 items-center justify-center rounded-lg border border-tin-300 bg-tin-50 text-ink-muted hover:border-ink/30 hover:text-ink"
                       >
                         <ChevronRight
                           aria-hidden
