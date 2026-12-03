@@ -26,15 +26,15 @@ function ButtonPhone() {
       className="w-[168px] shrink-0 rounded-[30px] border-2 border-ink bg-ink p-3 pb-4 shadow-raised sm:w-[184px]"
     >
       <div className="rounded-[10px] border-2 border-green-900 bg-[color-mix(in_srgb,var(--color-sky)_22%,var(--color-tin))] px-2.5 py-2 text-ink">
-        <p className="tabular text-[11px] leading-tight font-bold tracking-wide">{t.landing.nav.hotline}</p>
-        <p className="mt-1 text-[13px] leading-snug font-semibold">{h.screen}</p>
-        <p className="tabular mt-1 text-[11px] leading-tight text-ink-muted">{digits('00:42', lang)}</p>
+        <p className="tabular text-[13px] [&:lang(bn)]:text-[14px] leading-tight font-bold tracking-wide">{t.landing.nav.hotline}</p>
+        <p className="mt-1 text-[13.5px] [&:lang(bn)]:text-[14.5px] leading-snug font-semibold">{h.screen}</p>
+        <p className="tabular mt-1 text-[13px] [&:lang(bn)]:text-[14px] leading-tight text-ink-muted">{digits('00:42', lang)}</p>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-1.5">
         {KEYPAD.map((k) => (
           <span
             key={k}
-            className={`tabular flex h-7 items-center justify-center rounded-[9px] text-[13px] font-bold ${KEY_PAINT[k] ?? 'bg-tin/12 text-tin/80'}`}
+            className={`tabular flex h-7 items-center justify-center rounded-[9px] text-[13.5px] [&:lang(bn)]:text-[14.5px] font-bold ${KEY_PAINT[k] ?? 'bg-tin/12 text-tin/80'}`}
           >
             {digits(k, lang)}
           </span>
@@ -117,7 +117,7 @@ export function Hotline() {
                   <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />
                   {c.done}
                 </p>
-                <p className="text-[14.5px] leading-relaxed text-ink">
+                <p className="text-[14.5px] [&:lang(bn)]:text-[15.5px] leading-relaxed text-ink">
                   {fill(c.doneDetail, { time: c.times[sent.time], phone: digits(sent.phone, lang) })}
                 </p>
               </div>

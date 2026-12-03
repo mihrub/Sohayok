@@ -21,7 +21,7 @@ export function ImpactStrip() {
         >
           {s.title}
         </DisplayText>
-        <p className="max-w-[44ch] text-[1.05rem] leading-relaxed text-tin/80 md:text-lg">{s.lede}</p>
+        <p className="max-w-[44ch] text-[1.05rem] leading-relaxed font-medium text-tin/85 md:text-lg">{s.lede}</p>
         <Tag tone="dark" className="justify-self-start">
           {t.landing.demoData}
         </Tag>

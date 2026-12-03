@@ -52,7 +52,7 @@ export function Tag({ children, tone = 'light', className = '' }: { children: Re
   }
   return (
     <span
-      className={`inline-flex min-h-6 items-center rounded-full border px-2.5 text-[12.5px] leading-[1.4] font-semibold whitespace-nowrap ${tones[tone]} ${className}`.trim()}
+      className={`inline-flex min-h-6 items-center rounded-full border px-2.5 text-[13px] [&:lang(bn)]:text-[14px] leading-[1.4] font-semibold whitespace-nowrap ${tones[tone]} ${className}`.trim()}
     >
       {children}
     </span>

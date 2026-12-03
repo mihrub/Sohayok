@@ -34,7 +34,7 @@ export function getDemoWorkerId(): 'w-rehana' {
 }
 
 export const DEMO_BOOKING = booking.DEMO_BOOKING
-export { AREA_RATES, FLAT_FACTORS, TASK_PREMIUMS, calculateHousehold } from './calculator'
+export { AREA_RATES, DAYS_PER_MONTH, FLAT_FACTORS, TASK_PREMIUMS, calculateHousehold } from './calculator'
 export { RANKER_WEIGHTS } from './matches'
 export { TASK_LABELS } from './services'
 

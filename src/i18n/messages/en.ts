@@ -156,7 +156,11 @@ export const en = {
     },
     services: {
       title: 'Five kinds of help at home',
-      lede: 'Pick the help you need. Every worker is ID-checked before the first visit, and you can ask for a replacement as often as you need.',
+      lede: 'Pick the help you need. Every worker is ID-checked before the first visit.',
+      promises: [
+        { title: 'Unlimited replacements', body: 'Not the right fit? Ask for another verified helper, as often as you need.' },
+        { title: 'Zero commission on wages', body: 'The agreed wage goes to the worker in full, straight to bKash.' },
+      ],
     },
     how: {
       title: 'How Shohayok works',
@@ -231,7 +235,7 @@ export const en = {
         items: ['Verification', 'Replacements', 'Safety checks', 'Welfare package'],
         welfare: '{n} of every {total} goes to the workers’ welfare fund.',
       },
-      basis: 'Based on {rate} an hour in {area} and 26 working days a month.',
+      basis: 'Based on {rate} an hour in {area} and {days} working days a month.',
       book: 'Book with this estimate',
     },
     trust: {

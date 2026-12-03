@@ -8,7 +8,8 @@ export const FLAT_FACTORS: Record<FlatSize, number> = deepFreeze({ '1bhk': 0.9, 
 /** Task premiums. Only the highest one applies, never the sum. */
 export const TASK_PREMIUMS: Record<TaskId, number> = deepFreeze({ 'sweep-mop': 0, dishes: 0, laundry: 0, cooking: 0.1, 'baby-care': 0.25, 'elderly-care': 0.25 })
 
-const DAYS_PER_MONTH = 26
+/** Working days in a month, used for every salary. Demo assumption. */
+export const DAYS_PER_MONTH = 26
 const FLOOR_RATE = 60 // Tk per hour
 const round100 = (n: number) => Math.round(n / 100) * 100
 const ceil100 = (n: number) => Math.ceil(n / 100) * 100

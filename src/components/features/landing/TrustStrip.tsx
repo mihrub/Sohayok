@@ -47,11 +47,11 @@ export function TrustStrip() {
             {items.map((it) => (
               <li key={it.label} className="grid content-start gap-1 lg:px-6 lg:first:pl-2 lg:last:pr-2">
                 <span className={`tabular font-normal ${numberFace}`}>{it.value}</span>
-                <span className="text-[14.5px] leading-snug font-semibold">{it.label}</span>
+                <span className="text-[14.5px] [&:lang(bn)]:text-[15.5px] leading-snug font-semibold">{it.label}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-4 border-t border-dashed border-ink/35 pt-3 text-[13px] leading-snug font-semibold text-ink/80">
+          <p className="mt-4 border-t border-dashed border-ink/35 pt-3 text-[13.5px] [&:lang(bn)]:text-[14.5px] leading-snug font-semibold text-ink/80">
             {t.landing.demoData}
           </p>
         </div>

@@ -91,7 +91,7 @@ export function LandingNav() {
           >
             <Phone aria-hidden className="size-4 text-marigold" />
             <span className="tabular hidden text-[15px] font-bold tracking-wide lg:inline">{n.hotline}</span>
-            <span className="hidden text-[12.5px] leading-tight text-tin/70 xl:inline">{n.hotlineLabel}</span>
+            <span className="hidden text-[13px] [&:lang(bn)]:text-[14px] leading-tight text-tin/80 xl:inline">{n.hotlineLabel}</span>
           </a>
 
           <LanguageToggle />
@@ -143,7 +143,7 @@ export function LandingNav() {
                 >
                   <Phone aria-hidden className="size-5 text-marigold" />
                   <span className="tabular">{n.hotline}</span>
-                  <span className="text-sm font-medium text-tin/70">{n.hotlineLabel}</span>
+                  <span className="text-sm font-medium text-tin/80">{n.hotlineLabel}</span>
                 </a>
               </li>
             </ul>

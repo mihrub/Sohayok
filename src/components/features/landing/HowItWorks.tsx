@@ -26,7 +26,7 @@ function Slip({ children }: { children: ReactNode }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-tin-300 pb-2 last:border-0 last:pb-0">
-      <dt className="text-[14px] text-ink-muted">{label}</dt>
+      <dt className="text-[14px] [&:lang(bn)]:text-[15px] text-ink-muted">{label}</dt>
       <dd className="tabular text-right text-[15px] font-semibold">{children}</dd>
     </div>
   )
@@ -56,7 +56,7 @@ export function HowItWorks() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[17px] leading-snug font-bold">{pick(WORKER.name)}</p>
-          <p className="text-[14px] leading-snug text-ink-muted">
+          <p className="text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-ink-muted">
             {pick(WORKER.area)} · {fill(h.worker.years, { n: fmt.num(WORKER.yearsExperience) })}
           </p>
         </div>
@@ -67,7 +67,7 @@ export function HowItWorks() {
       <TrustPlate district={plate.slice(0, cut)} plateId={plate.slice(cut + 1)} score={WORKER.trustScore} size="sm" />
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         {checks.map((c) => (
-          <li key={c.label} className="flex items-center gap-1.5 text-[14px] leading-snug">
+          <li key={c.label} className="flex items-center gap-1.5 text-[14px] [&:lang(bn)]:text-[15px] leading-snug">
             <BadgeCheck aria-hidden className="size-4 shrink-0 text-ok" />
             {c.label}
           </li>
@@ -77,12 +77,14 @@ export function HowItWorks() {
     <Slip key="contract">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[17px] font-bold">{h.contract.title}</p>
-        <p className="tabular text-[13px] text-ink-muted">{CONTRACT.id}</p>
+        <p className="tabular text-[13.5px] [&:lang(bn)]:text-[14.5px] text-ink-muted">{CONTRACT.id}</p>
       </div>
       <div>
-        <p className="text-[14px] text-ink-muted">{h.contract.wage}</p>
-        <p className="tabular text-[2rem] leading-tight font-bold text-green-700">
-          {fmt.taka(CONTRACT.wage)} <span className="text-[15px] font-semibold text-ink-muted">{h.contract.perMonth}</span>
+        <p className="text-[14px] [&:lang(bn)]:text-[15px] text-ink-muted">{h.contract.wage}</p>
+        <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="tabular text-[2rem] leading-tight font-bold text-green-700">{fmt.taka(CONTRACT.wage)}</span>
+          <span className="text-[15px] font-semibold text-ink-muted">{h.contract.perMonth}</span>
+          <Tag className="self-center">{t.landing.demoData}</Tag>
         </p>
       </div>
       <dl className="grid gap-2">
@@ -92,7 +94,7 @@ export function HowItWorks() {
         <Row label={h.contract.hours}>{span(CONTRACT.hours.start, CONTRACT.hours.end)}</Row>
       </dl>
       <div className="grid gap-2">
-        <p className="text-[14px] text-ink-muted">{h.contract.signed}</p>
+        <p className="text-[14px] [&:lang(bn)]:text-[15px] text-ink-muted">{h.contract.signed}</p>
         <div className="flex flex-wrap gap-2">
           {[h.contract.household, pick(WORKER.name).split(' ')[0]].map((who) => (
             <Badge key={who} tone="ok" icon={<Check />}>
@@ -105,7 +107,7 @@ export function HowItWorks() {
     <Slip key="shift">
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-[17px] font-bold">{h.shift.title}</p>
-        <p className="tabular text-[14px] font-semibold">{span(TODAY.start, TODAY.end)}</p>
+        <p className="tabular text-[14px] [&:lang(bn)]:text-[15px] font-semibold">{span(TODAY.start, TODAY.end)}</p>
       </div>
       <dl className="grid gap-2">
         <Row label={h.shift.checkIn}>
@@ -117,7 +119,7 @@ export function HowItWorks() {
         {fill(h.shift.verified, { time: clock(TODAY.confirmation!.time, lang) })}
       </p>
       <div className="grid gap-2">
-        <p className="text-[14px] text-ink-muted">{h.shift.week}</p>
+        <p className="text-[14px] [&:lang(bn)]:text-[15px] text-ink-muted">{h.shift.week}</p>
         <ol className="grid grid-cols-6 gap-1.5">
           {WEEK.map((s) => {
             const result = s.confirmation?.result ?? 'none'
@@ -125,7 +127,7 @@ export function HowItWorks() {
             return (
               <li
                 key={s.date}
-                className={`grid justify-items-center gap-1 rounded-lg border px-0.5 py-1.5 text-[12px] leading-tight font-semibold ${
+                className={`grid justify-items-center gap-1 rounded-lg border px-0.5 py-1.5 text-[13px] [&:lang(bn)]:text-[14px] leading-tight font-semibold ${
                   s.date === TODAY.date ? 'border-ink/40' : 'border-transparent'
                 }`}
               >
@@ -156,7 +158,7 @@ export function HowItWorks() {
   return (
     <section id="how" aria-labelledby="how-title" className="surface-dark scroll-mt-16 bg-green-900 py-20 md:scroll-mt-[72px] md:py-28">
       <div className={wrap}>
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+        <div>
           <div className="grid max-w-2xl gap-3">
             <DisplayText
               as="h2"
@@ -165,9 +167,8 @@ export function HowItWorks() {
             >
               {h.title}
             </DisplayText>
-            <p className="max-w-[48ch] text-[1.05rem] leading-relaxed text-tin/80 md:text-lg">{h.lede}</p>
+            <p className="max-w-[48ch] text-[1.05rem] leading-relaxed font-medium text-tin/85 md:text-lg">{h.lede}</p>
           </div>
-          <Tag tone="dark">{t.landing.demoData}</Tag>
         </div>
 
         <ol className="mt-12 grid gap-x-6 gap-y-14 md:mt-16 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr]">
@@ -185,7 +186,7 @@ export function HowItWorks() {
                 </span>
                 <h3 className="relative bg-green-900 pr-3 text-[1.25rem] leading-snug font-bold text-tin">{step.title}</h3>
               </div>
-              <p className="max-w-[40ch] text-[15.5px] leading-relaxed text-tin/80">{step.body}</p>
+              <p className="max-w-[40ch] text-[15.5px] leading-relaxed font-medium text-tin/85">{step.body}</p>
               {fragments[i]}
             </li>
           ))}

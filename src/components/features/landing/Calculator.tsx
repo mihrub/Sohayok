@@ -6,7 +6,7 @@ import { DisplayText } from '@/components/brand/DisplayText'
 import { PanelBorder } from '@/components/brand/PanelBorder'
 import { Button } from '@/components/ui/Button'
 import { inputClass } from '@/components/ui/Field'
-import { AREA_RATES, DEMO_BOOKING, FLAT_FACTORS, TASK_LABELS, TASK_PREMIUMS, calculateHousehold, getAreas } from '@/data'
+import { AREA_RATES, DAYS_PER_MONTH, DEMO_BOOKING, FLAT_FACTORS, TASK_LABELS, TASK_PREMIUMS, calculateHousehold, getAreas } from '@/data'
 import type { AreaId, FlatSize, TaskId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import { RollingNumber, Tag, fill, wrap } from './parts'
@@ -116,7 +116,7 @@ export function Calculator() {
                         onChange={() => setFlat(f)}
                         className="peer absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
                       />
-                      <span className="relative text-[14px] leading-tight font-semibold whitespace-nowrap text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 sm:text-[15px]">
+                      <span className="relative text-[14px] [&:lang(bn)]:text-[15px] leading-tight font-semibold whitespace-nowrap text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 sm:text-[15px]">
                         {c.flats[f]}
                       </span>
                     </label>
@@ -148,7 +148,7 @@ export function Calculator() {
                           {on ? <Check aria-hidden className="size-4" /> : <Plus aria-hidden className="size-4 text-ink-muted" />}
                           {pick(TASK_LABELS[id])}
                           {premium > 0 ? (
-                            <span className={`tabular text-[12.5px] font-bold ${on ? 'text-marigold' : 'text-pink-700'}`}>
+                            <span className={`tabular text-[13px] [&:lang(bn)]:text-[14px] font-bold ${on ? 'text-marigold' : 'text-pink-700'}`}>
                               +{fmt.pct(premium)}
                             </span>
                           ) : null}
@@ -157,7 +157,7 @@ export function Calculator() {
                     )
                   })}
                 </div>
-                <p className="mt-2 text-[14px] leading-snug text-ink-muted">
+                <p className="mt-2 text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-ink-muted">
                   {fill(c.tasksHint, { cook: fmt.pct(TASK_PREMIUMS.cooking), care: fmt.pct(TASK_PREMIUMS['baby-care']) })}
                 </p>
               </fieldset>
@@ -215,7 +215,7 @@ export function Calculator() {
                     </span>
                   </p>
                   <RangeMeter low={est.salary.low} mid={est.salary.mid} high={est.salary.high} floor={est.floor} />
-                  <p className="flex items-center gap-2 text-[14px] leading-snug text-ink-muted">
+                  <p className="flex items-center gap-2 text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-ink-muted">
                     <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full bg-pink" />
                     {fill(c.salary.floor, { floor: fmt.taka(est.floor) })}
                   </p>
@@ -236,16 +236,16 @@ export function Calculator() {
                     </span>
                     <span className="text-[15px] font-semibold text-tin/80">{c.sub.perQuarter}</span>
                   </p>
-                  <p className="text-[14px] leading-snug text-tin/75">
+                  <p className="text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-tin/85">
                     {fill(c.sub.perMonth, { n: fmt.taka(est.subscriptionPerMonthEquivalent) })}
                   </p>
                   <div className="grid gap-1.5">
-                    <p className="text-[14px] text-tin/75">{c.sub.paysFor}</p>
+                    <p className="text-[14px] [&:lang(bn)]:text-[15px] text-tin/85">{c.sub.paysFor}</p>
                     <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                       {c.sub.items.map((item, i) => {
                         const Icon = PAYS_FOR_ICONS[i]
                         return (
-                          <li key={item} className="flex items-center gap-1.5 text-[14px] leading-snug font-semibold">
+                          <li key={item} className="flex items-center gap-1.5 text-[14px] [&:lang(bn)]:text-[15px] leading-snug font-semibold">
                             <Icon aria-hidden className="size-4 shrink-0 text-sky" />
                             {item}
                           </li>
@@ -253,7 +253,7 @@ export function Calculator() {
                       })}
                     </ul>
                   </div>
-                  <p className="mt-auto rounded-xl bg-tin/10 px-3 py-2 text-[14px] leading-snug text-tin/90">
+                  <p className="mt-auto rounded-xl bg-tin/10 px-3 py-2 text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-tin/90">
                     {fill(c.sub.welfare, {
                       n: fmt.taka(est.welfareFundPerQuarter),
                       total: fmt.taka(est.subscriptionPerQuarter),
@@ -263,8 +263,8 @@ export function Calculator() {
               </div>
 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <p className="text-[14px] leading-snug text-ink-muted">
-                  {fill(c.basis, { rate: fmt.taka(AREA_RATES[area]), area: areaName })}
+                <p className="text-[14px] [&:lang(bn)]:text-[15px] leading-snug text-ink-muted">
+                  {fill(c.basis, { rate: fmt.taka(AREA_RATES[area]), area: areaName, days: fmt.num(DAYS_PER_MONTH) })}
                 </p>
                 <Tag>{t.landing.assumption}</Tag>
               </div>
