@@ -1,5 +1,5 @@
-import { StubPage } from '@/components/shell/StubPage'
+import { HomeScreen } from '@/components/features/booking/HomeScreen'
 
 export default function Page() {
-  return <StubPage page="appHome" />
+  return <HomeScreen />
 }

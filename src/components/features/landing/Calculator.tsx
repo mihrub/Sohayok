@@ -19,7 +19,7 @@ const PAYS_FOR_ICONS = [UserCheck, Repeat, ShieldCheck, HeartHandshake]
 const legend = 'mb-2 text-[15px] leading-snug font-semibold text-ink'
 
 /** The fair range drawn on a track, with the mid marked and the wage floor as a pink tick. */
-function RangeMeter({ low, mid, high, floor }: { low: number; mid: number; high: number; floor: number }) {
+export function RangeMeter({ low, mid, high, floor }: { low: number; mid: number; high: number; floor: number }) {
   const min = floor * 0.85
   const max = high * 1.08
   const at = (v: number) => `${((v - min) / (max - min)) * 100}%`
