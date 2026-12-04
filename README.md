@@ -96,7 +96,7 @@ All people, workers, bookings, payments, calls and impact numbers in this mockup
 
 ## Team
 
-Mihrub Aziz Bhuiyan and team, Aethermind 2026.
+Mihrub Aziz Bhuiyan and Redowan Haque, Aethermind 2026.
 
 ## License
 
