@@ -2,13 +2,10 @@
 import { toBanglaDigits } from '@/i18n/format'
 import type { Localized, Review, Worker } from '@/types/domain'
 
-const SERIES_BN: Record<string, string> = { S: 'স', K: 'ক', M: 'ম', G: 'গ' }
-
-/** Builds the TrustPlate id, e.g. plate('S', 12, 345). */
-function plate(series: string, zone: number, num: number): Localized {
-  const en = `Dhaka Metro-${series} ${zone}-${num}`
-  const bn = `ঢাকা মেট্রো-${SERIES_BN[series]} ${toBanglaDigits(`${zone}-${num}`)}`
-  return { bn, en }
+/** Builds a 5-digit worker ID, e.g. workerId(12345) -> { bn: '১২৩৪৫', en: '12345' }. */
+function workerId(num: number): Localized {
+  const en = String(num).padStart(5, '0')
+  return { bn: toBanglaDigits(en), en }
 }
 
 const L = {
@@ -36,7 +33,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.mohammadpur,
     district: DHAKA,
-    plateId: plate('S', 12, 345),
+    plateId: workerId(12345),
     services: ['part-time', 'daily-cook', 'elderly-care'],
     badge: 'silver',
     tier: 2,
@@ -67,7 +64,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.uttara,
     district: DHAKA,
-    plateId: plate('S', 12, 412),
+    plateId: workerId(12412),
     services: ['elderly-care', 'japa'],
     badge: 'gold',
     tier: 3,
@@ -97,7 +94,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.mohammadpur,
     district: DHAKA,
-    plateId: plate('S', 12, 288),
+    plateId: workerId(12288),
     services: ['part-time', 'elderly-care'],
     badge: 'silver',
     tier: 1,
@@ -127,7 +124,7 @@ const WORKERS: Worker[] = [
     gender: 'male',
     area: AREA.dhanmondi,
     district: DHAKA,
-    plateId: plate('K', 12, 173),
+    plateId: workerId(12173),
     services: ['elderly-care', 'instant'],
     badge: 'bronze',
     tier: 1,
@@ -156,7 +153,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.dhanmondi,
     district: DHAKA,
-    plateId: plate('S', 12, 219),
+    plateId: workerId(12219),
     services: ['japa', 'elderly-care'],
     badge: 'silver',
     tier: 2,
@@ -186,7 +183,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.uttara,
     district: DHAKA,
-    plateId: plate('S', 12, 506),
+    plateId: workerId(12506),
     services: ['part-time', 'instant'],
     badge: 'silver',
     tier: 2,
@@ -215,7 +212,7 @@ const WORKERS: Worker[] = [
     gender: 'female',
     area: AREA.mirpur,
     district: DHAKA,
-    plateId: plate('G', 12, 134),
+    plateId: workerId(12134),
     services: ['daily-cook', 'part-time'],
     badge: 'gold',
     tier: 3,
@@ -245,7 +242,7 @@ const WORKERS: Worker[] = [
     gender: 'male',
     area: AREA.mohammadpur,
     district: DHAKA,
-    plateId: plate('M', 12, 167),
+    plateId: workerId(12167),
     services: ['instant', 'part-time'],
     badge: 'bronze',
     tier: 1,
@@ -274,7 +271,7 @@ const WORKERS: Worker[] = [
     gender: 'male',
     area: AREA.uttara,
     district: DHAKA,
-    plateId: plate('M', 12, 351),
+    plateId: workerId(12351),
     services: ['daily-cook'],
     badge: 'silver',
     tier: 2,

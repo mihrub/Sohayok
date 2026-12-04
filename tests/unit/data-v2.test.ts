@@ -17,7 +17,7 @@ describe('booking, matches, fair wage', () => {
   it('has a frozen demo booking', () => {
     expect(Object.isFrozen(DEMO_BOOKING)).toBe(true)
     expect(Object.isFrozen(DEMO_BOOKING.tasks)).toBe(true)
-    expect(DEMO_BOOKING).toMatchObject({ service: 'part-time', schedule: 'part-time', area: 'dhanmondi', flat: '2bhk', hoursPerDay: 4, startTime: '08:00', specialNeeds: null, language: 'bn', genderPreference: 'female' })
+    expect(DEMO_BOOKING).toMatchObject({ services: ['part-time'], schedule: 'part-time', area: 'dhanmondi', flat: '2bhk', hoursPerDay: 4, startTime: '08:00', specialNeeds: null, language: 'bn', genderPreference: 'female' })
   })
   it('ranks Rehana first at 1.8 km with reasons summing to the score', () => {
     const m = getMatches(DEMO_BOOKING)

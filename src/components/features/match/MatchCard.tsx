@@ -20,8 +20,9 @@ export function MatchCard({ match, rank, booking, est }: Props) {
   const serviceName = (id: string) => pick(SERVICES.find((s) => s.id === id)!.name)
   const wage = match.expectedWage
   const fit = wage > est.salary.high ? 'above' : wage < est.salary.low ? 'below' : 'in'
-  const partialWhy = !w.services.includes(booking.service)
-    ? fill(m.partialService, { service: serviceName(booking.service) })
+  const missing = booking.services.filter((s) => !w.services.includes(s))
+  const partialWhy = missing.length > 0
+    ? fill(m.partialService, { service: missing.map(serviceName).join(', ') })
     : fill(m.partialGender, { gender: t.book.genders[booking.genderPreference].toLowerCase() })
   const km = digits(String(match.distanceKm), lang)
   const titleId = `match-${w.id}`
@@ -94,7 +95,7 @@ export function MatchCard({ match, rank, booking, est }: Props) {
             <li
               key={s}
               className={`inline-flex min-h-7 items-center rounded-full border px-2.5 text-[13px] leading-tight font-semibold [&:lang(bn)]:text-[14px] ${
-                s === booking.service ? 'border-green-700 bg-green-700/10 text-green-700' : 'border-tin-300 bg-tin text-ink-muted'
+                booking.services.includes(s) ? 'border-green-700 bg-green-700/10 text-green-700' : 'border-tin-300 bg-tin text-ink-muted'
               }`}
             >
               {serviceName(s)}

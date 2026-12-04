@@ -11,7 +11,7 @@ export function LanguageToggle() {
     <div
       role="group"
       aria-label={t.common.toggle.label}
-      className="inline-flex overflow-hidden rounded-full border border-current"
+      className="inline-flex shrink-0 overflow-hidden rounded-full border border-paper/40 p-0.5"
     >
       {OPTIONS.map((l) => (
         <button
@@ -19,8 +19,8 @@ export function LanguageToggle() {
           type="button"
           aria-pressed={lang === l}
           lang={l}
-          onClick={() => setLang(l)}
-          className="min-h-11 min-w-11 px-4 text-sm font-semibold aria-pressed:bg-current/15"
+          onClick={() => setLang(lang === l ? (l === 'bn' ? 'en' : 'bn') : l)}
+          className="press cursor-pointer min-h-10 min-w-10 rounded-full px-3 text-sm font-bold text-tin/90 transition-colors duration-150 ease-out hover:bg-paper/10 hover:text-paper aria-pressed:bg-peach aria-pressed:text-teal-deep aria-pressed:hover:bg-peach sm:px-3.5"
         >
           {t.common.toggle[l]}
         </button>

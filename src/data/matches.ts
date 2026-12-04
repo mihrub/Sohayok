@@ -96,7 +96,7 @@ export function scoreWorker(w: Worker, r: BookingRequest) {
 
 function eligible(w: Worker, r: BookingRequest): boolean {
   const genderOk = r.genderPreference === 'any' || w.gender === r.genderPreference
-  return w.services.includes(r.service) && genderOk
+  return r.services.every((s) => w.services.includes(s)) && genderOk
 }
 
 export function getMatches(r: BookingRequest, excludeIds: string[] = []): Match[] {

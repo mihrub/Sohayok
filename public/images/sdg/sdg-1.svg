@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3B2E"/>
+      <stop offset="100%" stop-color="#136049"/>
+    </linearGradient>
+    <radialGradient id="sun1" cx="0.78" cy="0.24" r="0.65">
+      <stop offset="0%" stop-color="#F2A71B" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#F2A71B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g1)"/>
+  <rect width="640" height="360" fill="url(#sun1)"/>
+  <circle cx="515" cy="92" r="145" stroke="#F2A71B" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="8 8"/>
+  <circle cx="515" cy="92" r="98" stroke="#E0457B" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M0 300 Q160 250 320 290 T640 260 L640 360 L0 360 Z" fill="#092E24" fill-opacity="0.7"/>
+  <!-- Mobile wallet / direct savings motif -->
+  <rect x="232" y="72" width="144" height="218" rx="22" fill="#13201B" stroke="#F2A71B" stroke-width="3"/>
+  <rect x="246" y="92" width="116" height="174" rx="12" fill="#F4F6F5"/>
+  <rect x="262" y="108" width="84" height="38" rx="10" fill="#136049"/>
+  <circle cx="282" cy="127" r="11" fill="#F2A71B"/>
+  <rect x="300" y="121" width="34" height="5" rx="2.5" fill="#F4F6F5"/>
+  <rect x="300" y="130" width="24" height="4" rx="2" fill="#F4F6F5" fill-opacity="0.65"/>
+  <!-- Rising savings bars -->
+  <rect x="264" y="218" width="16" height="30" rx="4" fill="#3FA7D6"/>
+  <rect x="288" y="198" width="16" height="50" rx="4" fill="#1F8A4C"/>
+  <rect x="312" y="176" width="16" height="72" rx="4" fill="#F2A71B"/>
+  <rect x="336" y="158" width="14" height="90" rx="4" fill="#E0457B"/>
+  <!-- Floating golden coins -->
+  <circle cx="436" cy="184" r="34" fill="#F2A71B" stroke="#13201B" stroke-width="3"/>
+  <circle cx="436" cy="184" r="24" stroke="#13201B" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="4 4"/>
+  <path d="M436 168 L441 178 L452 179 L444 187 L446 198 L436 192 L426 198 L428 187 L420 179 L431 178 Z" fill="#13201B"/>
+  <circle cx="484" cy="232" r="24" fill="#F2A71B" stroke="#13201B" stroke-width="2.5"/>
+  <circle cx="484" cy="232" r="16" stroke="#13201B" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Leaf accent -->
+  <path d="M168 258 C168 206 206 184 224 184 C224 226 196 258 168 258 Z" fill="#1F8A4C" stroke="#F4F6F5" stroke-opacity="0.35" stroke-width="2"/>
+</svg>

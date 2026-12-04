@@ -4,7 +4,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { TrendingUp } from 'lucide-react'
 import { PanelBorder } from '@/components/brand/PanelBorder'
 import { TrustPlate } from '@/components/brand/TrustPlate'
-import { plateParts, tierLabel } from '@/components/features/booking/parts'
+import { tierLabel } from '@/components/features/booking/parts'
 import { RollingNumber, digits, fill, possessive } from '@/components/features/landing/parts'
 import type { Worker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
@@ -49,7 +49,6 @@ export function ScoreHero({ worker, before, after }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const s = t.score
   const n = useScoreRoll(before, after)
-  const p = plateParts(worker, pick)
   const firstName = pick(worker.name).split(' ')[0]
 
   return (
@@ -57,8 +56,7 @@ export function ScoreHero({ worker, before, after }: Props) {
       <div className="grid justify-items-center gap-3.5 text-center">
         <h1 className="text-[1.4rem] leading-snug font-bold text-tin-50 [&:lang(bn)]:text-[1.5rem]">{fill(s.title, { of: possessive(firstName, lang) })}</h1>
         <TrustPlate
-          district={p.district}
-          plateId={p.plateId}
+          plateId={pick(worker.plateId)}
           score={n}
           size="lg"
           scoreSlot={<RollingNumber text={fmt.num(n)} lang={lang} />}

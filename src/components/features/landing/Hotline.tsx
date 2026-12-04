@@ -2,12 +2,12 @@
 
 import { useId, useRef, useState } from 'react'
 import { ChevronDown, CircleCheck, PhoneCall } from 'lucide-react'
-import { DisplayText } from '@/components/brand/DisplayText'
 import { Button } from '@/components/ui/Button'
 import { Field, inputClass } from '@/components/ui/Field'
 import { isValidPhone, normalizePhone } from '@/components/features/login/phone'
 import { useLang } from '@/i18n/LanguageProvider'
-import { Tag, digits, fill, wrap } from './parts'
+import { Tag, digits, fill } from './parts'
+import { Headline, gutter } from '@/components/features/marketing/ui'
 
 const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
 // The three keys a worker uses, painted the way the hotline means them
@@ -61,25 +61,19 @@ export function Hotline() {
   ]
 
   return (
-    <section id="hotline" aria-labelledby="hotline-title" className="scroll-mt-16 bg-tin py-20 md:scroll-mt-[72px] md:py-28">
-      <div className={`${wrap} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16`}>
+    <section id="hotline" aria-labelledby="hotline-title" className="scroll-mt-16 bg-paper-light py-20 text-ink md:scroll-mt-[91px] md:py-28 lg:py-32">
+      <div className={`${gutter} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16`}>
         <div className="grid content-start gap-8">
           <div className="grid gap-3">
-            <DisplayText
-              as="h2"
-              id="hotline-title"
-              className={`${lang === 'bn' ? 'text-[2.3rem] md:text-[2.9rem]' : 'text-[2rem] md:text-[2.6rem]'} text-green-700`}
-            >
-              {h.title}
-            </DisplayText>
-            <p className="max-w-[46ch] text-[1.05rem] leading-relaxed text-ink-muted md:text-lg">{h.lede}</p>
+            <Headline id="hotline-title" text={h.title} tone="light" className="max-w-[13ch]" />
+            <p className="mt-3 max-w-[34rem] text-[clamp(17px,1.4vw,20px)] leading-[1.55] text-ink-muted">{h.lede}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="inline-flex size-14 items-center justify-center rounded-full bg-green-700 text-marigold shadow-card">
+            <span className="inline-flex size-14 items-center justify-center rounded-full bg-lime text-teal-deep">
               <PhoneCall aria-hidden className="size-7" />
             </span>
-            <p className="tabular text-[3rem] leading-none font-bold tracking-wide text-green-700 md:text-[3.6rem]">
+            <p className="tabular text-[3rem] leading-none font-bold tracking-[-0.03em] text-green-700 md:text-[3.6rem]">
               {t.landing.nav.hotline}
             </p>
             <Tag>{t.landing.nav.hotlineLabel}</Tag>
@@ -106,7 +100,7 @@ export function Hotline() {
           </div>
         </div>
 
-        <div className="grid content-start self-start rounded-2xl border border-tin-300 bg-tin-50 p-5 shadow-raised sm:p-7">
+        <div className="grid content-start self-start rounded-[22px] bg-paper-white p-5 shadow-raised sm:p-8">
           <h3 className="text-[1.35rem] leading-snug font-bold">{c.title}</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">{c.lede}</p>
 

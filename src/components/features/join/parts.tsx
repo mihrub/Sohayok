@@ -24,8 +24,9 @@ export function Choice({ type, name, checked, onChange, icon: Icon, disabled, si
         (size === 'sm'
           ? 'min-h-11 gap-2 px-2.5 py-1.5 text-[15px] [&:lang(bn)]:text-[15.5px] '
           : 'min-h-12 gap-2.5 px-3 py-2 text-[15.5px] [&:lang(bn)]:text-[16.5px] ') +
-        'border-tin-300 bg-tin-50 text-ink hover:border-green-700/60 ' +
-        'has-[:checked]:border-green-700 has-[:checked]:bg-green-700 has-[:checked]:text-tin ' +
+        // Chosen colours follow the `checked` prop, not `:has(:checked)`, so the
+        // radio that was just unchecked always drops its colour (older Safari kept it).
+        (checked ? 'border-green-700 bg-green-700 text-tin ' : 'border-tin-300 bg-tin-50 text-ink hover:border-green-700/60 ') +
         'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ink ' +
         'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-55'
       }

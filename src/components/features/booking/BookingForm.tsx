@@ -9,11 +9,11 @@ import { Tag, clock, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { inputClass } from '@/components/ui/Field'
-import { AREA_RATES, DAYS_PER_MONTH, DEMO_BOOKING, TASK_LABELS, TASK_PREMIUMS, getAreas, getFairWage, getServices } from '@/data'
-import type { BookingRequest, ServiceId, TaskId } from '@/data'
+import { AREA_RATES, DAYS_PER_MONTH, TASK_LABELS, TASK_PREMIUMS, getAreas, getFairWage, getServices } from '@/data'
+import type { BookingRequest, TaskId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { FLATS, GENDERS, LANGUAGES, SCHEDULES, SERVICE_TASKS, TASK_IDS, bookingFromParams, hasBookingParams, saveBooking } from './booking'
-import { ActionDock, FairWage, ScreenHeading, Segmented, legendClass, screenRoot, smallText } from './parts'
+import { FLATS, GENDERS, LANGUAGES, SCHEDULES, TASK_IDS, bookingFromParams, demoBooking, hasBookingParams, saveBooking, toggleService } from './booking'
+import { ActionDock, Col, FairWage, ScreenHeading, Segmented, legendClass, screenRoot, smallText } from './parts'
 
 const SERVICES = getServices()
 const AREAS = getAreas()
@@ -23,7 +23,7 @@ const PAINT = ['bg-marigold text-ink', 'bg-pink text-tin-50', 'bg-sky text-ink',
 
 /** Static HTML and the moment before the params are read: the demo booking. */
 export function BookingFormFallback() {
-  return <Form initial={{ ...DEMO_BOOKING, tasks: [...DEMO_BOOKING.tasks] }} prefilled={false} />
+  return <Form initial={demoBooking()} prefilled={false} />
 }
 
 /** Reads the link's params, then hands a fresh form its starting booking. */
@@ -39,25 +39,20 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
   const router = useRouter()
   const ids = useId()
   const [booking, setBooking] = useState<BookingRequest>(initial)
-  const [needs, setNeeds] = useState(initial.specialNeeds ? pick(initial.specialNeeds) : '')
+  const [customNeeds, setCustomNeeds] = useState<string | null>(null)
+  const needs = customNeeds ?? (initial.specialNeeds ? pick(initial.specialNeeds) : '')
   const set = <K extends keyof BookingRequest>(k: K, v: BookingRequest[K]) => setBooking((cur) => ({ ...cur, [k]: v }))
 
   const est = useMemo(() => getFairWage(booking), [booking])
   const noTasks = booking.tasks.length === 0
+  const noServices = booking.services.length === 0
   const areaName = pick(AREAS.find((a) => a.id === booking.area)!.name)
 
-  const chooseService = (id: ServiceId) =>
-    setBooking((cur) => ({
-      ...cur,
-      service: id,
-      tasks: [...SERVICE_TASKS[id]],
-      schedule: id === 'instant' ? 'instant' : cur.schedule === 'instant' ? 'part-time' : cur.schedule,
-    }))
   const toggleTask = (id: TaskId) =>
     set('tasks', booking.tasks.includes(id) ? booking.tasks.filter((x) => x !== id) : TASK_IDS.filter((x) => x === id || booking.tasks.includes(x)))
 
   const find = () => {
-    if (noTasks) return
+    if (noTasks || noServices) return
     const text = needs.trim()
     saveBooking({ ...booking, specialNeeds: text ? { bn: text, en: text } : null })
     router.push('/app/matches')
@@ -81,14 +76,18 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
         ) : null}
       </div>
 
+      <Col>
       {/* What you need */}
       <section aria-label={b.groups.need} className="grid gap-5">
-        <fieldset>
+        <fieldset aria-describedby={noServices ? `${ids}-services-error` : `${ids}-services-hint`}>
           <legend className={legendClass}>{b.service}</legend>
+          <p id={`${ids}-services-hint`} className={`${smallText} -mt-1 mb-2 text-ink-muted`}>
+            {b.serviceHint}
+          </p>
           <div className="grid gap-2">
             {SERVICES.map((s, i) => {
               const Icon = ICONS[s.icon] ?? House
-              const on = booking.service === s.id
+              const on = booking.services.includes(s.id)
               return (
                 <label
                   key={s.id}
@@ -96,7 +95,7 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
                     on ? 'border-green-700 bg-tin-50 shadow-card' : 'border-tin-300 bg-tin-50 hover:border-green-700/50'
                   }`}
                 >
-                  <input type="radio" name={`${ids}-service`} checked={on} onChange={() => chooseService(s.id)} className="sr-only" />
+                  <input type="checkbox" name={`${ids}-service`} value={s.id} checked={on} onChange={() => setBooking((cur) => toggleService(cur, s.id))} className="sr-only" />
                   <span aria-hidden className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full ${PAINT[i % PAINT.length]}`}>
                     <Icon className="size-5" />
                   </span>
@@ -106,7 +105,7 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
                   </span>
                   <span
                     aria-hidden
-                    className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-150 ease-out ${
+                    className={`inline-flex size-6 shrink-0 items-center justify-center rounded-[7px] border-2 transition-colors duration-150 ease-out ${
                       on ? 'border-green-700 bg-green-700 text-tin-50' : 'border-ink-muted/50 bg-tin-50'
                     }`}
                   >
@@ -116,6 +115,11 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
               )
             })}
           </div>
+          {noServices ? (
+            <p id={`${ids}-services-error`} role="alert" className={`${smallText} mt-2 font-semibold text-alert-700`}>
+              {b.servicesError}
+            </p>
+          ) : null}
         </fieldset>
 
         <fieldset>
@@ -146,8 +150,11 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
         </fieldset>
       </section>
 
+      </Col>
+
+      <Col side>
       {/* Home and the work: everything the fair wage depends on */}
-      <section aria-label={b.groups.home} className="grid gap-5 border-t border-tin-300 pt-6">
+      <section aria-label={b.groups.home} className="grid gap-5 border-t border-tin-300 pt-6 lg:border-t-0 lg:pt-0">
         <div>
           <label htmlFor={`${ids}-area`} className={`block ${legendClass}`}>
             {b.area}
@@ -298,15 +305,17 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
             id={`${ids}-needs`}
             rows={3}
             value={needs}
-            onChange={(e) => setNeeds(e.target.value)}
+            onChange={(e) => setCustomNeeds(e.target.value)}
             placeholder={b.needsPlaceholder}
             className={`${inputClass} resize-y`}
           />
         </div>
       </section>
 
+      </Col>
+
       <ActionDock>
-        <Button type="submit" size="lg" className="w-full" disabled={noTasks}>
+        <Button type="submit" size="lg" className="w-full" disabled={noTasks || noServices}>
           {b.find}
           <ArrowRight aria-hidden />
         </Button>

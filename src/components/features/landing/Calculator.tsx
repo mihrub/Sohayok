@@ -2,14 +2,13 @@
 
 import { useId, useMemo, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, CircleCheck, HeartHandshake, Minus, Plus, Repeat, ShieldCheck, UserCheck } from 'lucide-react'
-import { DisplayText } from '@/components/brand/DisplayText'
-import { PanelBorder } from '@/components/brand/PanelBorder'
 import { Button } from '@/components/ui/Button'
 import { inputClass } from '@/components/ui/Field'
 import { AREA_RATES, DAYS_PER_MONTH, DEMO_BOOKING, FLAT_FACTORS, TASK_LABELS, TASK_PREMIUMS, calculateHousehold, getAreas } from '@/data'
 import type { AreaId, FlatSize, TaskId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { RollingNumber, Tag, fill, wrap } from './parts'
+import { RollingNumber, Tag, fill } from './parts'
+import { Headline, gutter } from '@/components/features/marketing/ui'
 
 const AREAS = getAreas()
 const FLATS = Object.keys(FLAT_FACTORS) as FlatSize[]
@@ -57,22 +56,19 @@ export function Calculator() {
   const areaName = pick(AREAS.find((a) => a.id === area)!.name)
   const flatIndex = FLATS.indexOf(flat)
   const href = `/app/book?area=${area}&flat=${flat}&tasks=${tasks.join(',')}&hours=${hours}&service=part-time`
-  const titleSize = lang === 'bn' ? 'text-[2.3rem] md:text-[2.9rem]' : 'text-[2rem] md:text-[2.6rem]'
 
   return (
     <section
       id="calculator"
       aria-labelledby="calc-title"
-      className="scroll-mt-16 bg-tin-200 py-16 md:scroll-mt-[72px] md:py-24"
+      className="scroll-mt-16 bg-paper py-20 text-ink md:scroll-mt-[91px] md:py-28 lg:py-32"
     >
-      <div className={wrap}>
-        <PanelBorder tone="tin">
+      <div className={gutter}>
+        <div>
           <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div className="grid gap-3 lg:col-span-2">
-              <DisplayText as="h2" id="calc-title" className={`${titleSize} text-green-700`}>
-                {c.title}
-              </DisplayText>
-              <p className="max-w-[52ch] text-[1.05rem] leading-relaxed text-ink-muted md:text-lg">{c.lede}</p>
+            <div className="grid gap-5 lg:col-span-2">
+              <Headline id="calc-title" text={c.title} tone="light" size="small" />
+              <p className="max-w-[52ch] text-[17px] leading-[1.55] text-ink-muted">{c.lede}</p>
             </div>
 
             {/* Inputs */}
@@ -114,9 +110,10 @@ export function Calculator() {
                         value={f}
                         checked={flat === f}
                         onChange={() => setFlat(f)}
-                        className="peer absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+                        className="absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
                       />
-                      <span className="relative text-[14px] [&:lang(bn)]:text-[15px] leading-tight font-semibold whitespace-nowrap text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 sm:text-[15px]">
+                      <span className={`relative inline-flex items-center gap-0.5 text-[14px] [&:lang(bn)]:text-[15px] leading-tight font-semibold whitespace-nowrap transition-colors duration-200 ease-out sm:text-[15px] ${flat === f ? 'text-tin-50' : 'text-ink-muted'}`}>
+                        {flat === f ? <Check aria-hidden data-tick className="size-3.5 shrink-0 text-marigold" strokeWidth={3} /> : null}
                         {c.flats[f]}
                       </span>
                     </label>
@@ -275,7 +272,7 @@ export function Calculator() {
               </Button>
             </div>
           </div>
-        </PanelBorder>
+        </div>
       </div>
     </section>
   )

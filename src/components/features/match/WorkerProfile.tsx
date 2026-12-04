@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { getServices, getWorker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { ActionDock, screenRoot, SectionTitle, TrustChips, WorkerAvatar, WorkerPlate, dateLabel, smallText } from '@/components/features/booking/parts'
+import { ActionDock, Col, screenRoot, SectionTitle, TrustChips, WorkerAvatar, WorkerPlate, dateLabel, smallText } from '@/components/features/booking/parts'
 
 const SERVICES = getServices()
 const CHECKS = ['nid', 'faceMatch', 'police', 'references'] as const
@@ -50,6 +50,7 @@ export function WorkerProfile({ id }: { id: string }) {
         {p.back}
       </Link>
 
+      <Col side sticky>
       {/* Header: the CV's name block on painted green, with the plate hung beneath */}
       <div className="-mt-3">
         <PanelBorder tone="green">
@@ -89,6 +90,9 @@ export function WorkerProfile({ id }: { id: string }) {
         ))}
       </dl>
 
+      </Col>
+
+      <Col>
       <Card as="section" aria-labelledby="checks-title" className="grid gap-3">
         <SectionTitle id="checks-title">{p.verified.title}</SectionTitle>
         <ul className="grid gap-x-4 gap-y-2.5 min-[380px]:grid-cols-2">
@@ -188,6 +192,8 @@ export function WorkerProfile({ id }: { id: string }) {
           ))}
         </ul>
       </section>
+
+      </Col>
 
       <ActionDock>
         <Button href={`/app/contract/${w.id}`} size="lg" className="w-full">

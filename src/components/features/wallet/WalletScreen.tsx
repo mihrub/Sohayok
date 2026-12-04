@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Check, HandCoins } from 'lucide-react'
-import { ActionDock, ScreenHeading, screenRoot } from '@/components/features/booking/parts'
+import { ActionDock, Col, ScreenHeading, screenRoot } from '@/components/features/booking/parts'
 import { CONTRACT } from '@/components/features/shift/today'
 import { Button } from '@/components/ui/Button'
 import { getDemoWorkerId, getWallet, getWorker } from '@/data'
@@ -26,10 +26,16 @@ export function WalletScreen() {
   return (
     <div className={`${screenRoot} gap-5`}>
       <ScreenHeading title={w.title} lede={w.lede} />
+      <Col>
       <WalletHero wallet={wallet} />
       <Payouts payouts={wallet.payouts} />
+      </Col>
+
+      <Col side>
       <PaySlips wallet={wallet} worker={pick(worker.name)} household={pick(CONTRACT.household.name)} />
       <MoneyHelp wallet={wallet} requested={requested} />
+
+      </Col>
 
       <AdvanceSheet open={open} onOpenChange={setOpen} limit={wallet.advance.limit} onSent={setRequested} />
 

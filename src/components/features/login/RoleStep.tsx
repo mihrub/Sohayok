@@ -1,6 +1,6 @@
 'use client'
 
-import { House, Shield, Wrench, type LucideIcon } from 'lucide-react'
+import { Check, House, Shield, Wrench, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useLang } from '@/i18n/LanguageProvider'
 
@@ -21,18 +21,21 @@ export function RoleStep({ role, onSelect, onContinue }: Props) {
       <div role="radiogroup" aria-label={c.groupLabel} className="grid gap-2.5">
         {ROLES.map((r) => {
           const Icon = icons[r]
+          const on = role === r
           return (
             <label
               key={r}
-              className="press relative flex min-h-16 cursor-pointer items-center gap-3.5 rounded-xl border border-tin-300 bg-tin-50 px-4 py-3 transition-[border-color,background-color,box-shadow] duration-150 ease-out has-checked:border-green-700 has-checked:bg-tin-200 has-checked:shadow-[inset_0_0_0_1px_var(--color-green-700)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green-700"
+              className={`press relative flex min-h-16 cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3 transition-[border-color,background-color,box-shadow] duration-150 ease-out has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-green-700 ${
+                on ? 'border-green-700 bg-tin-200 shadow-[inset_0_0_0_1px_var(--color-green-700)]' : 'border-tin-300 bg-tin-50'
+              }`}
             >
               <input
                 type="radio"
                 name="role"
                 value={r}
-                checked={role === r}
+                checked={on}
                 onChange={() => onSelect(r)}
-                className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+                className="absolute inset-0 size-full cursor-pointer opacity-0"
               />
               <Icon aria-hidden className="size-6 shrink-0 text-green-700" />
               <span className="min-w-0 flex-1">
@@ -41,8 +44,12 @@ export function RoleStep({ role, onSelect, onContinue }: Props) {
               </span>
               <span
                 aria-hidden
-                className="size-5 shrink-0 rounded-full border-2 border-tin-300 transition-[border-color,background-color] duration-150 ease-out peer-checked:border-green-700 peer-checked:bg-green-700 peer-checked:shadow-[inset_0_0_0_3px_var(--color-tin-50)]"
-              />
+                className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-[border-color,background-color] duration-150 ease-out ${
+                  on ? 'border-green-700 bg-green-700 text-tin-50' : 'border-ink-muted/50 bg-tin-50'
+                }`}
+              >
+                {on ? <Check className="size-4" strokeWidth={3} /> : null}
+              </span>
             </label>
           )
         })}

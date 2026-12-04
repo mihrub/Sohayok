@@ -54,6 +54,7 @@ export function BenefitsScreen() {
     <div className={`${screenRoot} gap-6`}>
       <ScreenHeading title={b.title} lede={b.lede} />
 
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
       {GROUPS.map((g) => {
         const items = BENEFITS.filter((x) => x.status === g)
         if (items.length === 0) return null
@@ -70,6 +71,8 @@ export function BenefitsScreen() {
           </section>
         )
       })}
+
+      </div>
 
       <p className={`${smallText} flex items-start gap-2 text-ink-muted`}>
         <HeartHandshake aria-hidden className="mt-0.5 size-[18px] shrink-0 text-pink-700" />

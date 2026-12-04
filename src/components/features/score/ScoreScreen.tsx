@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Gift } from 'lucide-react'
-import { ActionDock, screenRoot } from '@/components/features/booking/parts'
+import { ActionDock, Col, screenRoot } from '@/components/features/booking/parts'
 import { Button } from '@/components/ui/Button'
 import { getDemoWorkerId, getScore, getTraining, getWorker, type Lesson } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
@@ -44,8 +44,12 @@ export function ScoreScreen() {
 
   return (
     <div className={`${screenRoot} gap-6`}>
+      <Col>
       <ScoreHero worker={worker} before={score.before} after={score.after} />
       <TierLadder worker={worker} tiers={score.tiers} nextStep={score.nextStep} courseDone={courseDone} onGoToCourse={goToCourse} />
+      </Col>
+
+      <Col side>
       <ScoreBreakdown components={score.components} total={score.after} />
       <Reviews worker={worker} reviews={score.reviews} flagged={score.flaggedReview} appealed={appealed} onAppealed={() => setAppealed(true)} />
       <Training
@@ -55,6 +59,8 @@ export function ScoreScreen() {
           setQuizOpen(true)
         }}
       />
+
+      </Col>
 
       <QuizSheet
         lesson={lessons.find((l) => l.id === quizFor) ?? null}

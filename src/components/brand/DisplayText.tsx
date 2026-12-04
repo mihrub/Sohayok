@@ -10,14 +10,14 @@ type DisplayTextProps = {
 } & Omit<HTMLAttributes<HTMLElement>, 'className' | 'children'>
 
 /*
- * Display lettering in the current language: Galada (hand-lettered Bangla)
- * or Shrikhand (Latin signage). Galada's tall matras and descending conjuncts
- * need open leading, so each face carries its own line-height; size comes
- * from the caller.
+ * Display type in the current language. Latin is Bricolage Grotesque set
+ * tight, the way a picture-book spread sets its title; Bangla falls through
+ * to Anek Bangla, whose matras and conjuncts need open leading and no
+ * negative tracking. Size comes from the caller.
  */
 const faces = {
-  bn: 'font-display-bn font-normal leading-[1.45] tracking-normal',
-  en: 'font-display-en font-normal leading-[1.12] tracking-[-0.005em]',
+  bn: 'font-display-bn font-bold leading-[1.22] tracking-[-0.005em]',
+  en: 'font-display-en font-bold leading-[1.02] tracking-[-0.035em]',
 }
 
 export function DisplayText({ as: Tag = 'span', className = '', children, ...rest }: DisplayTextProps) {

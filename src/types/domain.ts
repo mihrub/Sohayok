@@ -53,7 +53,8 @@ export type Worker = {
 }
 
 export type BookingRequest = {
-  service: ServiceId
+  /** One or more services, in the order of the service list. */
+  services: ServiceId[]
   schedule: Schedule
   area: AreaId
   flat: FlatSize

@@ -22,7 +22,7 @@ const BENEFITS: Benefit[] = [
     id: 'loans', status: 'eligible',
     title: loc('সুদমুক্ত ঋণ ও বেতন অগ্রিম', 'Interest-free loans and salary advances'),
     summary: loc('জরুরি দরকারে সুদ ছাড়া ঋণ, ট্রাস্ট স্কোর বাড়লে সীমা বাড়ে', 'Zero-interest help when needed; the limit grows with your Trust Score'),
-    points: [loc('বেতন অগ্রিম ৩,০০০ টাকা পর্যন্ত', 'Salary advance up to ৳3,000'), loc('সুদমুক্ত ঋণ ১০,০০০ টাকা পর্যন্ত', 'Interest-free loan up to ৳10,000'), loc('বিকাশ বা নগদে সরাসরি', 'Straight to bKash or Nagad')],
+    points: [loc('বেতন অগ্রিম ৩,০০০ টাকা পর্যন্ত', 'Salary advance up to Tk 3,000'), loc('সুদমুক্ত ঋণ ১০,০০০ টাকা পর্যন্ত', 'Interest-free loan up to Tk 10,000'), loc('বিকাশ বা নগদে সরাসরি', 'Straight to bKash or Nagad')],
     unlockRule: loc('ট্রাস্ট স্কোর ৭০ বা বেশি', 'Trust Score of 70 or more'),
   },
   {
@@ -41,7 +41,7 @@ const BENEFITS: Benefit[] = [
     id: 'career', status: 'active',
     title: loc('২–৩ গুণ আয়ের পথ', 'The 2–3× earning path'),
     summary: loc('টিয়ার বাড়লে আয়ের লক্ষ্যও বাড়ে। এটি লক্ষ্য, গ্যারান্টি নয়', 'Higher tiers raise the pay target. A target, not a guarantee'),
-    points: [loc('টিয়ার ১: ৬,৫০০–৮,৫০০ টাকা (লক্ষ্য)', 'Tier 1: ৳6,500 to ৳8,500 (target)'), loc('টিয়ার ২: ৯,০০০–১৩,০০০ টাকা (লক্ষ্য)', 'Tier 2: ৳9,000 to ৳13,000 (target)'), loc('টিয়ার ৩: ১৪,০০০–১৯,০০০ টাকা (লক্ষ্য)', 'Tier 3: ৳14,000 to ৳19,000 (target)')],
+    points: [loc('টিয়ার ১: ৬,৫০০–৮,৫০০ টাকা (লক্ষ্য)', 'Tier 1: Tk 6,500 to Tk 8,500 (target)'), loc('টিয়ার ২: ৯,০০০–১৩,০০০ টাকা (লক্ষ্য)', 'Tier 2: Tk 9,000 to Tk 13,000 (target)'), loc('টিয়ার ৩: ১৪,০০০–১৯,০০০ টাকা (লক্ষ্য)', 'Tier 3: Tk 14,000 to Tk 19,000 (target)')],
     unlockRule: loc('টিয়ার ৩-এর জন্য ৪.৮ রেটিং ও প্রশিক্ষণ', 'Tier 3 needs a 4.8 rating and training'),
   },
   {

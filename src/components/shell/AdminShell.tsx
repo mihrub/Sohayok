@@ -25,7 +25,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh bg-tin md:flex">
       <aside className="surface-dark sticky top-0 z-30 grid grid-cols-[1fr_auto] items-center gap-x-3 bg-green-900 px-4 py-2 md:h-dvh md:w-64 md:shrink-0 md:grid-cols-1 md:grid-rows-[auto_1fr_auto] md:items-stretch md:gap-y-6 md:px-5 md:pt-6 md:pb-20">
         <div className="min-w-0 md:order-1">
-          <Logo size="sm" tone="green" />
+          <Link href="/" aria-label={t.common.brand} className="press inline-block rounded-md no-underline">
+            <Logo size="sm" tone="green" />
+          </Link>
           <p className="mt-0.5 text-xs leading-tight text-tin/80">{t.shell.adminArea}</p>
         </div>
         <div className="flex items-center gap-1.5 md:order-3">

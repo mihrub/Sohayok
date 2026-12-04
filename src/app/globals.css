@@ -1,60 +1,94 @@
 @import "tailwindcss";
 
 /*
- * Rickshaw-panel tokens. The palette is closed: Tailwind's default colours are
- * cleared, so only these exist (no violet, no cream). Derived shades are mixed
- * from the core paint and keep text pairs at WCAG AA.
+ * Storybook-band tokens. The palette is closed: Tailwind's default colours are
+ * cleared, so only these exist. The world: deep teal ground, paper bands,
+ * peach actions, lime highlighter, rust accent words, teal ink.
+ *
+ * The app, partner and admin screens were written against the earlier
+ * rickshaw names (green, marigold, tin, pink, sky). Those names stay as
+ * aliases of this world so every screen inherits it; new code uses the
+ * world's own names.
  */
 @theme {
   --color-*: initial;
 
-  /* Core paint (verbatim from the global constraints) */
-  --color-green-900: #0B3B2E;
-  --color-green-700: #136049;
-  --color-marigold: #F2A71B;
-  --color-pink: #E0457B;
-  --color-sky: #3FA7D6;
-  --color-tin: #F4F6F5;
-  --color-ink: #13201B;
-  --color-alert: #C8312B;
-  --color-ok: #1F8A4C;
+  /* The world */
+  --color-teal: #194c48; /* page ground, hero */
+  --color-teal-deep: #103b38; /* closing band, footer */
+  --color-teal-raised: #22605a; /* raised on teal: toggles, hover */
+  --color-paper: #f3dfb6; /* paper bands */
+  --color-paper-light: #fbf0d7; /* reading surface, app ground */
+  --color-paper-white: #fffaee; /* raised on paper: cards, sheets */
+  --color-paper-deep: #f3e4c2; /* subtle fill, tracks */
+  --color-rule: #e0cb9f; /* hairlines and input borders on paper */
+  --color-peach: #f4a776; /* the action colour */
+  --color-peach-hover: #ffc199;
+  --color-peach-edge: #c9784a;
+  --color-lime: #d2dc91; /* highlighter, sticky notes */
+  --color-lime-deep: #bfcb72;
+  --color-rust: #a3482e; /* accent words on paper and peach (large only on peach) */
+  --color-rust-deep: #873b1f;
+  --color-mist: #d5dfc3; /* secondary text on teal, 7:1 */
+  --color-ink: #203d36; /* text on light grounds, 10.4:1 on paper-light */
+  --color-ink-muted: #4a6458; /* secondary text, 5.7:1 on paper-light */
+  --color-alert: #c23b2b;
+  --color-ok: #2b7649;
 
-  /* Derived shades */
-  --color-green-800: #0F4D3B; /* secondary hover */
-  --color-marigold-600: #E09A12; /* primary hover, ink on it 7.0:1 */
-  --color-marigold-700: #B87C0A; /* painted edge under marigold surfaces */
-  --color-tin-50: #FBFCFB; /* raised surface: cards, sheets, plates */
-  --color-tin-200: #E6ECE9; /* subtle fill, progress track */
-  --color-tin-300: #CCD6D1; /* hairlines, input borders */
-  --color-ink-muted: #4B5D55; /* secondary text, 6.5:1 on tin */
-  --color-ok-700: #176B3B; /* ok text on tints */
-  --color-ok-800: #135C32; /* the Green confirm tile's hover */
-  --color-ok-900: #0F4D2A; /* painted edge under ok-700 surfaces */
-  --color-alert-700: #A82822; /* alert text on tints, danger hover */
-  --color-sky-700: #1B6A8F; /* info text on tints */
-  --color-sky-800: #165A79; /* sky-700 button hover */
-  --color-sky-900: #124B66; /* painted edge under sky-700 surfaces */
-  --color-pink-700: #B52D5F;
-  --color-silver: #D5DDE1; /* skill badge metal */
-  --color-bronze: #C98A5B; /* skill badge metal, ink on it 5.8:1 */
+  /* Legacy aliases: the rickshaw names, repainted in this world */
+  --color-green-900: var(--color-teal);
+  --color-green-800: var(--color-teal-raised);
+  --color-green-700: #285e57; /* accent text on paper, 5.7:1; secondary buttons */
+  --color-marigold: var(--color-peach);
+  --color-marigold-600: var(--color-peach-hover);
+  --color-marigold-700: var(--color-peach-edge);
+  --color-pink: var(--color-rust);
+  --color-pink-700: var(--color-rust-deep);
+  --color-sky: #8cc0b3; /* sea-glass fill, ink on it 5.8:1 */
+  --color-sky-700: #2f6a73; /* info text on paper, 5.4:1 */
+  --color-sky-800: #275a62;
+  --color-sky-900: #1f4b52;
+  --color-tin: var(--color-paper-light);
+  --color-tin-50: var(--color-paper-white);
+  --color-tin-200: var(--color-paper-deep);
+  --color-tin-300: var(--color-rule);
+  --color-ok-700: #24663f;
+  --color-ok-800: #1f5a37;
+  --color-ok-900: #194a2d;
+  --color-alert-700: #9f2f22;
+  --color-silver: #d5dde1; /* skill badge metal */
+  --color-bronze: #c98a5b; /* skill badge metal */
 
-  /* Type */
-  --font-display-bn: "Galada", "Anek Bangla Variable", serif;
-  --font-display-en: "Shrikhand", "Anek Bangla Variable", serif;
-  --font-sans: "Anek Bangla Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Type: Bricolage carries Latin, Anek Bangla catches every Bangla glyph */
+  --font-sans: "Bricolage Grotesque Variable", "Anek Bangla Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display-en: var(--font-sans);
+  --font-display-bn: var(--font-sans);
+  --font-serif: "Alegreya Variable", "Tiro Bangla", Georgia, serif;
 
   /* Motion */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --duration-press: 160ms;
 
-  /* Depth: offset + soft blur, tinted from ink */
-  --shadow-card: 0 1px 2px rgb(19 32 27 / 0.06), 0 6px 16px -6px rgb(19 32 27 / 0.12);
-  --shadow-raised: 0 2px 4px rgb(19 32 27 / 0.08), 0 14px 32px -10px rgb(19 32 27 / 0.28);
-  --shadow-plate: 0 1px 1px rgb(19 32 27 / 0.12), 0 4px 10px -3px rgb(19 32 27 / 0.3);
+  /* Depth: offset + soft blur, tinted from teal-deep */
+  --shadow-card: 0 1px 2px rgb(16 59 56 / 0.06), 0 6px 16px -6px rgb(16 59 56 / 0.14);
+  --shadow-raised: 0 2px 4px rgb(16 59 56 / 0.08), 0 14px 32px -10px rgb(16 59 56 / 0.3);
+  --shadow-plate: 0 1px 1px rgb(16 59 56 / 0.12), 0 4px 10px -3px rgb(16 59 56 / 0.3);
+  --shadow-device: 19px 33px 55px rgb(5 28 27 / 0.35), 4px 9px 13px rgb(5 28 27 / 0.23);
+  --shadow-note: 9px 14px 22px rgb(5 28 27 / 0.23);
 }
 
 @layer base {
+  /* Set by the pre-paint script in layout.tsx while a saved English preference is applied,
+     so the Bangla static HTML and the toggle's colour swap are never painted. */
+  html[data-lang-pending] body {
+    visibility: hidden;
+  }
+  html[data-lang-pending] * {
+    transition: none !important;
+  }
+
   :root {
     /* Focus ring colour; dark surfaces swap it via .surface-dark */
     --ring: var(--color-ink);
@@ -65,15 +99,22 @@
     scrollbar-color: var(--color-tin-300) transparent;
 
     /*
-     * Phone-column geometry for the app and partner shells, defined once.
-     * From lg the column sits right of a side panel; everything is centred,
-     * so the column's centre is half of --phone-offset right of the viewport's.
-     * Sheets portalled to <body> read --phone-offset to line up with it.
+     * App geometry for the household and worker shells, defined once. Under
+     * lg the app is the whole screen and a sheet is full width. From lg a
+     * rail (--app-rail) sits at the left; sheets portalled to <body> read
+     * --phone-offset and --phone-width to centre on the workspace beside it.
      */
-    --phone-width: 440px;
-    --phone-aside: 20rem;
-    --phone-gap: 3.5rem;
-    --phone-offset: calc(var(--phone-aside) + var(--phone-gap));
+    --phone-width: 100%;
+    --phone-offset: 0px;
+    --app-rail: 17rem;
+  }
+
+  /* From lg the apps are a rail plus a workspace: sheets centre on the workspace */
+  @media (min-width: 1024px) {
+    :root {
+      --phone-width: 40rem;
+      --phone-offset: var(--app-rail);
+    }
   }
 
   body {
@@ -89,8 +130,8 @@
   }
 
   ::selection {
-    background-color: var(--color-marigold);
-    color: var(--color-ink);
+    background-color: var(--color-peach);
+    color: var(--color-teal-deep);
   }
 
   :focus-visible {
@@ -108,9 +149,13 @@
   h3 {
     text-wrap: balance;
   }
+
+  p {
+    text-wrap: pretty;
+  }
 }
 
-/* Dark painted ground: marigold focus ring, tin text */
+/* Teal ground: peach focus ring, paper text */
 @utility surface-dark {
   --ring: var(--color-marigold);
   color: var(--color-tin);
@@ -184,6 +229,126 @@
 
 .reveal-panel {
   animation: reveal-panel 420ms var(--ease-out) both;
+}
+
+/*
+ * Public site opening: one orchestrated moment per page. Copy rises a few
+ * pixels, the device settles onto its tilt, the note lands last. Everything
+ * is already in place under reduced motion.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotate(5deg);
+  }
+}
+
+@keyframes note-land {
+  from {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-14deg) scale(1.04);
+  }
+}
+
+.rise {
+  animation: rise 700ms var(--ease-soft) var(--rise-delay, 0ms) both;
+}
+
+.rise-device {
+  animation: settle 900ms var(--ease-soft) var(--rise-delay, 0ms) both;
+}
+
+/* The note's own tilt lives on an inner element, so the landing can rotate the wrapper freely */
+.rise-note {
+  animation: note-land 640ms var(--ease-soft) var(--rise-delay, 0ms) both;
+}
+
+/* A highlighter stroke under a word, like a child's reading book; pressed, it fills the word */
+.mark-word {
+  border-radius: 3px;
+  padding: 0 2px 1px;
+  margin: 0 -2px;
+  background: linear-gradient(transparent 66%, var(--color-lime) 66%);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 220ms var(--ease-out), background-image 220ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mark-word:hover {
+  background-color: color-mix(in srgb, var(--color-lime) 45%, transparent);
+}
+
+.mark-word[aria-pressed="true"] {
+  background: linear-gradient(transparent 22%, var(--color-lime) 22%);
+}
+
+.mark-word:focus-visible {
+  outline: 2px solid var(--color-teal);
+  outline-offset: 2px;
+}
+
+/*
+ * App screens (household and worker). On a phone a screen is one column in
+ * reading order. From lg it becomes a two-column workspace: everything spans
+ * the full width except two .app-col groups, the main column (data-col 1,
+ * wider) and the side column (data-col 2). Under lg the groups are
+ * display: contents, so their children keep the phone's order.
+ */
+.app-col {
+  display: contents;
+}
+
+@media (min-width: 1024px) {
+  .app-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    align-content: start;
+    column-gap: 2.5rem;
+  }
+
+  .app-screen > * {
+    grid-column: 1 / -1;
+  }
+
+  .app-screen > .app-col {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    min-width: 0;
+  }
+
+  .app-screen > .app-col[data-col="1"] {
+    grid-column: 1;
+  }
+
+  .app-screen > .app-col[data-col="2"] {
+    grid-column: 2;
+  }
+
+  /* A short side column stays in view while the main column scrolls */
+  .app-screen > .app-col[data-sticky] {
+    position: sticky;
+    top: 2rem;
+  }
+
+  /* Wizards and long forms read as one comfortable column, centred */
+  .app-screen.app-single {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 46rem;
+    margin-inline: auto;
+    width: 100%;
+  }
 }
 
 /*
@@ -574,9 +739,13 @@
     transform: none !important;
   }
 
-  [data-reveal] {
+  [data-reveal],
+  .rise,
+  .rise-device,
+  .rise-note {
     opacity: 1 !important;
     transform: none !important;
+    animation: none !important;
   }
 
   /* Looping state cues hold still: bars at rest, the scan line mid-card */

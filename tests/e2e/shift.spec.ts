@@ -1,40 +1,41 @@
 import { test, expect } from "@playwright/test";
 
-test("worker home: OTP check-in, check out, press Green -> confirmed", async ({ page }) => {
+test("worker home: hotline check-in, hotline check-out, press Green -> confirmed", async ({ page }) => {
   await page.goto("/partner");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText(/লোকেশন দেখা হয় শুধু এখন, আপনার সম্মতিতে/)).toBeVisible();
+  await expect(page.locator("#checkin-title")).toHaveCount(0);
+  await expect(page.getByText("১৬XXX")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /কিউআর|ওটিপি/ })).toHaveCount(0);
+  await expect(page.locator("[data-otp]")).toHaveCount(0);
 
-  await page.getByRole("radio", { name: /ওটিপি/ }).check();
-  const boxes = page.locator("[data-otp] input");
-  await expect(boxes).toHaveCount(4);
-  await boxes.first().click();
-  await page.keyboard.type("4821");
-  await page.getByRole("button", { name: /^চেক ইন করুন$/ }).click();
-
+  await page.getByRole("button", { name: /হটলাইনে চেক ইন করুন/ }).click();
+  await expect(page.getByText(/হটলাইনে চেক ইন যাচাই হয়েছে/).first()).toBeVisible({ timeout: 4000 });
   await expect(page.getByText(/চেক ইন হয়েছে/).first()).toBeVisible({ timeout: 4000 });
-  await page.getByRole("button", { name: /চেক আউট করুন/ }).click();
 
-  await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible();
+  await page.getByRole("button", { name: /হটলাইনে চেক আউট করুন/ }).click();
+  await expect(page.getByText(/হটলাইনে চেক আউট যাচাই হয়েছে/).first()).toBeVisible({ timeout: 4000 });
+
+  await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible({ timeout: 4000 });
   await page.getByRole("button", { name: /কাজ শেষ/ }).click();
   await expect(page.getByRole("heading", { name: /নিশ্চিত হয়েছে/ })).toBeVisible();
 });
 
-test("worker home: QR and missed-call check-in methods", async ({ page }) => {
+test("worker home: does not show hotline keypad card or QR/OTP options", async ({ page }) => {
   await page.goto("/partner");
-  await page.getByRole("radio", { name: /মিসড কল/ }).check();
-  await expect(page.getByText("১৬XXX").first()).toBeVisible();
-  await page.getByRole("button", { name: /মিসড কল সিমুলেট করুন/ }).click();
-  await expect(page.getByText(/মিসড কল পাওয়া গেছে ✓/).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /চেক আউট করুন/ })).toBeVisible({ timeout: 4000 });
+  await expect(page.locator("#today-title")).toBeVisible();
+  await expect(page.getByTestId("worker-basic-info")).toBeVisible();
+  await expect(page.locator("#checkin-title")).toHaveCount(0);
+  await expect(page.locator("#checkout-title")).toHaveCount(0);
+  await expect(page.getByText("১৬XXX")).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: /কিউআর|ওটিপি/ })).toHaveCount(0);
+  await expect(page.locator("[data-otp]")).toHaveCount(0);
 });
 
 test("worker home: Yellow sends the worker to a support agent", async ({ page }) => {
   await page.goto("/partner");
-  await page.getByRole("radio", { name: /কিউআর/ }).check();
-  await page.getByRole("button", { name: /স্ক্যান করুন \(ডেমো\)/ }).click();
-  await page.getByRole("button", { name: /চেক আউট করুন/ }).click({ timeout: 4000 });
-  await page.getByRole("button", { name: /সমস্যা বা বাড়তি কাজ/ }).click();
+  await page.getByRole("button", { name: /হটলাইনে চেক ইন করুন/ }).click();
+  await page.getByRole("button", { name: /হটলাইনে চেক আউট করুন/ }).click({ timeout: 4000 });
+  await page.getByRole("button", { name: /সমস্যা বা বাড়তি কাজ/ }).click({ timeout: 4000 });
   await expect(page.getByText(/একজন সহায়তাকর্মী আপনাকে ফোন করবেন/).first()).toBeVisible();
   await expect(page.locator('main a[href="/support"]')).toBeVisible();
 });
@@ -54,10 +55,9 @@ test("SOS: holding for 1.5 seconds alerts the emergency team", async ({ page }) 
 test("SOS stays reachable at 390 when the worker scrolls to the end of the confirm step", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/partner");
-  await page.getByRole("radio", { name: /কিউআর/ }).check();
-  await page.getByRole("button", { name: /স্ক্যান করুন \(ডেমো\)/ }).click();
-  await page.getByRole("button", { name: /চেক আউট করুন/ }).click({ timeout: 4000 });
-  await expect(page.getByRole("button", { name: /কাজ শেষ/ })).toBeVisible();
+  await page.getByRole("button", { name: /হটলাইনে চেক ইন করুন/ }).click();
+  await page.getByRole("button", { name: /হটলাইনে চেক আউট করুন/ }).click({ timeout: 4000 });
+  await expect(page.getByRole("button", { name: /কাজ শেষ/ })).toBeVisible({ timeout: 4000 });
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const sos = page.getByRole("button", { name: /SOS/ }).first();
   await expect(sos).toBeInViewport({ ratio: 1 });
@@ -93,10 +93,9 @@ test("voice prompt falls back to text without speechSynthesis and throws nothing
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/partner");
-  await page.getByRole("radio", { name: /কিউআর/ }).check();
-  await page.getByRole("button", { name: /স্ক্যান করুন \(ডেমো\)/ }).click();
-  await page.getByRole("button", { name: /চেক আউট করুন/ }).click({ timeout: 4000 });
-  await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible();
+  await page.getByRole("button", { name: /হটলাইনে চেক ইন করুন/ }).click();
+  await page.getByRole("button", { name: /হটলাইনে চেক আউট করুন/ }).click({ timeout: 4000 });
+  await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible({ timeout: 4000 });
   await page.getByRole("button", { name: /শুনুন/ }).click();
   await expect(page.getByText(/কাজ শেষ হলে সবুজ বোতাম চাপুন/)).toBeVisible();
   expect(errors).toEqual([]);
@@ -124,4 +123,30 @@ test("account: verified phone and address, subscription and help", async ({ page
   await expect(page.getByText(/পরিবারও যাচাই করা হয়/)).toBeVisible();
   await expect(page.getByText(/৩১ মার্চ ২০২৭/)).toBeVisible();
   await expect(page.locator('main a[href="/support"]')).toBeVisible();
+});
+
+test("worker home: shows worker basic info and 5-digit worker ID without Dhaka Metro", async ({ page }) => {
+  await page.goto("/partner");
+  const card = page.getByTestId("worker-basic-info");
+  await expect(card).toBeVisible();
+  await expect(card.locator("img")).toBeVisible();
+  await expect(card).toContainText("রেহানা আক্তার");
+  await expect(card).toContainText("১২৩৪৫");
+  await expect(card).toContainText("ও+ (O+)");
+  await expect(card).toContainText("০১৭১১-২৩৪৫৬৭");
+  await expect(card).toContainText("১৯৯৭ ৪৮২১ ০৬");
+  await expect(card).toContainText("মোহাম্মদপুর");
+  await expect(card).toContainText("জরুরি যোগাযোগ (স্বামী)");
+  await expect(card).toContainText("মো. রফিকুল ইসলাম");
+  await expect(card).toContainText("০১৭১৮-৫৪৩২১০");
+  await expect(card).toContainText("ময়মনসিংহ");
+  await expect(page.locator("main")).not.toContainText(/ঢাকা মেট্রো|Dhaka Metro/);
+
+  await page.goto("/partner/score");
+  await expect(page.getByTestId("trust-plate")).toContainText("১২৩৪৫");
+  await expect(page.locator("main")).not.toContainText(/ঢাকা মেট্রো|Dhaka Metro/);
+
+  await page.goto("/how-it-works");
+  await expect(page.getByTestId("trust-plate").first()).toContainText("১২৩৪৫");
+  await expect(page.locator("main")).not.toContainText(/ঢাকা মেট্রো|Dhaka Metro/);
 });

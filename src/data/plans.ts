@@ -13,7 +13,7 @@ const PLANS: Plan[] = [
       { bn: 'যাচাইকৃত গৃহকর্মী ও ডিজিটাল চুক্তি', en: 'Verified helpers and a digital contract' },
       { bn: 'সীমাহীন বদলির নিশ্চয়তা', en: 'Unlimited replacement guarantee' },
       { bn: 'কর্মীর মজুরির ১০০% কর্মীর হাতে, কোনো কমিশন নেই', en: '100% of the wage goes to the worker, zero commission' },
-      { bn: 'কর্মীদের কল্যাণ তহবিলে প্রতি ত্রৈমাসিকে ৪৫০ টাকা', en: '৳450 per quarter goes to the worker welfare fund' },
+      { bn: 'কর্মীদের কল্যাণ তহবিলে প্রতি ত্রৈমাসিকে ৪৫০ টাকা', en: 'Tk 450 per quarter goes to the worker welfare fund' },
     ],
     addOns: [
       { id: 'stepney', name: { bn: 'স্টেপনি ব্যাকআপ', en: 'Stepney backup' }, price: 500, perMonth: true, comingNext: true },

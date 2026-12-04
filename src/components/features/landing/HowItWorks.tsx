@@ -2,12 +2,12 @@
 
 import type { ReactNode } from 'react'
 import { BadgeCheck, Check, Medal, Wallet } from 'lucide-react'
-import { DisplayText } from '@/components/brand/DisplayText'
 import { TrustPlate } from '@/components/brand/TrustPlate'
 import { Badge } from '@/components/ui/Badge'
 import { DEMO_BOOKING, getContract, getDemoWorkerId, getFairWage, getShifts } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { Tag, clock, fill, wrap } from './parts'
+import { Tag, clock, fill } from './parts'
+import { Headline, gutter } from '@/components/features/marketing/ui'
 
 const CONTRACT = getContract(getDemoWorkerId(), DEMO_BOOKING)
 const WORKER = CONTRACT.worker
@@ -35,8 +35,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export function HowItWorks() {
   const { t, lang, pick, fmt } = useLang()
   const h = t.landing.how
-  const plate = pick(WORKER.plateId)
-  const cut = plate.lastIndexOf(' ')
   const checks = [
     { label: h.worker.nid, done: WORKER.verification.nid },
     { label: h.worker.face, done: WORKER.verification.faceMatch },
@@ -64,7 +62,7 @@ export function HowItWorks() {
           {h.worker.badge}
         </Badge>
       </div>
-      <TrustPlate district={plate.slice(0, cut)} plateId={plate.slice(cut + 1)} score={WORKER.trustScore} size="sm" />
+      <TrustPlate plateId={pick(WORKER.plateId)} score={WORKER.trustScore} size="sm" />
       <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         {checks.map((c) => (
           <li key={c.label} className="flex items-center gap-1.5 text-[14px] [&:lang(bn)]:text-[15px] leading-snug">
@@ -156,37 +154,29 @@ export function HowItWorks() {
   ]
 
   return (
-    <section id="how" aria-labelledby="how-title" className="surface-dark scroll-mt-16 bg-green-900 py-20 md:scroll-mt-[72px] md:py-28">
-      <div className={wrap}>
-        <div>
-          <div className="grid max-w-2xl gap-3">
-            <DisplayText
-              as="h2"
-              id="how-title"
-              className={`${lang === 'bn' ? 'text-[2.4rem] md:text-[3rem]' : 'text-[2.1rem] md:text-[2.7rem]'} text-marigold`}
-            >
-              {h.title}
-            </DisplayText>
-            <p className="max-w-[48ch] text-[1.05rem] leading-relaxed font-medium text-tin/85 md:text-lg">{h.lede}</p>
-          </div>
+    <section id="how" aria-labelledby="how-title" className="surface-dark scroll-mt-16 bg-teal-deep py-20 text-paper md:scroll-mt-[91px] md:py-28 lg:py-32">
+      <div className={gutter}>
+        <div className="grid items-end gap-x-[13%] gap-y-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <Headline id="how-title" text={h.title} tone="deep" className="max-w-[12ch]" />
+          <p className="max-w-[34rem] text-[clamp(17px,1.4vw,20px)] leading-[1.55] text-mist">{h.lede}</p>
         </div>
 
         <ol className="mt-12 grid gap-x-6 gap-y-14 md:mt-16 lg:grid-cols-3 lg:grid-rows-[auto_auto_1fr]">
           {h.steps.map((step, i) => (
             <li
               key={step.title}
-              className="relative grid content-start gap-4 lg:row-span-3 lg:grid-rows-subgrid lg:gap-y-4 lg:[&:not(:last-child)]:before:absolute lg:[&:not(:last-child)]:before:top-6 lg:[&:not(:last-child)]:before:right-[-1.5rem] lg:[&:not(:last-child)]:before:left-16 lg:[&:not(:last-child)]:before:border-t-2 lg:[&:not(:last-child)]:before:border-dashed lg:[&:not(:last-child)]:before:border-marigold/50"
+              className="relative grid content-start gap-4 lg:row-span-3 lg:grid-rows-subgrid lg:gap-y-4 lg:[&:not(:last-child)]:before:absolute lg:[&:not(:last-child)]:before:top-6 lg:[&:not(:last-child)]:before:right-[-1.5rem] lg:[&:not(:last-child)]:before:left-16 lg:[&:not(:last-child)]:before:border-t lg:[&:not(:last-child)]:before:border-paper/25"
             >
               <div className="flex items-center gap-4">
                 <span
                   aria-hidden
-                  className="tabular inline-flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-marigold bg-green-800 text-[1.35rem] font-bold text-marigold shadow-[inset_0_0_0_3px_var(--color-green-900),inset_0_0_0_4.5px_var(--color-pink)]"
+                  className="tabular inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-lime text-[1.35rem] font-bold text-teal-deep"
                 >
                   {fmt.num(i + 1)}
                 </span>
-                <h3 className="relative bg-green-900 pr-3 text-[1.25rem] leading-snug font-bold text-tin">{step.title}</h3>
+                <h3 className="relative bg-teal-deep pr-3 text-[1.3rem] leading-snug font-bold tracking-[-0.01em] text-paper">{step.title}</h3>
               </div>
-              <p className="max-w-[40ch] text-[15.5px] leading-relaxed font-medium text-tin/85">{step.body}</p>
+              <p className="max-w-[40ch] text-[15.5px] leading-relaxed text-mist [&:lang(bn)]:text-[16.5px]">{step.body}</p>
               {fragments[i]}
             </li>
           ))}

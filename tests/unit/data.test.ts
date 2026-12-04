@@ -7,7 +7,13 @@ describe('workers', () => {
     const r = getWorker(getDemoWorkerId())!
     expect(r.id).toBe('w-rehana')
     expect(r.name.en).toBe('Rehana Akter')
-    expect(r.plateId.bn).toBe('ঢাকা মেট্রো-স ১২-৩৪৫')
+    expect(r.plateId.bn).toBe('১২৩৪৫')
+    expect(r.plateId.en).toBe('12345')
+    for (const w of getWorkers()) {
+      expect(w.plateId.en).toMatch(/^\d{5}$/)
+      expect(w.plateId.bn).not.toContain('মেট্রো')
+      expect(w.plateId.en).not.toContain('Metro')
+    }
     expect(r.badge).toBe('silver')
     expect(r.trustScore).toBe(86)
     expect(getWorker('nope')).toBeUndefined()

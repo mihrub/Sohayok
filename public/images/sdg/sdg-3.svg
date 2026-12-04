@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g3" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3B2E"/>
+      <stop offset="100%" stop-color="#174D5E"/>
+    </linearGradient>
+    <radialGradient id="glow3" cx="0.65" cy="0.3" r="0.6">
+      <stop offset="0%" stop-color="#3FA7D6" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#3FA7D6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g3)"/>
+  <rect width="640" height="360" fill="url(#glow3)"/>
+  <circle cx="470" cy="120" r="130" stroke="#3FA7D6" stroke-opacity="0.28" stroke-width="2"/>
+  <circle cx="470" cy="120" r="85" stroke="#F2A71B" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- Botanical wellness leaves -->
+  <path d="M126 270 C126 198 182 162 214 162 C214 224 172 270 126 270 Z" fill="#1F8A4C" fill-opacity="0.85"/>
+  <path d="M518 265 C518 205 468 175 440 175 C440 226 476 265 518 265 Z" fill="#1F8A4C" fill-opacity="0.85"/>
+  <!-- Medical wellness kit -->
+  <path d="M276 92 C276 76 288 68 304 68 L336 68 C352 68 364 76 364 92 L364 106 L276 106 Z" stroke="#F2A71B" stroke-width="8" fill="none"/>
+  <rect x="206" y="104" width="228" height="156" rx="24" fill="#F4F6F5" stroke="#13201B" stroke-width="3"/>
+  <rect x="218" y="116" width="204" height="132" rx="16" stroke="#136049" stroke-opacity="0.25" stroke-width="2"/>
+  <!-- Heart + pulse -->
+  <path d="M320 222 C320 222 260 186 260 152 C260 134 274 122 290 122 C302 122 314 130 320 140 C326 130 338 122 350 122 C366 122 380 134 380 152 C380 186 320 222 320 222 Z" fill="#E0457B"/>
+  <path d="M274 168 L298 168 L308 148 L322 186 L334 158 L344 168 L366 168" stroke="#F4F6F5" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Shield badge -->
+  <circle cx="438" cy="112" r="24" fill="#F2A71B" stroke="#13201B" stroke-width="2.5"/>
+  <path d="M438 100 V124 M426 112 H450" stroke="#13201B" stroke-width="5" stroke-linecap="round"/>
+</svg>

@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode, Ref } from 'react'
-import { Star, type LucideIcon } from 'lucide-react'
+import { Check, Star, type LucideIcon } from 'lucide-react'
 import { TrustPlate } from '@/components/brand/TrustPlate'
 import { RangeMeter } from '@/components/features/landing/Calculator'
 import { RollingNumber, digits, fill } from '@/components/features/landing/parts'
@@ -36,17 +36,14 @@ export function dateLabel(iso: string, lang: Lang, { weekday = false, year = tru
   return digits(weekday ? `${WEEKDAYS[lang][day]}, ${text}` : text, lang)
 }
 
-/** "Dhaka Metro-S 12-345" -> the plate's two lines. */
+/** The 5-digit worker ID for the TrustPlate. */
 export function plateParts(w: Worker, pick: (l: Localized) => string) {
-  const plate = pick(w.plateId)
-  const cut = plate.lastIndexOf(' ')
-  return { district: plate.slice(0, cut), plateId: plate.slice(cut + 1) }
+  return { plateId: pick(w.plateId) }
 }
 
 export function WorkerPlate({ worker, size = 'sm', className }: { worker: Worker; size?: 'sm' | 'lg'; className?: string }) {
   const { pick } = useLang()
-  const p = plateParts(worker, pick)
-  return <TrustPlate district={p.district} plateId={p.plateId} score={worker.trustScore} size={size} className={className} />
+  return <TrustPlate plateId={pick(worker.plateId)} score={worker.trustScore} size={size} className={className} />
 }
 
 const AVATAR = {
@@ -109,12 +106,12 @@ export function ScreenHeading({ title, lede, headingRef, aside }: HeadingProps) 
   return (
     <div className="grid gap-1">
       <div className="flex items-start justify-between gap-3">
-        <h1 ref={headingRef} tabIndex={-1} className="min-w-0 text-[1.5rem] leading-snug font-bold outline-none [&:lang(bn)]:text-[1.6rem]">
+        <h1 ref={headingRef} tabIndex={-1} className="min-w-0 text-[1.5rem] leading-snug font-bold outline-none lg:text-[2.4rem] lg:leading-[1.1] lg:tracking-[-0.03em] [&:lang(bn)]:text-[1.6rem] lg:[&:lang(bn)]:text-[2.3rem] lg:[&:lang(bn)]:tracking-normal">
           {title}
         </h1>
         {aside}
       </div>
-      {lede ? <p className="text-[16px] leading-relaxed text-ink-muted [&:lang(bn)]:text-[17px]">{lede}</p> : null}
+      {lede ? <p className="max-w-[60ch] text-[16px] leading-relaxed text-ink-muted lg:mt-2 lg:text-[18px] [&:lang(bn)]:text-[17px] lg:[&:lang(bn)]:text-[19px]">{lede}</p> : null}
     </div>
   )
 }
@@ -133,7 +130,21 @@ export function SectionTitle({ children, id, className = '' }: { children: React
  * (less the shell header, main padding and tab bar), so the dock rests at the
  * bottom even on a short step.
  */
-export const screenRoot = 'flex min-h-[calc(100dvh-148px)] flex-col'
+export const screenRoot = 'app-screen flex min-h-[calc(100dvh-148px)] flex-col lg:min-h-0'
+
+/**
+ * A column group inside a screen. On a phone it vanishes (display: contents)
+ * and its children stay in reading order; from lg, `main` is the wide left
+ * column and `side` the narrower right one. `sticky` keeps a short side
+ * column in view while the main one scrolls.
+ */
+export function Col({ side = false, sticky = false, children }: { side?: boolean; sticky?: boolean; children: ReactNode }) {
+  return (
+    <div className="app-col" data-col={side ? 2 : 1} data-sticky={sticky || undefined}>
+      {children}
+    </div>
+  )
+}
 
 /**
  * The screen's main action, docked above the tab bar so it stays in reach.
@@ -146,7 +157,7 @@ export function ActionDock({ children, className = '' }: { children: ReactNode; 
   return (
     <div
       data-action-dock
-      className={`sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t border-tin-300 bg-tin py-3 pr-4 pl-[7.5rem] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[13px] before:h-3 before:bg-[linear-gradient(to_top,var(--color-tin),transparent)] md:pl-4 ${className}`.trim()}
+      className={`sticky bottom-[calc(57px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-auto border-t border-tin-300 bg-tin py-3 pr-4 pl-[7.5rem] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[13px] before:h-3 before:bg-[linear-gradient(to_top,var(--color-tin),transparent)] md:-mx-8 md:px-8 lg:bottom-0 lg:mx-0 lg:flex lg:flex-wrap lg:justify-end lg:gap-3 lg:px-0 lg:py-4 lg:[&>*]:w-auto! lg:[&>*]:min-w-[16rem] ${className}`.trim()}
     >
       {children}
     </div>
@@ -199,7 +210,11 @@ type SegmentedProps<T extends string> = {
   hideLegend?: boolean
 }
 
-/** A row of radios drawn as one segmented control; the green pill slides to the choice. */
+/**
+ * A row of radios drawn as one segmented control; the green pill slides to the
+ * choice and a tick marks it. Colours follow React state, not `:checked` CSS,
+ * so the old choice always lets go of its colour the moment a new one is made.
+ */
 export function Segmented<T extends string>({ name, legend, options, value, onChange, size = 'md', hideLegend = false }: SegmentedProps<T>) {
   const index = Math.max(0, options.findIndex((o) => o.value === value))
   const n = options.length
@@ -212,26 +227,32 @@ export function Segmented<T extends string>({ name, legend, options, value, onCh
           className="absolute inset-y-1 left-1 rounded-[9px] bg-green-700 shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_25%,transparent)] transition-transform duration-200 ease-out"
           style={{ width: `calc((100% - 0.5rem) / ${n})`, transform: `translateX(${index * 100}%)` }}
         />
-        {options.map((o) => (
-          <label key={o.value} className={`relative flex items-center justify-center px-1 text-center ${size === 'lg' ? 'min-h-[68px]' : 'min-h-11'}`}>
-            <input
-              type="radio"
-              name={name}
-              value={o.value}
-              checked={value === o.value}
-              onChange={() => onChange(o.value)}
-              className="peer absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
-            />
-            <span
-              className={`relative flex items-center justify-center leading-tight font-semibold text-ink-muted transition-colors duration-200 ease-out peer-checked:text-tin-50 ${
-                size === 'lg' ? 'flex-col gap-1 text-[16px] [&:lang(bn)]:text-[17px]' : 'gap-1.5 text-[15px] [&:lang(bn)]:text-[16px]'
-              }`}
-            >
-              {o.icon ? <o.icon aria-hidden className={size === 'lg' ? 'size-6' : 'size-[18px]'} strokeWidth={2.2} /> : null}
-              {o.label}
-            </span>
-          </label>
-        ))}
+        {options.map((o) => {
+          const on = value === o.value
+          return (
+            <label key={o.value} className={`relative flex items-center justify-center px-1 text-center ${size === 'lg' ? 'min-h-[68px]' : 'min-h-11'}`}>
+              <input
+                type="radio"
+                name={name}
+                value={o.value}
+                checked={on}
+                onChange={() => onChange(o.value)}
+                className="absolute inset-0 z-10 m-0 cursor-pointer appearance-none rounded-[9px] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink"
+              />
+              <span
+                className={`relative flex items-center justify-center leading-tight font-semibold transition-colors duration-200 ease-out ${on ? 'text-tin-50' : 'text-ink-muted'} ${
+                  size === 'lg' ? 'flex-col gap-1 text-[16px] [&:lang(bn)]:text-[17px]' : 'gap-1 text-[15px] [&:lang(bn)]:text-[16px]'
+                }`}
+              >
+                {o.icon ? <o.icon aria-hidden className={size === 'lg' ? 'size-6' : 'size-[18px]'} strokeWidth={2.2} /> : null}
+                <span className="inline-flex items-center gap-1">
+                  {on ? <Check aria-hidden data-tick className="size-4 shrink-0 text-marigold" strokeWidth={3} /> : null}
+                  {o.label}
+                </span>
+              </span>
+            </label>
+          )
+        })}
       </div>
     </fieldset>
   )

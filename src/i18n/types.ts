@@ -1,6 +1,9 @@
 import type { en } from './messages/en'
 
 export type Lang = 'bn' | 'en'
+
+/** localStorage key for the chosen language; also read by the pre-paint script in the root layout. */
+export const LANG_STORAGE_KEY = 'shohayok.lang'
 export type Localized = { bn: string; en: string }
 
 /** Maps every leaf string literal to `string`, recursing into objects. */

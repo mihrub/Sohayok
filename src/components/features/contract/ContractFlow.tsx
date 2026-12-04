@@ -158,7 +158,7 @@ export function ContractFlow({ workerId }: { workerId: string }) {
 
   if (s.step === 'done' && s.method) {
     return (
-      <div className={`${screenRoot} gap-5`}>
+      <div className={`${screenRoot} app-single gap-5`}>
         <div data-reveal className="step-in grid gap-3" style={{ '--step-dir': 1 } as CSSProperties}>
           <Confirmed contract={contract} wage={wage} method={s.method} headingRef={headingRef} />
           <Button href="/app" variant="ghost" className="w-full text-green-700">
@@ -180,7 +180,7 @@ export function ContractFlow({ workerId }: { workerId: string }) {
   const count = fill(c.step, { n: fmt.num(index + 1), total: fmt.num(STEPS.length) })
 
   return (
-    <div className={`${screenRoot} gap-5`}>
+    <div className={`${screenRoot} app-single gap-5`}>
       <div className="grid gap-2.5">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <p data-testid="contract-step-count" className="tabular min-w-0 text-[15px] leading-snug font-bold text-green-700 [&:lang(bn)]:text-[16px]">

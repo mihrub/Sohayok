@@ -215,7 +215,7 @@ export function VerifyFlow() {
   const PrimaryIcon = primary.icon
 
   return (
-    <div className="grid gap-5">
+    <div className="app-screen app-single grid gap-5">
       <div className="grid gap-2.5">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <p data-testid="verify-step-count" className="tabular min-w-0 text-[15px] leading-snug font-bold text-green-700 [&:lang(bn)]:text-[16px]">

@@ -9,7 +9,7 @@ import { Tag, fill } from '@/components/features/landing/parts'
 import { getAreas, getFairWage, getMatches, getServices } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import { bookingToParams, useStoredBooking } from '@/components/features/booking/booking'
-import { ActionDock, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
+import { ActionDock, Col, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
 import { MatchCard } from './MatchCard'
 
 const SERVICES = getServices()
@@ -25,7 +25,7 @@ export function MatchesScreen() {
   const best = matches.find((x) => x.eligible)
 
   const summary = [
-    pick(SERVICES.find((s) => s.id === booking.service)!.name),
+    ...booking.services.map((id) => pick(SERVICES.find((s) => s.id === id)!.name)),
     pick(AREAS.find((a) => a.id === booking.area)!.name),
     t.landing.calculator.flats[booking.flat],
     fill(m.hours, { n: fmt.num(booking.hoursPerDay) }),
@@ -53,6 +53,7 @@ export function MatchesScreen() {
         </p>
       </div>
 
+      <Col side sticky>
       {/* Fair-wage guide: the range both sides agree within */}
       <section
         data-testid="fair-wage-guide"
@@ -84,6 +85,9 @@ export function MatchesScreen() {
         </p>
       </section>
 
+      </Col>
+
+      <Col>
       <ol className="grid gap-4" aria-label={m.title}>
         {matches.map((match, i) => (
           <li key={match.worker.id}>
@@ -91,6 +95,8 @@ export function MatchesScreen() {
           </li>
         ))}
       </ol>
+
+      </Col>
 
       {best ? (
         <ActionDock>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g4" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3B2E"/>
+      <stop offset="100%" stop-color="#184E3E"/>
+    </linearGradient>
+    <radialGradient id="lamp4" cx="0.5" cy="0.25" r="0.6">
+      <stop offset="0%" stop-color="#F2A71B" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#F2A71B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g4)"/>
+  <rect width="640" height="360" fill="url(#lamp4)"/>
+  <!-- Warm study rays -->
+  <circle cx="320" cy="110" r="120" stroke="#F2A71B" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="5 7"/>
+  <!-- Open book -->
+  <path d="M180 124 C228 112 276 118 320 142 C364 118 412 112 460 124 L460 258 C412 246 364 252 320 274 C276 252 228 246 180 258 Z" fill="#F4F6F5" stroke="#13201B" stroke-width="3"/>
+  <path d="M320 142 V274" stroke="#136049" stroke-width="3"/>
+  <!-- Book lines left -->
+  <path d="M208 156 H294 M208 178 H294 M208 200 H282 M208 222 H270" stroke="#136049" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round"/>
+  <!-- Book lines right -->
+  <path d="M346 156 H432 M346 178 H432 M346 200 H420 M346 222 H408" stroke="#E0457B" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round"/>
+  <!-- Graduation / star emblem -->
+  <circle cx="320" cy="88" r="28" fill="#F2A71B" stroke="#13201B" stroke-width="3"/>
+  <path d="M320 71 L325 81 L336 83 L328 91 L330 102 L320 96 L310 102 L312 91 L304 83 L315 81 Z" fill="#13201B"/>
+  <!-- Pencil -->
+  <g transform="translate(476 138) rotate(24)">
+    <rect x="0" y="0" width="20" height="104" rx="4" fill="#F2A71B" stroke="#13201B" stroke-width="2.5"/>
+    <rect x="0" y="0" width="20" height="18" rx="4" fill="#E0457B" stroke="#13201B" stroke-width="2.5"/>
+    <polygon points="0,104 20,104 10,124" fill="#F4F6F5" stroke="#13201B" stroke-width="2.5"/>
+  </g>
+</svg>

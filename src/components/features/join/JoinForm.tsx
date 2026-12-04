@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/Progress'
 import { getAreas, getDemoWorkerId, getServices, getWorker, type AreaId, type ServiceId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import { Choice, Waveform } from './parts'
+import { Col } from '@/components/features/booking/parts'
 import { VoiceFieldButton } from './VoiceFieldButton'
 import { EMPTY, PAINT_STAGGER_MS, heard, shown, typed, useVoice, type Spoken } from './voice'
 
@@ -172,7 +173,7 @@ export function JoinForm() {
   })
 
   return (
-    <div className="grid gap-5">
+    <div className="app-screen grid gap-5">
       <header className="grid gap-1">
         <DisplayText as="h1" className={`${lang === 'bn' ? 'text-[2.1rem]' : 'text-[1.85rem]'} text-green-700`}>
           {j.title}
@@ -180,6 +181,7 @@ export function JoinForm() {
         <p className={`${body} max-w-[40ch] text-ink-muted`}>{j.lede}</p>
       </header>
 
+      <Col side sticky>
       <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 px-4 pt-3.5 pb-3 shadow-raised">
         <div className="flex items-start gap-3.5">
           <span aria-hidden className="relative inline-flex size-[52px] shrink-0 items-center justify-center rounded-full bg-marigold text-ink shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_25%,transparent)]">
@@ -213,10 +215,13 @@ export function JoinForm() {
         <p className="mt-2 text-center text-[13px] leading-snug text-balance text-tin/75 [&:lang(bn)]:text-[14px]">{j.voice.demo}</p>
       </section>
 
+      </Col>
+
       <p role="status" className="sr-only">
         {announce}
       </p>
 
+      <Col>
       <Group id="join-you" title={j.groups.you}>
         <Question icon={UserRound} {...common('name')}>
           <input type="text" autoComplete="name" className={textInput} {...textProps('name')} />
@@ -283,13 +288,13 @@ export function JoinForm() {
           <Unit unit={j.fields.perMonth}>
             <div className="relative w-40">
               <span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[17px] font-semibold text-ink-muted">
-                ৳
+                {lang === 'bn' ? '৳' : 'Tk'}
               </span>
               <input
                 type="text"
                 inputMode="numeric"
                 aria-describedby="join-wage-hint"
-                className={`${textInput} tabular pl-8!`}
+                className={`${textInput} tabular ${lang === 'bn' ? 'pl-8!' : 'pl-11!'}`}
                 {...textProps('wage')}
               />
             </div>
@@ -351,6 +356,7 @@ export function JoinForm() {
           </ul>
         </div>
       </section>
+      </Col>
     </div>
   )
 }

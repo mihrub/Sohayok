@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { LoaderCircle, ReceiptText, ShieldCheck, Wallet } from 'lucide-react'
 import { useStoredBooking } from '@/components/features/booking/booking'
-import { ActionDock, DEMO_TODAY, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
+import { ActionDock, Col, DEMO_TODAY, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
 import { clock, fill, possessive } from '@/components/features/landing/parts'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -75,6 +75,7 @@ export function AttendanceScreen() {
     <div className={`${screenRoot} gap-6`}>
       <ScreenHeading title={a.title} lede={fill(a.lede, { of: possessive(first, lang) })} />
 
+      <Col side sticky>
       <Card as="section" aria-labelledby="today-title" className="grid gap-3.5">
         <SectionTitle id="today-title">{a.today.title}</SectionTitle>
         {conf ? (
@@ -94,6 +95,9 @@ export function AttendanceScreen() {
         </div>
       </Card>
 
+      </Col>
+
+      <Col>
       <ShiftTable workerName={first} />
 
       <SalaryCard
@@ -108,6 +112,8 @@ export function AttendanceScreen() {
       />
 
       <MonthlyReview name={first} month={lastMonth} />
+
+      </Col>
 
       <ActionDock>
         {paid ? (

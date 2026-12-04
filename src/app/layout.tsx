@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/galada/400.css";
-import "@fontsource/shrikhand/400.css";
+import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/anek-bangla";
+import "@fontsource-variable/alegreya";
+import "@fontsource/tiro-bangla/400.css";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { CircleCheck, Info, TriangleAlert, OctagonAlert } from "lucide-react";
 import { DemoSwitcher } from "@/components/shell/DemoSwitcher";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
+import { LANG_STORAGE_KEY } from "@/i18n/types";
 
 export const metadata: Metadata = {
   title: "Shohayok",
@@ -14,15 +16,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // The browser bar cannot read CSS variables: this is --color-green-900 from globals.css, by value.
-  themeColor: "#0B3B2E",
+  // The browser bar cannot read CSS variables: this is --color-teal from globals.css, by value.
+  themeColor: "#194c48",
 };
 
 const toastIcon = "size-5 shrink-0";
 
+// The static HTML is always Bangla. When English is saved, mark <html> before first paint so the
+// Bangla copy and the toggle never flash; LanguageProvider clears the mark once React shows English.
+// The timeout is a safety net in case the app's JS never runs.
+const langBootScript = `(function(){try{if(localStorage.getItem(${JSON.stringify(LANG_STORAGE_KEY)})==="en"){var d=document.documentElement;d.lang="en";d.setAttribute("data-lang-pending","");setTimeout(function(){d.removeAttribute("data-lang-pending")},3000)}}catch(e){}})()`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="bn">
+    <html lang="bn" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: langBootScript }} />
+      </head>
       <body className="min-h-dvh">
         <LanguageProvider>
           {children}

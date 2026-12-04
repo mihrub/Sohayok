@@ -1,7 +1,7 @@
 'use client'
 
 import { CircleCheck, Home, LifeBuoy, Phone, ShieldCheck } from 'lucide-react'
-import { ActionDock, ScreenHeading, SectionTitle, Segmented, dateLabel, screenRoot, smallText } from '@/components/features/booking/parts'
+import { ActionDock, Col, ScreenHeading, SectionTitle, Segmented, dateLabel, screenRoot, smallText } from '@/components/features/booking/parts'
 import { Tag, digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -34,6 +34,7 @@ export function AccountScreen() {
     <div className={`${screenRoot} gap-6`}>
       <ScreenHeading title={a.title} lede={a.lede} />
 
+      <Col>
       <Card as="section" aria-labelledby="verified-title" className="grid gap-4">
         <div className="flex items-start gap-2.5">
           <ShieldCheck aria-hidden className="mt-0.5 size-6 shrink-0 text-ok-700" />
@@ -72,6 +73,9 @@ export function AccountScreen() {
         </dl>
       </Card>
 
+      </Col>
+
+      <Col side>
       <Card as="section" aria-labelledby="sub-title" className="grid gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionTitle id="sub-title">{a.subscription.title}</SectionTitle>
@@ -104,6 +108,8 @@ export function AccountScreen() {
       </section>
 
       <p className={`${smallText} text-ink-muted`}>{a.help.body}</p>
+
+      </Col>
 
       <ActionDock>
         <Button href="/support" size="lg" className="w-full">

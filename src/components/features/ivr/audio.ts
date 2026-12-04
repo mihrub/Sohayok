@@ -1,3 +1,4 @@
+import type { Lang } from '@/i18n/types'
 import type { Key } from './call'
 
 /**
@@ -69,19 +70,20 @@ function synth(): SpeechSynthesis | undefined {
 }
 
 /**
- * Speaks a line in Bangla (bn-BD). Lines queue, so a prompt is never cut off
- * by the next one. If the browser lists voices but none speaks Bangla, it
- * stays silent rather than read Bangla letters with an English voice.
+ * Speaks a line in the active language (bn-BD or en-US). Lines queue, so a prompt
+ * is never cut off by the next one. If the browser lists voices but none matches
+ * the target language, it stays silent rather than reading with the wrong voice.
  */
-export function speak(text: string, { agent = false } = {}) {
+export function speak(text: string, { agent = false, lang = 'bn' }: { agent?: boolean; lang?: Lang } = {}) {
   const s = synth()
   if (!s) return
   try {
     const voices = s.getVoices()
-    const voice = voices.find((v) => v.lang.toLowerCase().startsWith('bn'))
+    const prefix = lang === 'bn' ? 'bn' : 'en'
+    const voice = voices.find((v) => v.lang.toLowerCase().startsWith(prefix))
     if (voices.length > 0 && !voice) return
     const u = new window.SpeechSynthesisUtterance(text)
-    u.lang = 'bn-BD'
+    u.lang = lang === 'bn' ? 'bn-BD' : 'en-US'
     u.rate = 0.95
     u.pitch = agent ? 1.1 : 0.95
     if (voice) u.voice = voice

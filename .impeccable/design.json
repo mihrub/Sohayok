@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T22:48:34.865Z",
+  "title": "Design System: Shohayok",
+  "extensions": {
+    "colorMeta": {
+      "teal": {
+        "role": "primary",
+        "displayName": "Storybook Teal",
+        "canonical": "oklch(38.1% 0.054 187.9)",
+        "tonalRamp": [
+          "#020e0d",
+          "#022c29",
+          "#184b47",
+          "#3a6b67",
+          "#5b8d88",
+          "#7eb0ab",
+          "#b0d1cd",
+          "#e7f1f0"
+        ]
+      },
+      "teal-deep": {
+        "role": "primary",
+        "displayName": "Closing Teal",
+        "canonical": "oklch(32.2% 0.047 188.6)",
+        "tonalRamp": [
+          "#030e0d",
+          "#0a2b29",
+          "#214a47",
+          "#416a66",
+          "#628c88",
+          "#84afab",
+          "#b4d0cd",
+          "#e8f1f0"
+        ]
+      },
+      "teal-raised": {
+        "role": "primary",
+        "displayName": "Raised Teal",
+        "canonical": "oklch(44.8% 0.064 186.3)",
+        "tonalRamp": [
+          "#000f0d",
+          "#002c29",
+          "#074d47",
+          "#306d67",
+          "#538f88",
+          "#76b2ab",
+          "#acd2cd",
+          "#e5f1f0"
+        ]
+      },
+      "peach": {
+        "role": "secondary",
+        "displayName": "Pill Peach",
+        "canonical": "oklch(79.3% 0.112 52.9)",
+        "tonalRamp": [
+          "#190500",
+          "#3d1a00",
+          "#683001",
+          "#914c18",
+          "#b66e3d",
+          "#dc9161",
+          "#f0bd9e",
+          "#fcebe1"
+        ]
+      },
+      "peach-hover": {
+        "role": "secondary",
+        "displayName": "Peach Hover",
+        "canonical": "oklch(85.8% 0.089 54.0)",
+        "tonalRamp": [
+          "#160700",
+          "#3e1a00",
+          "#653208",
+          "#88522c",
+          "#ac734d",
+          "#d1966f",
+          "#e8c0a6",
+          "#f9ece3"
+        ]
+      },
+      "peach-edge": {
+        "role": "secondary",
+        "displayName": "Peach Edge",
+        "canonical": "oklch(65.1% 0.119 49.2)",
+        "tonalRamp": [
+          "#1a0400",
+          "#3f1800",
+          "#6b2d00",
+          "#954917",
+          "#ba6b3d",
+          "#e08e60",
+          "#f3bb9d",
+          "#fdeae0"
+        ]
+      },
+      "lime": {
+        "role": "tertiary",
+        "displayName": "Highlighter Lime",
+        "canonical": "oklch(86.9% 0.097 114.6)",
+        "tonalRamp": [
+          "#0b0d00",
+          "#252800",
+          "#414703",
+          "#60671c",
+          "#818940",
+          "#a3ac63",
+          "#c8cea0",
+          "#eef0e1"
+        ]
+      },
+      "lime-deep": {
+        "role": "tertiary",
+        "displayName": "Lime Deep",
+        "canonical": "oklch(81.3% 0.114 115.3)",
+        "tonalRamp": [
+          "#0b0d00",
+          "#242800",
+          "#414703",
+          "#5f6809",
+          "#808a30",
+          "#a2ae55",
+          "#c7d098",
+          "#edf1df"
+        ]
+      },
+      "rust": {
+        "role": "tertiary",
+        "displayName": "Rust",
+        "canonical": "oklch(51.5% 0.127 36.7)",
+        "tonalRamp": [
+          "#1c0200",
+          "#470e00",
+          "#771e00",
+          "#9c4127",
+          "#c26449",
+          "#e8876b",
+          "#f9b7a4",
+          "#ffe9e3"
+        ]
+      },
+      "rust-deep": {
+        "role": "tertiary",
+        "displayName": "Rust Deep",
+        "canonical": "oklch(44.9% 0.112 39.9)",
+        "tonalRamp": [
+          "#1a0400",
+          "#441200",
+          "#712707",
+          "#95482c",
+          "#ba694d",
+          "#e08c6f",
+          "#f3baa6",
+          "#fdeae3"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(91.0% 0.058 85.0)",
+        "tonalRamp": [
+          "#100a02",
+          "#2f2306",
+          "#503f1a",
+          "#705f3a",
+          "#92805a",
+          "#b6a37c",
+          "#d4c8ae",
+          "#f2eee6"
+        ]
+      },
+      "paper-light": {
+        "role": "neutral",
+        "displayName": "Paper Light",
+        "canonical": "oklch(95.7% 0.035 87.1)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#2b2415",
+          "#4a412c",
+          "#6a604b",
+          "#8b816b",
+          "#aea48d",
+          "#cfc9b9",
+          "#f0eee9"
+        ]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "oklch(98.6% 0.017 88.0)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#28251e",
+          "#464238",
+          "#656157",
+          "#868277",
+          "#a9a59a",
+          "#ccc9c1",
+          "#efeeec"
+        ]
+      },
+      "paper-deep": {
+        "role": "neutral",
+        "displayName": "Paper Deep",
+        "canonical": "oklch(92.2% 0.048 87.0)",
+        "tonalRamp": [
+          "#0f0b03",
+          "#2d240d",
+          "#4d4023",
+          "#6d6042",
+          "#8f8162",
+          "#b2a484",
+          "#d2c8b3",
+          "#f1eee7"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Paper Rule",
+        "canonical": "oklch(84.9% 0.063 85.4)",
+        "tonalRamp": [
+          "#100a01",
+          "#302303",
+          "#513f16",
+          "#715f36",
+          "#938056",
+          "#b7a378",
+          "#d5c8ac",
+          "#f2eee5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(33.5% 0.037 176.6)",
+        "tonalRamp": [
+          "#050d0b",
+          "#142a25",
+          "#2b4941",
+          "#4a6861",
+          "#6b8a82",
+          "#8dada4",
+          "#bacfc9",
+          "#e9f0ee"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(47.9% 0.037 164.9)",
+        "tonalRamp": [
+          "#060d0a",
+          "#172a21",
+          "#2f483d",
+          "#4e685c",
+          "#6e8a7d",
+          "#91ad9f",
+          "#bccec5",
+          "#eaf0ed"
+        ]
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "oklch(88.9% 0.039 123.2)",
+        "tonalRamp": [
+          "#0a0c06",
+          "#222816",
+          "#3e462e",
+          "#5d654d",
+          "#7e876d",
+          "#a0a98f",
+          "#c6ccba",
+          "#edefea"
+        ]
+      },
+      "green-700": {
+        "role": "supporting",
+        "displayName": "Accent Teal Ink",
+        "canonical": "oklch(44.3% 0.058 184.0)",
+        "tonalRamp": [
+          "#010e0c",
+          "#002c28",
+          "#134c45",
+          "#376c65",
+          "#598e86",
+          "#7bb1a9",
+          "#afd2cc",
+          "#e6f1ef"
+        ],
+        "note": "Legacy name with its own value; the only legacy alias that is not a pointer to a world token."
+      },
+      "sky": {
+        "role": "supporting",
+        "displayName": "Sea Glass",
+        "canonical": "oklch(76.8% 0.058 177.5)",
+        "tonalRamp": [
+          "#020e0b",
+          "#022c25",
+          "#184c42",
+          "#3a6c61",
+          "#5b8e82",
+          "#7eb1a5",
+          "#b0d2c9",
+          "#e7f1ee"
+        ]
+      },
+      "sky-700": {
+        "role": "supporting",
+        "displayName": "Info Teal",
+        "canonical": "oklch(48.9% 0.063 208.7)",
+        "tonalRamp": [
+          "#000e11",
+          "#002b31",
+          "#074b54",
+          "#306b74",
+          "#538d96",
+          "#76b0ba",
+          "#acd1d7",
+          "#e5f1f3"
+        ]
+      },
+      "ok": {
+        "role": "supporting",
+        "displayName": "Ok Green",
+        "canonical": "oklch(50.7% 0.103 153.9)",
+        "tonalRamp": [
+          "#001004",
+          "#002e15",
+          "#05502a",
+          "#267245",
+          "#4b9465",
+          "#6fb887",
+          "#a8d6b6",
+          "#e4f3e8"
+        ]
+      },
+      "alert": {
+        "role": "supporting",
+        "displayName": "Alert Red",
+        "canonical": "oklch(54.9% 0.174 30.2)",
+        "tonalRamp": [
+          "#200000",
+          "#4c0300",
+          "#7f0901",
+          "#ae2718",
+          "#d64f3d",
+          "#ff7460",
+          "#fdb4a7",
+          "#ffe9e5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display (Latin)",
+        "purpose": "Hero h1 and the closing line; two-tone; max 13-15ch."
+      },
+      "display-bn": {
+        "displayName": "Display (Bangla)",
+        "purpose": "Bangla display: open leading, near-zero tracking."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles on bands; Bangla clamp(2rem, 3.5vw, 3.5rem)."
+      },
+      "headline-small": {
+        "displayName": "Headline Small",
+        "purpose": "Sub-section titles; Bangla clamp(1.7rem, 2.4vw, 2.4rem)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Bold line of a row or card; 18px in Bangla."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The one paragraph under a display headline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "App and page copy; 1.6 leading for Bangla matras."
+      },
+      "reading": {
+        "displayName": "Reading (Alegreya)",
+        "purpose": "Content read inside the product: helper profile text."
+      },
+      "note-title": {
+        "displayName": "Note Title",
+        "purpose": "Sticky note term and trust plate ID."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav links, field labels, footer links; one step up in Bangla."
+      },
+      "source": {
+        "displayName": "Source",
+        "purpose": "Citation under a figure, tinted from the ground."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgb(16 59 56 / 0.06), 0 6px 16px -6px rgb(16 59 56 / 0.14)",
+        "purpose": "Cards, panels and photos on paper."
+      },
+      {
+        "name": "raised",
+        "value": "0 2px 4px rgb(16 59 56 / 0.08), 0 14px 32px -10px rgb(16 59 56 / 0.3)",
+        "purpose": "Toasts, the mobile menu sheet, popovers."
+      },
+      {
+        "name": "plate",
+        "value": "0 1px 1px rgb(16 59 56 / 0.12), 0 4px 10px -3px rgb(16 59 56 / 0.3)",
+        "purpose": "Small raised badges and seals."
+      },
+      {
+        "name": "device",
+        "value": "19px 33px 55px rgb(5 28 27 / 0.35), 4px 9px 13px rgb(5 28 27 / 0.23)",
+        "purpose": "The tilted hero tablet only."
+      },
+      {
+        "name": "note",
+        "value": "9px 14px 22px rgb(5 28 27 / 0.23)",
+        "purpose": "Sticky notes and the trust note."
+      },
+      {
+        "name": "nav-scrolled",
+        "value": "0 12px 28px -16px rgb(5 28 27 / 0.6)",
+        "purpose": "Sticky nav once the page has scrolled."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Default easing for press, state and popover transitions."
+      },
+      {
+        "name": "ease-soft",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Page-opening entrances and sticky-note tilt changes."
+      },
+      {
+        "name": "ease-drawer",
+        "value": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "purpose": "Sheets and drawers."
+      },
+      {
+        "name": "ease-pill",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Pill hover lift (250ms)."
+      },
+      {
+        "name": "duration-press",
+        "value": "160ms",
+        "purpose": "Press feedback: scale(0.97) on :active for every tappable element."
+      },
+      {
+        "name": "rise",
+        "value": "rise 700ms ease-soft, translateY(18px) + fade, staggered by --rise-delay",
+        "purpose": "Public page opening: headline 0ms, lede 90ms, actions 170ms."
+      },
+      {
+        "name": "rise-device",
+        "value": "settle 900ms ease-soft, translateY(28px) rotate(5deg) + fade",
+        "purpose": "The hero device settling onto its 2.5deg tilt (120ms delay)."
+      },
+      {
+        "name": "rise-note",
+        "value": "note-land 640ms ease-soft, translateY(-22px) rotate(-14deg) scale(1.04) + fade",
+        "purpose": "The sticky note lands last (260-520ms delay)."
+      },
+      {
+        "name": "mark-word",
+        "value": "220ms ease-out background",
+        "purpose": "Highlighter stroke fills the word when pressed."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animation and transition durations 0.01ms; .rise/.rise-device/.rise-note and [data-reveal] shown at rest",
+        "purpose": "Respect prefers-reduced-motion everywhere."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "note": "two-column openings, desktop nav"
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "note": "nav shows demo hotline"
+      },
+      {
+        "name": "container",
+        "value": "1440px"
+      }
+    ],
+    "legacyAliases": {
+      "green-900": "teal",
+      "green-800": "teal-raised",
+      "marigold": "peach",
+      "marigold-600": "peach-hover",
+      "marigold-700": "peach-edge",
+      "pink": "rust",
+      "pink-700": "rust-deep",
+      "tin": "paper-light",
+      "tin-50": "paper-white",
+      "tin-200": "paper-deep",
+      "tin-300": "rule",
+      "note": "Rickshaw-era names kept in globals.css so older app screens inherit this world. Not for new code."
+    },
+    "bandTones": {
+      "teal": {
+        "ground": "teal",
+        "text": "paper",
+        "muted": "mist",
+        "accent": "peach",
+        "line": "paper/25",
+        "focus": "peach"
+      },
+      "deep": {
+        "ground": "teal-deep",
+        "text": "paper",
+        "muted": "mist",
+        "accent": "lime",
+        "line": "paper/25",
+        "focus": "peach"
+      },
+      "paper": {
+        "ground": "paper",
+        "text": "ink",
+        "muted": "ink-muted",
+        "accent": "rust-deep",
+        "line": "ink/20",
+        "focus": "ink"
+      },
+      "light": {
+        "ground": "paper-light",
+        "text": "ink",
+        "muted": "ink-muted",
+        "accent": "rust",
+        "line": "ink/15",
+        "focus": "ink"
+      },
+      "peach": {
+        "ground": "peach",
+        "text": "teal-deep",
+        "muted": "teal-deep/85",
+        "accent": "rust-deep (display only)",
+        "line": "teal-deep/35",
+        "focus": "ink"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The site's one action shape: peach full pill with a stepping arrow.",
+      "html": "<a href=\"#\" class=\"ds-pill-peach\">I need help <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-pill-peach { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 58px; padding: 0 24px; border-radius: 9999px; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); font-weight: 800; font-size: 16px; line-height: 1.25; white-space: nowrap; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: transform 250ms cubic-bezier(0.2,0.8,0.2,1), background-color 250ms cubic-bezier(0.2,0.8,0.2,1), color 250ms, border-color 250ms; } .ds-pill-peach svg { transition: transform 200ms ease-out; } .ds-pill-peach:hover { transform: translateY(-3px); } .ds-pill-peach:hover svg { transform: translateX(4px); } .ds-pill-peach:active { transform: scale(0.97); transition-duration: 160ms; } .ds-pill-peach:focus-visible { outline: 2px solid #203d36; outline-offset: 2px; } .ds-pill-peach { background: #f4a776; color: #103b38; } .ds-pill-peach:hover { background: #ffc199; }"
+    },
+    {
+      "name": "Ink Pill",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Dark pill for an action on paper or peach grounds.",
+      "html": "<a href=\"#\" class=\"ds-pill-ink\">Join as a worker <svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-pill-ink { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 58px; padding: 0 24px; border-radius: 9999px; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); font-weight: 800; font-size: 16px; line-height: 1.25; white-space: nowrap; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: transform 250ms cubic-bezier(0.2,0.8,0.2,1), background-color 250ms cubic-bezier(0.2,0.8,0.2,1), color 250ms, border-color 250ms; } .ds-pill-ink svg { transition: transform 200ms ease-out; } .ds-pill-ink:hover { transform: translateY(-3px); } .ds-pill-ink:hover svg { transform: translateX(4px); } .ds-pill-ink:active { transform: scale(0.97); transition-duration: 160ms; } .ds-pill-ink:focus-visible { outline: 2px solid #203d36; outline-offset: 2px; } .ds-pill-ink { background: #103b38; color: #f3dfb6; } .ds-pill-ink:hover { background: #194c48; }"
+    },
+    {
+      "name": "Outline Pill (on teal)",
+      "kind": "button",
+      "refersTo": "button-outline-on-teal",
+      "description": "Nav \"Get started\" and the second door in the close; fills with paper on hover.",
+      "html": "<div class=\"ds-teal-ground\"><a href=\"#\" class=\"ds-pill-outline\">Get started <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></a></div>",
+      "css": ".ds-teal-ground { background: #194c48; color: #f3dfb6; padding: 24px; } .ds-pill-outline { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 9999px; border: 1px solid color-mix(in srgb, currentColor 55%, transparent); color: inherit; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); font-weight: 800; font-size: 14px; text-decoration: none; transition: transform 250ms cubic-bezier(0.2,0.8,0.2,1), background-color 250ms, color 250ms, border-color 250ms; } .ds-pill-outline svg { transition: transform 200ms ease-out; } .ds-pill-outline:hover { transform: translateY(-3px); background: #f3dfb6; color: #194c48; border-color: transparent; } .ds-pill-outline:hover svg { transform: translate(2px,-2px); } .ds-pill-outline:active { transform: scale(0.97); } .ds-pill-outline:focus-visible { outline: 2px solid #f4a776; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "button",
+      "refersTo": "text-link",
+      "description": "The quiet second door beside a pill.",
+      "html": "<a href=\"#\" class=\"ds-text-link\">I want to work <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a>",
+      "css": ".ds-text-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); font-weight: 700; font-size: 16px; color: #203d36; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: text-decoration-color 200ms; } .ds-text-link svg { transition: transform 200ms ease-out; } .ds-text-link:hover { text-decoration-color: currentColor; } .ds-text-link:hover svg { transform: translateX(4px); } .ds-text-link:focus-visible { outline: 2px solid #203d36; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Shared input for app forms: paper-white, rule border, accent-teal-ink focus.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Your area</span><input class=\"ds-input\" placeholder=\"Dhanmondi\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; max-width: 320px; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); } .ds-field-label { font-size: 15px; font-weight: 600; color: #203d36; } .ds-input { min-height: 44px; padding: 10px 14px; border-radius: 10px; border: 1px solid #e0cb9f; background: #fffaee; color: #203d36; font: inherit; font-size: 16px; box-shadow: inset 0 1px 2px rgb(32 61 54 / 0.06); transition: border-color 150ms ease-out, box-shadow 150ms ease-out; } .ds-input::placeholder { color: #4a6458; } .ds-input:hover { border-color: rgb(74 100 88 / 0.6); } .ds-input:focus-visible { border-color: #285e57; outline: 2px solid rgb(40 94 87 / 0.35); outline-offset: 0; }"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Sticky teal bar: logo, links with drawn underline, language toggle, outline pill.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-nav-logo\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 32 32\" fill=\"none\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"8.2\" r=\"3.4\" fill=\"#f4a776\"/><path d=\"M4.5 16.5c3.4 4.2 7.2 6.1 11.5 6.1s8.1-1.9 11.5-6.1\" stroke=\"#f4a776\" stroke-width=\"2.7\" stroke-linecap=\"round\"/><path d=\"M8.6 25.4c2.4 1.7 4.9 2.5 7.4 2.5s5-.8 7.4-2.5\" stroke=\"#f4a776\" stroke-width=\"2.7\" stroke-linecap=\"round\"/></svg><b>সহায়ক</b> <i>shohayok</i></span><a href=\"#\" class=\"ds-nav-link is-active\">About</a><a href=\"#\" class=\"ds-nav-link\">How it works</a><a href=\"#\" class=\"ds-nav-link\">Pricing</a><span class=\"ds-toggle\"><button aria-pressed=\"true\">বাংলা</button><button aria-pressed=\"false\">EN</button></span></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; background: #194c48; color: #f3dfb6; border-bottom: 1px solid rgb(243 223 182 / 0.3); font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); } .ds-nav-logo { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; } .ds-nav-logo b { font-size: 1.6rem; font-weight: 700; } .ds-nav-logo i { font-style: normal; font-size: 1.4rem; font-weight: 800; letter-spacing: -0.055em; opacity: 0.8; } .ds-nav-link { position: relative; display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; color: inherit; text-decoration: none; transition: color 200ms; } .ds-nav-link::after { content: \"\"; position: absolute; left: 2px; right: 2px; bottom: 8px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform 200ms ease-out; } .ds-nav-link:hover, .ds-nav-link.is-active { color: #f4a776; } .ds-nav-link:hover::after, .ds-nav-link.is-active::after { transform: scaleX(1); } .ds-nav-link:focus-visible { outline: 2px solid #f4a776; outline-offset: 2px; } .ds-toggle { display: inline-flex; padding: 2px; border-radius: 9999px; border: 1px solid rgb(243 223 182 / 0.4); } .ds-toggle button { min-height: 40px; min-width: 40px; padding: 0 12px; border: 0; border-radius: 9999px; background: transparent; color: rgb(251 240 215 / 0.9); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; transition: background-color 150ms ease-out; } .ds-toggle button:hover { background: rgb(243 223 182 / 0.1); } .ds-toggle button[aria-pressed=\"true\"] { background: #f4a776; color: #103b38; }"
+    },
+    {
+      "name": "Hairline Rows",
+      "kind": "card",
+      "refersTo": "rows",
+      "description": "Promises, services and principles as rows: line icon, bold line, one sentence.",
+      "html": "<ul class=\"ds-rows\"><li><a href=\"#\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#285e57\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/></svg><span><b>Verified before day one</b><span>NID, live selfie and face match for every helper.</span></span><svg class=\"ds-row-arrow\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></a></li></ul>",
+      "css": ".ds-rows { list-style: none; margin: 0; padding: 0; max-width: 560px; border-top: 1px solid rgb(32 61 54 / 0.2); background: #f3dfb6; color: #203d36; font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); } .ds-rows li { border-bottom: 1px solid rgb(32 61 54 / 0.2); } .ds-rows a { display: grid; grid-template-columns: 37px minmax(0,1fr) auto; column-gap: 18px; padding: 20px 0; color: inherit; text-decoration: none; transition: background-color 200ms; } .ds-rows a:hover { background: rgb(32 61 54 / 0.04); } .ds-rows a:focus-visible { outline: 2px solid #203d36; outline-offset: 2px; } .ds-rows a > span { display: grid; gap: 4px; } .ds-rows b { font-size: 17px; line-height: 1.375; } .ds-rows b + span { font-size: 15px; line-height: 1.5; color: #4a6458; } .ds-row-arrow { margin-top: 4px; opacity: 0.6; transition: transform 200ms ease-out, opacity 200ms; } .ds-rows a:hover .ds-row-arrow { transform: translateX(4px); opacity: 1; }"
+    },
+    {
+      "name": "Sticky Note",
+      "kind": "custom",
+      "refersTo": "sticky-note",
+      "description": "Signature: a lime note with paper tape, tilted by hand, defining one term or fact.",
+      "html": "<aside class=\"ds-note\"><span class=\"ds-note-tape\"></span><strong>Zero commission</strong><p>The household pays a subscription. The helper keeps 100% of her wage.</p></aside>",
+      "css": ".ds-note { position: relative; width: 252px; padding: 22px 24px 24px; background: #d2dc91; color: #103b38; transform: rotate(-8deg); box-shadow: 9px 14px 22px rgb(5 28 27 / 0.23); font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); transition: transform 400ms cubic-bezier(0.16,1,0.3,1); } .ds-note:hover { transform: rotate(-3deg); } .ds-note-tape { position: absolute; top: -7px; left: 34px; width: 27px; height: 14px; background: rgb(243 223 182 / 0.85); transform: rotate(-4deg); } .ds-note strong { display: block; margin-bottom: 8px; font-family: var(--font-serif, \"Alegreya Variable\", Georgia, serif); font-size: 28px; line-height: 1.05; font-weight: 700; } .ds-note p { margin: 0; font-size: 14px; line-height: 1.4; }"
+    },
+    {
+      "name": "Highlighter Word",
+      "kind": "custom",
+      "refersTo": "mark-word",
+      "description": "A tappable term in product text; the lime stroke fills the word when pressed.",
+      "html": "<p class=\"ds-reading\">Rehana is <button class=\"ds-mark\" aria-pressed=\"false\">verified</button> and paid a <button class=\"ds-mark\" aria-pressed=\"true\">fair wage</button>.</p>",
+      "css": ".ds-reading { max-width: 36ch; font-family: var(--font-serif, \"Alegreya Variable\", Georgia, serif); font-size: 19px; line-height: 1.38; color: #203d36; background: #fbf0d7; padding: 16px; } .ds-mark { border: 0; border-radius: 3px; padding: 0 2px 1px; margin: 0 -2px; background: linear-gradient(transparent 66%, #d2dc91 66%); color: inherit; font: inherit; cursor: pointer; transition: background-color 220ms cubic-bezier(0.23,1,0.32,1); } .ds-mark:hover { background-color: rgb(210 220 145 / 0.45); } .ds-mark[aria-pressed=\"true\"] { background: linear-gradient(transparent 22%, #d2dc91 22%); } .ds-mark:focus-visible { outline: 2px solid #194c48; outline-offset: 2px; }"
+    },
+    {
+      "name": "App Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Raised paper-white card on the paper-light app ground.",
+      "html": "<div class=\"ds-card\"><b>Morning shift</b><span>8:00 AM to 12:00 PM, Dhanmondi</span></div>",
+      "css": ".ds-card { display: grid; gap: 6px; max-width: 320px; padding: 16px; border-radius: 16px; border: 1px solid #e0cb9f; background: #fffaee; color: #203d36; box-shadow: 0 1px 2px rgb(16 59 56 / 0.06), 0 6px 16px -6px rgb(16 59 56 / 0.14); font-family: var(--font-sans, \"Bricolage Grotesque Variable\", sans-serif); } .ds-card b { font-size: 17px; } .ds-card span { font-size: 15px; color: #4a6458; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Storybook Spread",
+    "overview": "Shohayok reads like a grown-up picture book laid open on a table: deep teal pages, warm paper pages, one peach page that says the promise out loud, and a lime highlighter and sticky note that define the words a reader might not trust yet. The scroll is a stack of full-bleed colour bands, each owning its ground, its text colour, its accent and its hairline. Proof is the product itself: a tilted tablet showing a real match screen, sourced numbers set large, and the real app UI, never a stock photo of a smiling nurse on a white page.\n\nThe density is calm and editorial on the public site (large two-tone headlines, one paragraph, one pill, generous band padding) and practical in the app (16px body, 44px tap targets, cards on paper). Bangla is the first language, not a translation: every type role has a Bangla size and leading of its own, and Bangla display text gets open leading and no negative tracking.\n\nThis world replaced an earlier \"rickshaw panel\" look (painted double rules, licence-plate badges, script display faces, marigold and pink). That look is retired. Its token names (`green-*`, `marigold*`, `tin*`, `pink*`, `sky*`) survive in `src/app/globals.css` only as aliases repainted in this world, so older app screens inherit it. New code uses the world's own names.",
+    "keyCharacteristics": [
+      "Full-bleed colour bands (teal, deep teal, paper, paper-light, peach) carry the page; no white page, no boxed sections.",
+      "Two-tone display headlines: the ground's text colour plus one accent run per headline.",
+      "One button shape: the full pill, peach for the action, with a small arrow that steps on hover.",
+      "Hairline rows with a line icon, a bold line and one sentence, instead of grids of bordered cards.",
+      "Lime is the storybook's highlighter: underlined terms, sticky notes with paper tape, the trust note.",
+      "The real product, tilted like it was set down on a table, is the hero image."
+    ],
+    "rules": [
+      {
+        "name": "The Own-Ground Rule",
+        "body": "Every band names its tone, and the tone decides everything on it: text, muted text, accent, hairline. Teal takes paper, mist, peach accent and paper/25 hairlines; deep teal takes a lime accent; paper takes ink, ink-muted and rust-deep; paper-light takes rust; peach takes teal-deep and rust-deep. Never set a colour without asking which ground it sits on.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Accent Rule",
+        "body": "A headline carries exactly one accent colour, chosen by its ground, applied to the marked run only. Peach is the action and the accent on teal; it is never a second accent on paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Grey Rule",
+        "body": "Secondary text is tinted from its ground (mist on teal, ink-muted on paper, teal-deep at 85% on peach). There is no neutral grey in the palette.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tight Latin, Open Bangla Rule",
+        "body": "Latin display is tracked at -0.035em with leading 1.02; Bangla display is never tracked tighter than -0.005em and keeps leading of 1.22 or more. Every size in the system has an explicit Bangla value, usually one step up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Faces Rule",
+        "body": "Bricolage speaks for the brand and the interface; Alegreya speaks for content a person reads inside the product. Do not set marketing headlines in the serif or product reading text in the grotesque.",
+        "section": "typography"
+      },
+      {
+        "name": "The Numbers Line Up Rule",
+        "body": "Every figure (wages, scores, hotline, counts) uses tabular lining numerals and renders in the current script's digits.",
+        "section": "typography"
+      },
+      {
+        "name": "The Set-Down Rule",
+        "body": "Only objects that are set down on the page cast a shadow (device, notes, cards). Bands, headlines, rows and pills on bands stay flat.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** build pages as a stack of full-bleed bands, each with a named tone, and let the tone choose text, muted text, accent and hairline colours.",
+      "**Do** give every headline exactly one accent run, coloured by its ground (peach on teal, lime on deep teal, rust-deep on paper and peach, rust on paper-light).",
+      "**Do** use the full pill for every action, peach for the primary one, with an arrow that steps on hover.",
+      "**Do** list promises, services and principles as hairline rows with a line icon, a bold line and one sentence.",
+      "**Do** show proof with the real product UI and sourced public numbers, with the source line small and ground-tinted beneath the figure.",
+      "**Do** set an explicit Bangla size and leading for every type role, one step larger than Latin, and keep Bangla display at leading 1.22 or more with near-zero tracking.",
+      "**Do** tint every shadow from teal-deep and keep shadows to objects set down on the page.",
+      "**Do** open each public page with one orchestrated entrance (copy rises 18px over 700ms, the device settles onto its tilt over 900ms, the note lands last over 640ms, all on cubic-bezier(0.16, 1, 0.3, 1)), and show everything at rest under reduced motion."
+    ],
+    "donts": [
+      "**Don't** use a white page, a lone teal accent on white, or stock photography of a smiling nurse as the hero.",
+      "**Don't** bring back the rickshaw-panel look: no painted double rules, licence-plate badges, script display faces, marigold-and-pink palette, or decorative ornaments. The one mark-bearing device is the small lime seal, used only where an app screen stamps something done or official.",
+      "**Don't** put borders on cards on the public site or replace hairline rows with grids of bordered cards.",
+      "**Don't** use the legacy alias names (`green-*`, `marigold*`, `tin*`, `pink*`) in new code; use the world's names.",
+      "**Don't** introduce grey or any colour outside the closed palette; secondary text is tinted from its ground.",
+      "**Don't** set rust text on peach below display size, or peach as an accent on paper.",
+      "**Don't** track Bangla display text tight or set it at Latin leading."
+    ]
+  }
+}

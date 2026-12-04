@@ -19,7 +19,7 @@ type Props = {
  * just lights the text up.
  */
 export function VoicePrompt({ text, spoken }: Props) {
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const c = t.shift.confirm
   const [playing, setPlaying] = useState(false)
   const [flash, setFlash] = useState(0)
@@ -43,8 +43,9 @@ export function VoicePrompt({ text, spoken }: Props) {
     if (!synth || typeof window.SpeechSynthesisUtterance !== 'function') return
     try {
       synth.cancel()
-      const u = new window.SpeechSynthesisUtterance(spoken)
-      u.lang = 'bn-BD'
+      const line = lang === 'bn' ? spoken : text
+      const u = new window.SpeechSynthesisUtterance(line)
+      u.lang = lang === 'bn' ? 'bn-BD' : 'en-US'
       u.rate = 0.9
       u.onend = () => setPlaying(false)
       u.onerror = () => setPlaying(false)

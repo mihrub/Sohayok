@@ -25,6 +25,36 @@ export const SERVICE_TASKS: Record<ServiceId, TaskId[]> = {
 const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null =>
   typeof v === 'string' && (list as readonly string[]).includes(v) ? (v as T) : null
 
+/** A fresh, editable copy of the demo booking (the original is frozen). */
+export const demoBooking = (): BookingRequest => ({ ...DEMO_BOOKING, services: [...DEMO_BOOKING.services], tasks: [...DEMO_BOOKING.tasks] })
+
+/** Services in the list's order, unknown ids and repeats dropped; null when none is left. */
+const cleanServices = (v: unknown): ServiceId[] | null => {
+  const list = Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []
+  const services = SERVICE_IDS.filter((s) => list.includes(s))
+  return services.length > 0 ? services : null
+}
+
+/** The work a set of services stands for, in the calculator's task order. */
+export const tasksFor = (services: readonly ServiceId[]): TaskId[] =>
+  TASK_IDS.filter((t) => services.some((s) => SERVICE_TASKS[s].includes(t)))
+
+/**
+ * Ticks or unticks one service. Ticking adds that service's work; unticking
+ * removes only the work no other ticked service needs, so tasks the person
+ * added by hand stay. Instant help brings the instant schedule with it.
+ */
+export function toggleService(b: BookingRequest, id: ServiceId): BookingRequest {
+  const on = b.services.includes(id)
+  const services = SERVICE_IDS.filter((s) => (s === id ? !on : b.services.includes(s)))
+  const keep = tasksFor(services)
+  const tasks = on
+    ? b.tasks.filter((t) => keep.includes(t) || !SERVICE_TASKS[id].includes(t))
+    : TASK_IDS.filter((t) => b.tasks.includes(t) || SERVICE_TASKS[id].includes(t))
+  const schedule = id === 'instant' ? (on ? (b.schedule === 'instant' ? 'part-time' : b.schedule) : 'instant') : b.schedule
+  return { ...b, services, tasks, schedule }
+}
+
 /** Tasks in the calculator's order, unknown ids dropped. */
 const cleanTasks = (v: unknown): TaskId[] | null => {
   if (!Array.isArray(v)) return null
@@ -38,22 +68,22 @@ const cleanHours = (v: unknown): number | null => {
 }
 
 /**
- * Reads `area`, `flat`, `tasks` (comma-separated), `hours` and `service` from a
+ * Reads `area`, `flat`, `hours`, and `tasks` and `service` (both comma-separated) from a
  * link (the landing calculator or a service card), plus `gender` and `language`
  * when the matches screen links back to edit. Each invalid or missing value
  * falls back to the demo booking on its own.
  */
 export function bookingFromParams(p: URLSearchParams): BookingRequest {
   const d = DEMO_BOOKING
-  const service = oneOf(SERVICE_IDS, p.get('service'))
+  const services = cleanServices(p.get('service'))
   const tasks = cleanTasks(p.get('tasks')?.split(',') ?? null)
   return {
     ...d,
-    service: service ?? d.service,
-    schedule: service === 'instant' ? 'instant' : d.schedule,
+    services: services ?? [...d.services],
+    schedule: services?.includes('instant') ? 'instant' : d.schedule,
     area: oneOf<AreaId>(AREA_IDS, p.get('area')) ?? d.area,
     flat: oneOf(FLATS, p.get('flat')) ?? d.flat,
-    tasks: tasks ?? (service ? [...SERVICE_TASKS[service]] : [...d.tasks]),
+    tasks: tasks ?? (services ? tasksFor(services) : [...d.tasks]),
     hoursPerDay: cleanHours(p.get('hours')) ?? d.hoursPerDay,
     specialNeeds: null,
     language: oneOf(LANGUAGES, p.get('language')) ?? d.language,
@@ -63,7 +93,7 @@ export function bookingFromParams(p: URLSearchParams): BookingRequest {
 
 export function bookingToParams(b: BookingRequest): string {
   return new URLSearchParams({
-    service: b.service,
+    service: b.services.join(','),
     area: b.area,
     flat: b.flat,
     tasks: b.tasks.join(','),
@@ -85,15 +115,16 @@ export function parseStoredBooking(raw: string | null): BookingRequest {
   try {
     v = raw ? JSON.parse(raw) : null
   } catch {
-    return { ...d, tasks: [...d.tasks] }
+    return demoBooking()
   }
-  if (!v || typeof v !== 'object') return { ...d, tasks: [...d.tasks] }
+  if (!v || typeof v !== 'object') return demoBooking()
   const area = oneOf<AreaId>(AREA_IDS, v.area)
   // A stored booking without a valid area is not ours: use the demo booking whole.
-  if (!area) return { ...d, tasks: [...d.tasks] }
+  if (!area) return demoBooking()
   const needs = v.specialNeeds as { bn?: unknown; en?: unknown } | null
   return {
-    service: oneOf(SERVICE_IDS, v.service) ?? d.service,
+    // `service` (one id) is how bookings were stored before several services could be ticked.
+    services: cleanServices(v.services) ?? cleanServices(v.service) ?? [...d.services],
     schedule: oneOf(SCHEDULES, v.schedule) ?? d.schedule,
     area,
     flat: oneOf(FLATS, v.flat) ?? d.flat,

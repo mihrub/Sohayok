@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent, type Ref } from 'react'
-import { Banknote, House, MessageCircleMore, ShieldAlert, Send, type LucideIcon } from 'lucide-react'
+import { Banknote, Check, House, MessageCircleMore, ShieldAlert, Send, type LucideIcon } from 'lucide-react'
 import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { inputClass } from '@/components/ui/Field'
@@ -55,26 +55,39 @@ export function GrievanceForm({ type, onType, onSubmit, headingRef }: Props) {
         <fieldset aria-describedby={error ? `${id}-error` : undefined}>
           <legend className="mb-2 text-[15px] leading-snug font-semibold [&:lang(bn)]:text-[16px]">{f.type}</legend>
           <div className="grid grid-cols-2 gap-2">
-            {TYPES.map(({ id: value, icon: Icon }) => (
-              <label
-                key={value}
-                className="press relative flex min-h-[76px] flex-col items-start justify-center gap-1.5 rounded-xl border border-tin-300 bg-tin-50 px-3 py-2.5 has-checked:border-green-700 has-checked:bg-green-700/8 has-checked:shadow-[inset_0_0_0_1px_var(--color-green-700)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
-              >
-                <input
-                  type="radio"
-                  name={`${id}-type`}
-                  value={value}
-                  checked={type === value}
-                  onChange={() => {
-                    onType(value)
-                    setError(false)
-                  }}
-                  className="peer absolute inset-0 m-0 cursor-pointer appearance-none rounded-xl"
-                />
-                <Icon aria-hidden className="size-[22px] text-ink-muted peer-checked:text-green-700" />
-                <span className="text-[15px] leading-tight font-semibold [&:lang(bn)]:text-[16px]">{f.types[value]}</span>
-              </label>
-            ))}
+            {TYPES.map(({ id: value, icon: Icon }) => {
+              const on = type === value
+              return (
+                <label
+                  key={value}
+                  className={`press relative flex min-h-[76px] flex-col items-start justify-center gap-1.5 rounded-xl border px-3 py-2.5 pr-9 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${
+                    on ? 'border-green-700 bg-green-700/8 shadow-[inset_0_0_0_1px_var(--color-green-700)]' : 'border-tin-300 bg-tin-50'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-type`}
+                    value={value}
+                    checked={on}
+                    onChange={() => {
+                      onType(value)
+                      setError(false)
+                    }}
+                    className="absolute inset-0 m-0 cursor-pointer appearance-none rounded-xl"
+                  />
+                  <Icon aria-hidden className={`size-[22px] ${on ? 'text-green-700' : 'text-ink-muted'}`} />
+                  <span className="text-[15px] leading-tight font-semibold [&:lang(bn)]:text-[16px]">{f.types[value]}</span>
+                  <span
+                    aria-hidden
+                    className={`absolute top-2.5 right-2.5 inline-flex size-5 items-center justify-center rounded-full border-2 transition-colors duration-150 ease-out ${
+                      on ? 'border-green-700 bg-green-700 text-tin-50' : 'border-ink-muted/50 bg-tin-50'
+                    }`}
+                  >
+                    {on ? <Check className="size-3.5" strokeWidth={3.5} /> : null}
+                  </span>
+                </label>
+              )
+            })}
           </div>
           {error ? (
             <p id={`${id}-error`} role="alert" className="mt-2 text-sm font-medium text-alert-700 [&:lang(bn)]:text-[15px]">

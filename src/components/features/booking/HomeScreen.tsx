@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { DEMO_BOOKING, getContract, getDemoWorkerId, getShifts, getWallet } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { ActionDock, DEMO_TODAY, Rating, ScreenHeading, SectionTitle, TrustChips, WorkerAvatar, WorkerPlate, dateLabel, screenRoot, smallText } from './parts'
+import { ActionDock, Col, DEMO_TODAY, Rating, ScreenHeading, SectionTitle, TrustChips, WorkerAvatar, WorkerPlate, dateLabel, screenRoot, smallText } from './parts'
 
 const contract = getContract(getDemoWorkerId(), DEMO_BOOKING)
 const worker = contract.worker
@@ -77,6 +77,7 @@ export function HomeScreen() {
         ) : null}
       </div>
 
+      <Col>
       {/* Quick actions first, so booking is one tap from the top of the screen */}
       <nav aria-label={h.quick.title}>
         <ul className="grid grid-cols-3 gap-2.5">
@@ -127,6 +128,9 @@ export function HomeScreen() {
         </div>
       </section>
 
+      </Col>
+
+      <Col side>
       {/* Today's shift, as the checks came in */}
       <Card as="section" aria-labelledby="shift-title" className="grid gap-4">
         <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -177,6 +181,8 @@ export function HomeScreen() {
         </p>
       </Card>
 
+
+      </Col>
 
       <ActionDock>
         <Button href="/app/attendance" size="lg" className="w-full">

@@ -2,6 +2,7 @@ import { getCases, getIvrScenarios } from '@/data'
 import type { IvrLine, IvrScenario, Localized } from '@/data'
 import { bn } from '@/i18n/messages/bn'
 import { en } from '@/i18n/messages/en'
+import type { Lang } from '@/i18n/types'
 
 /**
  * The hotline call as one reducer. The phone goes idle → ringing (or dialing)
@@ -320,11 +321,11 @@ export const isLive = (p: Phase) => p === 'connected' || p === 'handoff'
  * What to read aloud since entry `from`: new hotline and agent lines, in order,
  * except lines flushed by a barge-in or a hang-up (shown, never spoken).
  */
-export function toSpeak(s: CallState, from: number): { id: number; text: string; agent: boolean }[] {
+export function toSpeak(s: CallState, from: number, lang: Lang = 'bn'): { id: number; text: string; agent: boolean }[] {
   const lines = s.entries.flatMap((e) =>
-    e.kind === 'line' && e.speaker === 'ivr' && e.id > from && !e.silent ? [{ id: e.id, text: e.text.bn, agent: false }] : [],
+    e.kind === 'line' && e.speaker === 'ivr' && e.id > from && !e.silent ? [{ id: e.id, text: e.text[lang], agent: false }] : [],
   )
-  const agent = s.agent.flatMap((a) => (a.id > from && !a.silent ? [{ id: a.id, text: a.text.bn, agent: true }] : []))
+  const agent = s.agent.flatMap((a) => (a.id > from && !a.silent ? [{ id: a.id, text: a.text[lang], agent: true }] : []))
   return [...lines, ...agent].sort((a, b) => a.id - b.id)
 }
 

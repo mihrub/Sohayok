@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g16" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3B2E"/>
+      <stop offset="100%" stop-color="#136049"/>
+    </linearGradient>
+    <radialGradient id="glow16" cx="0.5" cy="0.38" r="0.6">
+      <stop offset="0%" stop-color="#F2A71B" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#F2A71B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g16)"/>
+  <rect width="640" height="360" fill="url(#glow16)"/>
+  <!-- Trust shield & verified ID plate motif -->
+  <path d="M320 56 L424 96 V178 C424 238 378 282 320 304 C262 282 216 238 216 178 V96 Z" fill="#F4F6F5" stroke="#13201B" stroke-width="3.5"/>
+  <path d="M320 74 L406 108 V176 C406 226 368 264 320 284 C272 264 234 226 234 176 V108 Z" fill="#0B3B2E" stroke="#F2A71B" stroke-width="3"/>
+  <!-- Marigold Trust badge inside shield -->
+  <circle cx="320" cy="172" r="46" fill="#F2A71B" stroke="#13201B" stroke-width="3"/>
+  <path d="M298 172 L314 188 L346 154" stroke="#13201B" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Decorative peace leaves -->
+  <path d="M168 238 C168 184 202 156 222 156 C222 198 196 238 168 238 Z" fill="#1F8A4C" stroke="#F4F6F5" stroke-opacity="0.4" stroke-width="2"/>
+  <path d="M472 238 C472 184 438 156 418 156 C418 198 444 238 472 238 Z" fill="#1F8A4C" stroke="#F4F6F5" stroke-opacity="0.4" stroke-width="2"/>
+</svg>

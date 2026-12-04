@@ -4,7 +4,7 @@ import { deepFreeze } from './freeze'
 import type { BookingRequest, HouseholdEstimate } from '@/types/domain'
 
 export const DEMO_BOOKING: BookingRequest = deepFreeze({
-  service: 'part-time',
+  services: ['part-time'],
   schedule: 'part-time',
   area: 'dhanmondi',
   flat: '2bhk',

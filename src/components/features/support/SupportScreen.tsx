@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, Landmark, PhoneCall, Scale, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
-import { DEMO_TODAY, ScreenHeading, dateLabel } from '@/components/features/booking/parts'
+import { Col, DEMO_TODAY, ScreenHeading, dateLabel } from '@/components/features/booking/parts'
 import { digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { getCases, type Localized } from '@/data'
@@ -81,7 +81,7 @@ export function SupportScreen() {
   const focused = cases.find((c) => c.id === focus)
 
   return (
-    <div className="flex min-h-[calc(100dvh-124px)] flex-col gap-6">
+    <div className="app-screen flex min-h-[calc(100dvh-124px)] flex-col gap-6 lg:min-h-0">
       <ScreenHeading title={s.title} lede={s.lede} />
 
       {focused ? (
@@ -110,8 +110,12 @@ export function SupportScreen() {
         </section>
       ) : null}
 
+      <Col>
       <ChatPanel turns={chat.turns} chips={chat.chips} typing={chat.typing} onTap={chat.tap} />
 
+      </Col>
+
+      <Col side>
       <GrievanceForm type={type} onType={setType} onSubmit={create} headingRef={formHeading} />
 
       <CaseTracker cases={cases} highlight={focus} />
@@ -146,6 +150,8 @@ export function SupportScreen() {
         )}
       </section>
 
+      </Col>
+
       {/*
         The dock rests at the screen's foot. Under 768px the global Demo pill
         floats 76–120px above the bottom at the left, so the top row starts
@@ -153,16 +159,16 @@ export function SupportScreen() {
       */}
       <div
         data-action-dock
-        className="sticky bottom-0 z-20 -mx-4 mt-auto grid gap-2 border-t border-tin-300 bg-tin pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[13px] before:h-3 before:bg-[linear-gradient(to_top,var(--color-tin),transparent)]"
+        className="sticky bottom-0 z-20 -mx-4 mt-auto grid gap-2 border-t border-tin-300 bg-tin pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] before:pointer-events-none before:absolute before:inset-x-0 before:-top-[13px] before:h-3 before:bg-[linear-gradient(to_top,var(--color-tin),transparent)] md:-mx-8 lg:mx-0 lg:flex lg:flex-row-reverse lg:items-center lg:justify-start lg:gap-3 lg:pb-4"
       >
-        <div className="pr-4 pl-[7.5rem] md:pl-4">
-          <Button className="w-full" onClick={talk}>
+        <div className="pr-4 pl-[7.5rem] md:pl-8 lg:p-0">
+          <Button className="w-full lg:w-auto lg:min-w-[16rem]" onClick={talk}>
             <UsersRound aria-hidden />
             {chat.joined ? s.dock.joined : s.dock.human}
           </Button>
         </div>
-        <div className="px-4">
-          <Button href="/partner/hotline" variant="ghost" className="w-full text-green-700 hover:bg-green-700/8">
+        <div className="px-4 md:px-8 lg:p-0">
+          <Button href="/partner/hotline" variant="ghost" className="w-full text-green-700 hover:bg-green-700/8 lg:w-auto">
             <PhoneCall aria-hidden />
             {fill(s.dock.call, { n: t.ivr.number })}
             <span className="font-medium text-ink-muted">· {s.dock.callNote}</span>

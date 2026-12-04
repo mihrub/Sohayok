@@ -1,26 +1,25 @@
 'use client'
 
-import { KeyRound, LocateFixed, PhoneIncoming, QrCode } from 'lucide-react'
-import { Segmented, SectionTitle } from '@/components/features/booking/parts'
-import { Tag, digits, fill } from '@/components/features/landing/parts'
+import { LocateFixed, PhoneCall } from 'lucide-react'
+import { SectionTitle } from '@/components/features/booking/parts'
+import { Tag, digits } from '@/components/features/landing/parts'
 import { Panel, ResultChip, WaitBar, bodyText, smallText } from '@/components/features/verify/parts'
-import { OtpInput } from '@/components/ui/OtpInput'
 import { useLang } from '@/i18n/LanguageProvider'
-import { CHECKIN_CODE, METHODS, type Method } from './today'
 
 export type CheckPhase = 'idle' | 'busy' | 'ok'
 
 type Props = {
-  method: Method
-  onMethod: (m: Method) => void
+  mode: 'in' | 'out'
   phase: CheckPhase
   busyMs: number
-  otp: string
-  onOtp: (otp: string) => void
-  otpWrong: boolean
 }
 
-const ICONS = { qr: QrCode, otp: KeyRound, 'missed-call': PhoneIncoming } as const
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
+const KEY_PAINT: Record<string, string> = {
+  '1': 'bg-ok text-tin-50',
+  '2': 'bg-marigold text-ink',
+  '9': 'bg-alert text-tin-50',
+}
 
 /** The consent line under every check-in and check-out: location is read once, now. */
 export function LocationNote() {
@@ -33,100 +32,126 @@ export function LocationNote() {
   )
 }
 
+function HotlineButtonPhone({
+  screenText,
+  active,
+}: {
+  screenText: string
+  active: boolean
+}) {
+  const { t, lang } = useLang()
+  return (
+    <div
+      aria-hidden
+      className="w-[152px] shrink-0 rounded-[26px] border-2 border-ink bg-ink p-2.5 pb-3.5 shadow-raised sm:w-[164px]"
+    >
+      <div className="rounded-[10px] border-2 border-green-900 bg-[color-mix(in_srgb,var(--color-sky)_22%,var(--color-tin))] px-2.5 py-2 text-ink">
+        <p className="tabular text-[13px] leading-tight font-bold tracking-wide [&:lang(bn)]:text-[14px]">
+          {t.landing.nav.hotline}
+        </p>
+        <p className="mt-1 text-[13.5px] leading-snug font-semibold [&:lang(bn)]:text-[14.5px]">
+          {screenText}
+        </p>
+        <p className="tabular mt-1 text-[13px] leading-tight text-ink-muted [&:lang(bn)]:text-[14px]">
+          {digits('00:42', lang)}
+        </p>
+      </div>
+      <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+        {KEYPAD.map((k) => (
+          <span
+            key={k}
+            className={`tabular flex h-7 items-center justify-center rounded-[9px] text-[13.5px] font-bold [&:lang(bn)]:text-[14.5px] ${
+              KEY_PAINT[k] ?? 'bg-tin/12 text-tin/80'
+            } ${active && k === '1' ? 'ring-2 ring-tin-50' : ''}`}
+          >
+            {digits(k, lang)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /**
- * Check-in, three ways: scan the household's QR, type the 4-digit code from
- * their phone, or give a free missed call to the hotline. The action itself
- * sits in the screen's dock; this card shows what each way needs.
+ * Hotline-only verification card for both check-in and check-out: shows the
+ * hotline number, the button-phone keypad visual, and the 1 / 2 / 9 options.
+ * The action button sits in the screen's dock.
  */
-export function CheckInCard({ method, onMethod, phase, busyMs, otp, onOtp, otpWrong }: Props) {
+export function CheckInCard({ mode, phase, busyMs }: Props) {
   const { t, lang } = useLang()
   const c = t.shift.checkIn
+  const h = c.hotline
   const busy = phase === 'busy'
+  const titleId = mode === 'in' ? 'checkin-title' : 'checkout-title'
+  const title = mode === 'in' ? c.title : t.shift.working.checkOutTitle
+
+  const screenText =
+    phase === 'busy'
+      ? h.screenVerifying
+      : phase === 'ok'
+        ? h.screenVerified
+        : mode === 'in'
+          ? h.inScreen
+          : h.outScreen
+
+  const keys = mode === 'in' ? h.inKeys : h.outKeys
+  const legend = [
+    { key: '1', label: keys[0] },
+    { key: '2', label: keys[1] },
+    { key: '9', label: keys[2] },
+  ]
 
   const status =
     phase === 'ok' ? (
-      <ResultChip>{method === 'qr' ? c.qr.ok : method === 'otp' ? c.otp.ok : c.missed.ok}</ResultChip>
+      <ResultChip>{mode === 'in' ? h.inOk : h.outOk}</ResultChip>
     ) : busy ? (
       <div className="grid gap-2">
-        <p className={`${smallText} font-semibold text-sky-700`}>{method === 'qr' ? c.qr.scanning : method === 'otp' ? c.otp.checking : c.missed.waiting}</p>
+        <p className={`${smallText} font-semibold text-sky-700`}>
+          {mode === 'in' ? h.inVerifying : h.outVerifying}
+        </p>
         <WaitBar ms={busyMs} />
       </div>
     ) : null
 
   return (
-    <section aria-labelledby="checkin-title" className="grid gap-3">
-      <SectionTitle id="checkin-title">{c.title}</SectionTitle>
-      <Segmented
-        name="checkin-method"
-        legend={c.legend}
-        hideLegend
-        size="lg"
-        value={method}
-        onChange={(m) => (busy || phase === 'ok' ? undefined : onMethod(m))}
-        options={METHODS.map((m) => ({ value: m, label: c.methods[m], icon: ICONS[m] }))}
-      />
+    <section aria-labelledby={titleId} className="grid gap-3">
+      <SectionTitle id={titleId}>{title}</SectionTitle>
 
-      <Panel className="grid gap-3.5">
-        {method === 'qr' ? (
-          <div className="flex items-center gap-4">
-            {/* Viewfinder: marigold corners on painted green, the code inside */}
-            <div className="relative grid size-[120px] shrink-0 place-items-center overflow-hidden rounded-2xl bg-green-900">
-              {[
-                'top-2.5 left-2.5 border-t-4 border-l-4 rounded-tl-lg',
-                'top-2.5 right-2.5 border-t-4 border-r-4 rounded-tr-lg',
-                'bottom-2.5 right-2.5 border-b-4 border-r-4 rounded-br-lg',
-                'bottom-2.5 left-2.5 border-b-4 border-l-4 rounded-bl-lg',
-              ].map((pos) => (
-                <span key={pos} aria-hidden className={`absolute size-6 border-marigold ${pos}`} />
-              ))}
-              <QrCode aria-hidden className={`size-[60px] ${phase === 'ok' ? 'text-marigold' : 'text-tin/85'}`} strokeWidth={1.6} />
-              {busy ? <span aria-hidden className="scan-line absolute inset-x-4 h-0.5 rounded-full bg-marigold shadow-[0_2px_8px_var(--color-marigold)]" /> : null}
-            </div>
-            <div className="grid min-w-0 gap-1.5">
-              <p className={`${bodyText} text-ink`}>{c.qr.body}</p>
-              <p className={`${smallText} text-ink-muted`}>{c.qr.frame}</p>
-            </div>
-          </div>
-        ) : null}
+      <Panel className="grid gap-4">
+        <p className={`${bodyText} text-ink`}>{mode === 'in' ? h.inBody : h.outBody}</p>
 
-        {method === 'otp' ? (
-          <>
-            <p className={`${bodyText} text-ink`}>{c.otp.body}</p>
-            <div className="mx-auto w-full max-w-[272px]">
-              <OtpInput
-                value={otp}
-                onChange={onOtp}
-                length={CHECKIN_CODE.length}
-                autofill={false}
-                groupLabel={c.otp.groupLabel}
-                digitLabel={c.otp.digit}
-                invalid={otpWrong}
-                describedBy={otpWrong ? 'checkin-otp-error' : 'checkin-otp-demo'}
-              />
-            </div>
-            <p id="checkin-otp-demo" className="flex justify-center">
-              <Tag>{fill(c.otp.demo, { code: digits(CHECKIN_CODE, lang) })}</Tag>
-            </p>
-            {otpWrong ? (
-              <p id="checkin-otp-error" role="alert" className={`${smallText} text-center font-semibold text-alert-700`}>
-                {fill(c.otp.wrong, { code: digits(CHECKIN_CODE, lang) })}
-              </p>
-            ) : null}
-          </>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+          <span
+            aria-hidden
+            className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-green-900 text-marigold shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_25%,transparent)]"
+          >
+            <PhoneCall className="size-6" />
+          </span>
+          <p className="tabular text-[2.25rem] leading-none font-bold tracking-[-0.02em] text-green-700 sm:text-[2.6rem]">
+            {t.landing.nav.hotline}
+          </p>
+          <Tag>{t.landing.nav.hotlineLabel}</Tag>
+        </div>
 
-        {method === 'missed-call' ? (
-          <>
-            <p className={`${bodyText} text-ink`}>{c.missed.body}</p>
-            <div className="flex items-center justify-center gap-3 rounded-2xl border border-green-700/25 bg-green-700/6 px-4 py-3">
-              <PhoneIncoming aria-hidden className="size-8 shrink-0 text-green-700" />
-              <div className="grid">
-                <span className="tabular text-[2.1rem] leading-none font-bold tracking-[0.02em] text-green-700">{digits('16XXX', lang)}</span>
-                <span className={`${smallText} mt-1 font-semibold text-ink-muted`}>{c.missed.hotline}</span>
-              </div>
-            </div>
-          </>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-5 sm:flex-nowrap sm:gap-7">
+          <HotlineButtonPhone screenText={screenText} active={busy} />
+          <ul className="grid gap-2.5">
+            {legend.map((l) => (
+              <li key={l.key} className="flex items-center gap-3 text-[15.5px] leading-snug font-semibold text-ink [&:lang(bn)]:text-[16.5px]">
+                <span
+                  aria-hidden
+                  className={`tabular inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-[16px] font-bold shadow-[0_2px_0_color-mix(in_srgb,var(--color-ink)_35%,transparent)] ${KEY_PAINT[l.key]}`}
+                >
+                  {digits(l.key, lang)}
+                </span>
+                <span>
+                  <span className="sr-only">{digits(l.key, lang)}: </span>
+                  {l.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
         <div role="status" className="empty:hidden">
           {status}

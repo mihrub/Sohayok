@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 async function findHelpers(page: Page) {
   await page.getByRole("button", { name: /সহায়ক খুঁজুন|Find helpers/ }).click();
@@ -111,4 +111,53 @@ test("worker profile reads as a CV with the worker's chosen details and reviews"
   await expect(page.getByTestId("review")).toHaveCount(3);
   await page.getByRole("link", { name: /রেহানা.*বেছে নিন|Choose Rehana/ }).click();
   await expect(page).toHaveURL(/\/app\/contract\/w-rehana\/?$/);
+});
+
+const card = (input: Locator) => input.locator("xpath=ancestor::label[1]");
+
+test("book: several services can be ticked, each with a tick, and their work is merged", async ({ page }) => {
+  await page.goto("/app/book");
+  const services = page.getByRole("group", { name: /^(সেবা|Service)$/ });
+  const cook = services.getByRole("checkbox", { name: /দৈনিক রাঁধুনি|Daily cook/ });
+  const partTime = services.getByRole("checkbox", { name: /খণ্ডকালীন গৃহকর্মী|Part-time domestic help/ });
+
+  await expect(partTime).toBeChecked();
+  await card(cook).click();
+  await expect(partTime).toBeChecked();
+  await expect(cook).toBeChecked();
+  // Each ticked card draws its tick; unticked ones do not.
+  await expect(card(cook).locator("svg.lucide-check")).toBeVisible();
+  await expect(card(partTime).locator("svg.lucide-check")).toBeVisible();
+  await expect(card(services.getByRole("checkbox", { name: /জাপা|Japa/ })).locator("svg.lucide-check")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /^(কী কী কাজ|Work to do)$/ }).getByRole("checkbox", { name: /রান্না|Cooking/ })).toBeChecked();
+
+  // Unticking every service is flagged and blocks the search.
+  await card(cook).click();
+  await card(partTime).click();
+  await expect(partTime).not.toBeChecked();
+  await expect(page.getByRole("alert").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /সহায়ক খুঁজুন|Find helpers/ })).toBeDisabled();
+
+  await card(partTime).click();
+  await card(cook).click();
+  await findHelpers(page);
+  await expect(page.locator("main")).toContainText(/খণ্ডকালীন গৃহকর্মী[\s\S]*দৈনিক রাঁধুনি|Part-time domestic help[\s\S]*Daily cook/);
+});
+
+test("book: a one-choice control moves its colour and tick to the new choice", async ({ page }) => {
+  await page.goto("/app/book");
+  const options = page.getByRole("group", { name: /^(সহায়ক|Helper)$/ }).getByRole("radio");
+  const label = (i: number) => card(options.nth(i));
+  const text = (i: number) => label(i).locator(":scope > span").first();
+
+  await expect(options.nth(0)).toBeChecked();
+  await expect(label(0).locator("[data-tick]")).toBeVisible();
+  const chosenColour = await text(0).evaluate((s) => getComputedStyle(s).color);
+
+  await label(1).click();
+  await expect(options.nth(1)).toBeChecked();
+  await expect(label(1).locator("[data-tick]")).toBeVisible();
+  await expect(label(0).locator("[data-tick]")).toHaveCount(0);
+  await expect(text(1)).toHaveCSS("color", chosenColour);
+  await expect(text(0)).not.toHaveCSS("color", chosenColour);
 });

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="g5" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B3B2E"/>
+      <stop offset="65%" stop-color="#136049"/>
+      <stop offset="100%" stop-color="#5B1D3B"/>
+    </linearGradient>
+    <radialGradient id="rose5" cx="0.5" cy="0.45" r="0.6">
+      <stop offset="0%" stop-color="#E0457B" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#E0457B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#g5)"/>
+  <rect width="640" height="360" fill="url(#rose5)"/>
+  <!-- Rickshaw rosette rings -->
+  <circle cx="320" cy="168" r="126" stroke="#F2A71B" stroke-opacity="0.28" stroke-width="2" stroke-dasharray="7 7"/>
+  <circle cx="320" cy="168" r="92" fill="#F4F6F5" stroke="#13201B" stroke-width="3"/>
+  <circle cx="320" cy="168" r="78" stroke="#E0457B" stroke-width="3"/>
+  <!-- Women empowerment / equality emblem -->
+  <circle cx="320" cy="144" r="34" stroke="#136049" stroke-width="9" fill="#F2A71B" fill-opacity="0.25"/>
+  <path d="M320 178 V224 M296 202 H344" stroke="#136049" stroke-width="9" stroke-linecap="round"/>
+  <path d="M306 138 H334 M306 152 H334" stroke="#E0457B" stroke-width="7" stroke-linecap="round"/>
+  <!-- Side floral accents -->
+  <circle cx="176" cy="168" r="28" fill="#E0457B" stroke="#F4F6F5" stroke-width="2.5"/>
+  <circle cx="176" cy="168" r="10" fill="#F2A71B"/>
+  <circle cx="464" cy="168" r="28" fill="#F2A71B" stroke="#F4F6F5" stroke-width="2.5"/>
+  <circle cx="464" cy="168" r="10" fill="#136049"/>
+</svg>

@@ -402,8 +402,6 @@ export function BadgeStep({ badge, headingRef }: { badge: BadgeLevel; headingRef
   const { t, lang, pick } = useLang()
   const b = t.verify.badge
   const w = SUBJECT.worker
-  const plate = pick(w.plateId)
-  const cut = plate.lastIndexOf(' ')
   const firstName = pick(w.name).split(' ')[0]
   const checks = badge === 'bronze' ? b.checks.slice(0, -1) : b.checks
   const [earnedBefore, earnedAfter = ''] = b.earned.split('{badge}')
@@ -431,7 +429,7 @@ export function BadgeStep({ badge, headingRef }: { badge: BadgeLevel; headingRef
         </PanelBorder>
         <div className="relative z-10 -mt-10 grid justify-items-center gap-2">
           <div data-reveal className="plate-drop" style={{ '--reveal-delay': '140ms' } as React.CSSProperties}>
-            <TrustPlate district={plate.slice(0, cut)} plateId={plate.slice(cut + 1)} score={w.trustScore} size="lg" />
+            <TrustPlate plateId={pick(w.plateId)} score={w.trustScore} size="lg" />
           </div>
           <p className={`${smallText} text-ink-muted`}>{b.plateNote}</p>
         </div>
