@@ -1,91 +1,74 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
-import { Award, Check, ChevronRight, CircleCheck, ClipboardCheck, LifeBuoy, LoaderCircle, MapPin, Mic, PhoneCall, SlidersHorizontal, Wallet } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Award, CalendarClock, Check, ChevronRight, CircleCheck, ClipboardCheck, KeyRound, LifeBuoy, LoaderCircle, MapPin, Mic, PhoneCall, Wallet } from 'lucide-react'
 import { BenefitsLink } from '@/components/features/benefits/BenefitsLink'
-import { ActionDock, Col, DEMO_TODAY, SectionTitle, dateLabel, screenRoot, tierLabel } from '@/components/features/booking/parts'
+import { ActionDock, Col, SectionTitle, dateLabel, screenRoot, tierLabel } from '@/components/features/booking/parts'
 import { clock, fill, possessive } from '@/components/features/landing/parts'
 import { Panel, ResultChip, ResultRow, WaitBar, smallText } from '@/components/features/verify/parts'
 import { Button } from '@/components/ui/Button'
-import { getDemoWorkerId, getWallet, getWorker } from '@/data'
+import { inputClass } from '@/components/ui/Field'
 import { useLang } from '@/i18n/LanguageProvider'
-import type { CheckPhase } from './CheckInCard'
+import { ApiError, api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { ContractView, WorkerMe, WorkerShift, WorkerToday, WorkerWallet } from '@/types/api'
+import type { Localized } from '@/types/domain'
+import { OfferCard } from './OfferCard'
 import { OvertimeBanner } from './OvertimeBanner'
 import { SosButton } from './SosButton'
 import { ConfirmOutcome, TaskConfirm, type Outcome } from './TaskConfirm'
 import { WorkerBasicInfoCard } from './WorkerBasicInfoCard'
-import { CHECKIN_TIME, CHECKOUT_TIME, CONTRACT, TODAY } from './today'
+import { currentShift } from './current'
 
-const worker = getWorker(getDemoWorkerId())!
-const wallet = getWallet(worker.id)
-
-/** Simulated hotline verification wait, then a beat to read the verified tick. */
+/** How long the hotline "verifying" bar runs while the call is checked. */
 const VERIFY_MS = 1000
-const OK_MS = 700
-const RECORD_MS = 1600
 
-type Phase = 'before' | 'working' | 'confirm' | Outcome
+type Phase = 'none' | 'before' | 'working' | 'confirm' | Outcome
+type Busy = { kind: 'hotline' | 'code' | 'confirm'; ok?: boolean } | null
 
-type State = {
-  phase: Phase
-  checkIn: CheckPhase
-  checkOut: CheckPhase
-  recording: boolean
-  overtime: boolean
+type Props = {
+  me: WorkerMe
+  today: WorkerToday
+  offers: ContractView[]
+  wallet: WorkerWallet
+  /** The contract behind today's (or the next) shift, for its duties and wage. */
+  contract: ContractView | null
+  benefits: { insured: boolean; eligible: number }
 }
 
-type Action =
-  | { type: 'checkInStart' }
-  | { type: 'checkInVerified' }
-  | { type: 'in' }
-  | { type: 'checkOutStart' }
-  | { type: 'checkOutVerified' }
-  | { type: 'out' }
-  | { type: 'green' }
-  | { type: 'yellow' }
-  | { type: 'record' }
-  | { type: 'recorded' }
-  | { type: 'overtime' }
-
-const INITIAL: State = { phase: 'before', checkIn: 'idle', checkOut: 'idle', recording: false, overtime: false }
-
-function reducer(s: State, a: Action): State {
-  switch (a.type) {
-    case 'checkInStart':
-      return s.phase === 'before' && s.checkIn === 'idle' ? { ...s, checkIn: 'busy' } : s
-    case 'checkInVerified':
-      return s.phase === 'before' && s.checkIn === 'busy' ? { ...s, checkIn: 'ok' } : s
-    case 'in':
-      return { ...s, phase: 'working' }
-    case 'checkOutStart':
-      return s.phase === 'working' && s.checkOut === 'idle' ? { ...s, checkOut: 'busy' } : s
-    case 'checkOutVerified':
-      return s.phase === 'working' && s.checkOut === 'busy' ? { ...s, checkOut: 'ok' } : s
-    case 'out':
-      return { ...s, phase: 'confirm' }
-    case 'green':
-      return s.recording ? s : { ...s, phase: 'green' }
-    case 'yellow':
-      return s.recording ? s : { ...s, phase: 'yellow' }
-    case 'record':
-      return { ...s, recording: true }
-    case 'recorded':
-      return { ...s, recording: false, phase: 'voice' }
-    case 'overtime':
-      return { ...s, overtime: !s.overtime }
-  }
+function phaseOf(s: WorkerShift | null): Phase {
+  if (!s) return 'none'
+  if (s.confirmation) return s.confirmation.result
+  if (s.checkOut) return 'confirm'
+  if (s.checkIn) return 'working'
+  return 'before'
 }
 
 const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** Worker home: today's shift, hotline-verified check in and check out, confirm the work, SOS and the overtime alert. */
-export function WorkerHome() {
+/** Worker home: job offers, today's shift, check in and out (hotline or door code), confirm the work, SOS. */
+export function WorkerHome({ me, today, offers, wallet, contract, benefits }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const sh = t.shift
-  const [s, dispatch] = useReducer(reducer, INITIAL)
+  const router = useRouter()
+  const shift = currentShift(today.shifts)
+  const phase = phaseOf(shift)
+
+  const [busy, setBusy] = useState<Busy>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+  const [opened, setOpened] = useState<{ id: string; owner: Localized } | null>(null)
+  // A new stage of the day (from fresh server data) clears the last action's state.
+  const [seen, setSeen] = useState(phase)
+  if (seen !== phase) {
+    setSeen(phase)
+    setBusy(null)
+    setError(null)
+  }
+
   const sectionRef = useRef<HTMLHeadingElement>(null)
-  const bannerRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const [headerH, setHeaderH] = useState(72)
   const [stuck, setStuck] = useState(false)
@@ -108,35 +91,9 @@ export function WorkerHome() {
     io.observe(el)
     return () => io.disconnect()
   }, [headerH])
-  const firstPhase = useRef(true)
-
-  // Simulated hotline verification waits live here, so leaving the screen cancels them.
-  useEffect(() => {
-    if (s.phase === 'before' && s.checkIn === 'busy') {
-      const id = window.setTimeout(() => dispatch({ type: 'checkInVerified' }), VERIFY_MS)
-      return () => window.clearTimeout(id)
-    }
-    if (s.phase === 'before' && s.checkIn === 'ok') {
-      const id = window.setTimeout(() => dispatch({ type: 'in' }), OK_MS)
-      return () => window.clearTimeout(id)
-    }
-    if (s.phase === 'working' && s.checkOut === 'busy') {
-      const id = window.setTimeout(() => dispatch({ type: 'checkOutVerified' }), VERIFY_MS)
-      return () => window.clearTimeout(id)
-    }
-    if (s.phase === 'working' && s.checkOut === 'ok') {
-      const id = window.setTimeout(() => dispatch({ type: 'out' }), OK_MS)
-      return () => window.clearTimeout(id)
-    }
-  }, [s.phase, s.checkIn, s.checkOut])
-
-  useEffect(() => {
-    if (!s.recording) return
-    const id = window.setTimeout(() => dispatch({ type: 'recorded' }), RECORD_MS)
-    return () => window.clearTimeout(id)
-  }, [s.recording])
 
   // Each new stage brings its heading into view and takes focus (not on first load).
+  const firstPhase = useRef(true)
   useEffect(() => {
     if (firstPhase.current) {
       firstPhase.current = false
@@ -146,73 +103,90 @@ export function WorkerHome() {
     if (!el) return
     const behavior = reducedMotion() ? 'auto' : 'smooth'
     // The confirmation needs its colour buttons in view; the outcome sits under the shift card, with the SOS above it.
-    // Scroll just far enough that the two colour buttons clear the dock.
-    if (s.phase === 'confirm') document.getElementById('confirm-choices')?.scrollIntoView({ block: 'end', behavior })
+    if (phase === 'confirm') document.getElementById('confirm-choices')?.scrollIntoView({ block: 'end', behavior })
     else window.scrollTo({ top: 0, behavior })
     el.focus({ preventScroll: true })
-  }, [s.phase])
+  }, [phase])
 
-  // The banner appears at the top, next to the SOS: bring the top into view.
-  useEffect(() => {
-    if (s.overtime) window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
-  }, [s.overtime])
+  const shiftPath = shift ? `/shifts/${encodeURIComponent(shift.id)}` : null
 
-  const checkedIn = s.phase !== 'before'
-  const checkedOut = s.phase !== 'before' && s.phase !== 'working'
-  const confirmed = s.phase === 'green' || s.phase === 'yellow' || s.phase === 'voice'
-  const firstName = pick(worker.name).split(' ')[0]
-  const place = fill(sh.card.place, { area: pick(CONTRACT.household.area), of: possessive(pick(CONTRACT.household.name), lang) })
-  const status = s.phase === 'before' ? 'before' : s.phase === 'working' ? 'working' : s.phase === 'confirm' ? 'confirm' : s.phase === 'green' ? 'done' : 'issue'
+  /** The hotline: in the demo, the call is simulated through the same server path a real missed call takes. */
+  async function hotline() {
+    if (busy) return
+    setError(null)
+    setBusy({ kind: 'hotline' })
+    try {
+      await api.post('/ivr/simulate', { scenario: 'checkin', keys: [] })
+      setBusy({ kind: 'hotline', ok: true })
+      router.refresh()
+    } catch (e) {
+      setBusy(null)
+      setError(e instanceof ApiError && e.status === 404 && e.code === 'not_found' ? sh.checkIn.hotline.callForReal : errorText(e, t, lang))
+    }
+  }
+
+  async function doorCode(code: string) {
+    if (!shiftPath || busy) return
+    setError(null)
+    setBusy({ kind: 'code' })
+    try {
+      await api.post(`${shiftPath}/${phase === 'before' ? 'check-in' : 'check-out'}`, { method: 'otp', code })
+      setBusy({ kind: 'code', ok: true })
+      router.refresh()
+    } catch (e) {
+      setBusy(null)
+      setError(errorText(e, t, lang))
+    }
+  }
+
+  async function confirm(result: Outcome) {
+    if (!shiftPath || busy) return
+    setError(null)
+    setBusy({ kind: 'confirm' })
+    const text = note.trim()
+    try {
+      const r = await api.post<{ case: { id: string; owner: Localized } | null }>(`${shiftPath}/confirm`, { result, ...(text ? { note: text } : {}) })
+      setOpened(r.case)
+      router.refresh()
+    } catch (e) {
+      setBusy(null)
+      setError(errorText(e, t, lang))
+    }
+  }
+
+  const firstName = pick(me.name).split(' ')[0]
+  const household = shift?.contract.household ?? contract?.household ?? null
+  const place = household ? fill(sh.card.place, { area: pick(household.area), of: possessive(pick(household.name), lang) }) : null
+  const h = sh.checkIn.hotline
+  const checking = phase === 'before' || phase === 'working'
 
   const dock = (() => {
-    const h = sh.checkIn.hotline
-    if (s.phase === 'before') {
-      const label = s.checkIn === 'idle' ? h.inAction : s.checkIn === 'busy' ? h.inVerifying : h.inOk.replace(/\s*✓$/, '')
-      const Icon = s.checkIn === 'idle' ? PhoneCall : s.checkIn === 'busy' ? LoaderCircle : Check
+    if (checking) {
+      const going = busy?.kind === 'hotline'
+      const ok = going && busy.ok
+      const label = phase === 'before' ? (ok ? h.inOk : going ? h.inVerifying : h.inAction) : ok ? h.outOk : going ? h.outVerifying : h.outAction
+      const Icon = ok ? Check : going ? LoaderCircle : PhoneCall
       return (
         <Button
           size="lg"
-          className={`w-full ${s.checkIn === 'ok' ? 'border-ok-700! bg-ok-700! text-tin-50! opacity-100!' : ''}`}
-          disabled={s.checkIn !== 'idle'}
-          onClick={() => dispatch({ type: 'checkInStart' })}
+          className={`w-full ${ok ? 'border-ok-700! bg-ok-700! text-tin-50! opacity-100!' : ''}`}
+          disabled={busy !== null}
+          onClick={() => void hotline()}
         >
-          <Icon aria-hidden className={s.checkIn === 'busy' ? 'animate-spin' : undefined} />
-          {label}
+          <Icon aria-hidden className={going && !ok ? 'animate-spin' : undefined} />
+          {label.replace(/\s*✓$/, '')}
         </Button>
       )
     }
-    if (s.phase === 'working') {
-      const label = s.checkOut === 'idle' ? h.outAction : s.checkOut === 'busy' ? h.outVerifying : h.outOk.replace(/\s*✓$/, '')
-      const Icon = s.checkOut === 'idle' ? PhoneCall : s.checkOut === 'busy' ? LoaderCircle : Check
+    if (phase === 'confirm') {
       return (
-        <Button
-          size="lg"
-          className={`w-full ${s.checkOut === 'ok' ? 'border-ok-700! bg-ok-700! text-tin-50! opacity-100!' : ''}`}
-          disabled={s.checkOut !== 'idle'}
-          onClick={() => dispatch({ type: 'checkOutStart' })}
-        >
-          <Icon aria-hidden className={s.checkOut === 'busy' ? 'animate-spin' : undefined} />
-          {label}
+        <Button href="/partner/hotline" size="lg" variant="secondary" className="w-full">
+          <Mic aria-hidden />
+          {sh.confirm.voice}
         </Button>
       )
     }
-    if (s.phase === 'confirm') {
-      return (
-        <Button size="lg" variant="secondary" className="w-full" disabled={s.recording} onClick={() => dispatch({ type: 'record' })}>
-          {s.recording ? (
-            <span aria-hidden className="flex h-5 items-center gap-[3px]">
-              {[0, 180, 90, 260].map((d) => (
-                <span key={d} className="voice-bar h-5 w-[3px] rounded-full bg-marigold" style={{ animationDelay: `${d}ms` }} />
-              ))}
-            </span>
-          ) : (
-            <Mic aria-hidden />
-          )}
-          {s.recording ? sh.confirm.recording : sh.confirm.voice}
-        </Button>
-      )
-    }
-    if (s.phase === 'green') {
+    if (phase === 'green') {
       return (
         <Button href="/partner/score" size="lg" className="w-full">
           <Award aria-hidden />
@@ -220,10 +194,18 @@ export function WorkerHome() {
         </Button>
       )
     }
+    if (phase === 'yellow') {
+      return (
+        <Button href="/support" size="lg" className="w-full">
+          <LifeBuoy aria-hidden />
+          {sh.done.yellow.next}
+        </Button>
+      )
+    }
     return (
-      <Button href="/support" size="lg" className="w-full">
-        <LifeBuoy aria-hidden />
-        {sh.done[s.phase].next}
+      <Button href="/partner/hotline" size="lg" variant="secondary" className="w-full">
+        <PhoneCall aria-hidden />
+        {sh.overview.hotlineTitle}
       </Button>
     )
   })()
@@ -241,153 +223,250 @@ export function WorkerHome() {
       >
         <div className="grid min-w-0 gap-0.5">
           <h1 className="text-[1.35rem] leading-snug font-bold lg:text-[2.4rem] lg:leading-[1.1] lg:tracking-[-0.03em] [&:lang(bn)]:text-[1.45rem] lg:[&:lang(bn)]:text-[2.3rem] lg:[&:lang(bn)]:tracking-normal">{fill(sh.greeting, { name: firstName })}</h1>
-          <p className={`${smallText} text-ink-muted`}>{dateLabel(DEMO_TODAY, lang, { weekday: true, year: false })}</p>
+          <p className={`${smallText} text-ink-muted`}>{dateLabel(today.today, lang, { weekday: true, year: false })}</p>
         </div>
-        <SosButton />
+        <SosButton shiftId={shift?.id ?? null} place={shift?.checkIn ? place : null} contact={me.private.emergencyContact} />
       </div>
 
       <Col>
-      {s.overtime ? <OvertimeBanner bannerRef={bannerRef} /> : null}
+        {shift?.overtimeAlert ? <OvertimeBanner /> : null}
 
-      <ShiftCard status={status} place={place} checkedIn={checkedIn} checkedOut={checkedOut} confirmed={confirmed} />
+        {offers.map((o) => (
+          <OfferCard key={o.key} offer={o} />
+        ))}
 
-      {s.phase === 'before' && s.checkIn !== 'idle' ? (
-        <Panel className="grid gap-2">
-          <div role="status">
-            {s.checkIn === 'ok' ? (
-              <ResultChip>{sh.checkIn.hotline.inOk}</ResultChip>
-            ) : (
-              <div className="grid gap-2">
-                <p className={`${smallText} font-semibold text-sky-700`}>{sh.checkIn.hotline.inVerifying}</p>
-                <WaitBar ms={VERIFY_MS} />
-              </div>
-            )}
-          </div>
-        </Panel>
-      ) : null}
+        {shift ? (
+          <ShiftCard shift={shift} phase={phase} place={place ?? ''} />
+        ) : (
+          <NoShift next={today.next} place={place} hasWork={contract !== null} verified={me.verification.nid !== null} />
+        )}
 
-      {s.phase === 'working' ? (
-        <section aria-labelledby="working-title" className="grid scroll-mt-24 gap-4">
-          <h2 id="working-title" ref={sectionRef} tabIndex={-1} className="sr-only">
-            {sh.working.title}
-          </h2>
-          <Panel className="grid gap-3">
-            <ResultRow
-              state="done"
-              title={fill(sh.working.checkedIn, { time: clock(CHECKIN_TIME, lang) })}
-              chip={sh.checkIn.hotline.inOk}
-            >
-              <p className={`${smallText} text-ink`}>{fill(sh.working.endsAt, { time: clock(CHECKOUT_TIME, lang) })}</p>
-            </ResultRow>
-            <div role="status" className="empty:hidden">
-              {s.checkOut === 'ok' ? (
-                <ResultChip>{sh.checkIn.hotline.outOk}</ResultChip>
-              ) : s.checkOut === 'busy' ? (
+        {phase === 'working' && shift?.checkIn ? (
+          <section aria-labelledby="working-title" className="grid scroll-mt-24 gap-4">
+            <h2 id="working-title" ref={sectionRef} tabIndex={-1} className="sr-only">
+              {sh.working.title}
+            </h2>
+            <Panel className="grid gap-3">
+              <ResultRow state="done" title={fill(sh.working.checkedIn, { time: clock(shift.checkIn.time, lang) })} chip={sh.checkIn.verified[shift.checkIn.method]}>
+                <p className={`${smallText} text-ink`}>{fill(sh.working.endsAt, { time: clock(shift.end, lang) })}</p>
+              </ResultRow>
+            </Panel>
+          </section>
+        ) : null}
+
+        {checking && busy?.kind === 'hotline' ? (
+          <Panel className="grid gap-2">
+            <div role="status">
+              {busy.ok ? (
+                <ResultChip>{phase === 'before' ? h.inOk : h.outOk}</ResultChip>
+              ) : (
                 <div className="grid gap-2">
-                  <p className={`${smallText} font-semibold text-sky-700`}>{sh.checkIn.hotline.outVerifying}</p>
+                  <p className={`${smallText} font-semibold text-sky-700`}>{phase === 'before' ? h.inVerifying : h.outVerifying}</p>
                   <WaitBar ms={VERIFY_MS} />
                 </div>
-              ) : null}
+              )}
             </div>
           </Panel>
-        </section>
-      ) : null}
+        ) : null}
 
-      {s.phase === 'confirm' ? (
-        <TaskConfirm headingRef={sectionRef} disabled={s.recording} onGreen={() => dispatch({ type: 'green' })} onYellow={() => dispatch({ type: 'yellow' })} />
-      ) : null}
+        {checking ? <DoorCode checkIn={phase === 'before'} busy={busy?.kind === 'code'} disabled={busy !== null} onSubmit={(c) => void doorCode(c)} /> : null}
 
-      {confirmed ? <ConfirmOutcome outcome={s.phase as Outcome} headingRef={sectionRef} /> : null}
+        {phase === 'confirm' && shift ? (
+          <TaskConfirm
+            headingRef={sectionRef}
+            checkedOutAt={shift.checkOut?.time ?? null}
+            note={note}
+            onNote={setNote}
+            disabled={busy !== null}
+            onChoose={(r) => void confirm(r)}
+          />
+        ) : null}
 
-      <WorkerBasicInfoCard />
+        {(phase === 'green' || phase === 'yellow') && shift ? (
+          <ConfirmOutcome
+            outcome={phase}
+            headingRef={sectionRef}
+            opened={opened}
+            times={shift.checkIn && shift.checkOut ? { in: shift.checkIn.time, out: shift.checkOut.time } : null}
+          />
+        ) : null}
 
+        <WorkerBasicInfoCard me={me} />
       </Col>
 
       <Col side>
-      <section aria-labelledby="duties-title" className="grid gap-3">
-        <SectionTitle id="duties-title">{sh.overview.title}</SectionTitle>
-        <Panel className="grid gap-3.5">
-          <ul className="grid gap-2">
-            {CONTRACT.duties.map((duty) => (
-              <li key={duty.en} className="flex items-start gap-2.5 text-[15.5px] leading-snug font-semibold text-ink [&:lang(bn)]:text-[16.5px]">
-                <ClipboardCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-green-700" />
-                <span>{pick(duty)}</span>
-              </li>
-            ))}
-          </ul>
+        {contract ? (
+          <section aria-labelledby="duties-title" className="grid gap-3">
+            <SectionTitle id="duties-title">{sh.overview.title}</SectionTitle>
+            <Panel className="grid gap-3.5">
+              <ul className="grid gap-2">
+                {contract.duties.map((duty) => (
+                  <li key={duty.en} className="flex items-start gap-2.5 text-[15.5px] leading-snug font-semibold text-ink [&:lang(bn)]:text-[16.5px]">
+                    <ClipboardCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-green-700" />
+                    <span>{pick(duty)}</span>
+                  </li>
+                ))}
+              </ul>
 
-          <div className="flex items-baseline justify-between gap-2 border-t border-tin-200 pt-3">
-            <span className={`${smallText} text-ink-muted`}>{sh.overview.wage}</span>
-            <span className="tabular text-[19px] font-bold text-green-700">{fmt.taka(CONTRACT.wage)}</span>
-          </div>
+              <div className="flex items-baseline justify-between gap-2 border-t border-tin-200 pt-3">
+                <span className={`${smallText} text-ink-muted`}>{sh.overview.wage}</span>
+                <span className="tabular text-[19px] font-bold text-green-700">{fmt.taka(contract.wage)}</span>
+              </div>
+
+              <HotlineLink />
+            </Panel>
+          </section>
+        ) : (
+          <HotlineLink />
+        )}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            href="/partner/score"
+            className="press grid gap-1.5 rounded-2xl border border-tin-300 bg-tin-50 p-3.5 text-ink no-underline shadow-card hover:border-green-700/50"
+          >
+            <span className={`${smallText} flex items-center gap-1.5 font-semibold text-ink-muted`}>
+              <Award aria-hidden className="size-4 shrink-0 text-green-700" />
+              {sh.overview.scoreLabel}
+            </span>
+            <span className="tabular text-[1.4rem] leading-tight font-bold text-green-700">
+              {fmt.num(me.trustScore)}/{fmt.num(100)}
+            </span>
+            <span className={`${smallText} truncate font-semibold text-ink-muted`}>{tierLabel(me, t, pick, fmt.num)}</span>
+          </Link>
 
           <Link
-            href="/partner/hotline"
-            className="press flex items-center gap-3 rounded-xl border border-tin-300 bg-tin/55 px-3.5 py-2.5 text-ink no-underline hover:border-green-700/45"
+            href="/partner/wallet"
+            className="press grid gap-1.5 rounded-2xl border border-tin-300 bg-tin-50 p-3.5 text-ink no-underline shadow-card hover:border-green-700/50"
           >
-            <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-900 text-marigold">
-              <PhoneCall className="size-5" />
+            <span className={`${smallText} flex items-center gap-1.5 font-semibold text-ink-muted`}>
+              <Wallet aria-hidden className="size-4 shrink-0 text-green-700" />
+              {sh.overview.walletLabel}
             </span>
-            <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="text-[15.5px] leading-snug font-bold [&:lang(bn)]:text-[16.5px]">{sh.overview.hotlineTitle}</span>
-              <span className={`${smallText} text-ink-muted`}>{sh.overview.hotlineSub}</span>
-            </span>
-            <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-muted" />
+            <span className="tabular text-[1.4rem] leading-tight font-bold text-green-700">{fmt.taka(wallet.balance)}</span>
+            <span className={`${smallText} truncate font-semibold text-ok-700`}>{sh.overview.noDeduction}</span>
           </Link>
-        </Panel>
-      </section>
+        </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          href="/partner/score"
-          className="press grid gap-1.5 rounded-2xl border border-tin-300 bg-tin-50 p-3.5 text-ink no-underline shadow-card hover:border-green-700/50"
-        >
-          <span className={`${smallText} flex items-center gap-1.5 font-semibold text-ink-muted`}>
-            <Award aria-hidden className="size-4 shrink-0 text-green-700" />
-            {sh.overview.scoreLabel}
-          </span>
-          <span className="tabular text-[1.4rem] leading-tight font-bold text-green-700">
-            {fmt.num(worker.trustScore)}/{fmt.num(100)}
-          </span>
-          <span className={`${smallText} truncate font-semibold text-ink-muted`}>{tierLabel(worker, t, pick, fmt.num)}</span>
-        </Link>
-
-        <Link
-          href="/partner/wallet"
-          className="press grid gap-1.5 rounded-2xl border border-tin-300 bg-tin-50 p-3.5 text-ink no-underline shadow-card hover:border-green-700/50"
-        >
-          <span className={`${smallText} flex items-center gap-1.5 font-semibold text-ink-muted`}>
-            <Wallet aria-hidden className="size-4 shrink-0 text-green-700" />
-            {sh.overview.walletLabel}
-          </span>
-          <span className="tabular text-[1.4rem] leading-tight font-bold text-green-700">{fmt.taka(wallet.balance)}</span>
-          <span className={`${smallText} truncate font-semibold text-ok-700`}>{sh.overview.noDeduction}</span>
-        </Link>
-      </div>
-
-      <BenefitsLink />
-
-      <DemoControls on={s.overtime} onToggle={() => dispatch({ type: 'overtime' })} />
-
+        <BenefitsLink insured={benefits.insured} eligible={benefits.eligible} />
       </Col>
 
-      <ActionDock>{dock}</ActionDock>
+      <ActionDock>
+        {error ? (
+          <p role="alert" className={`${smallText} mb-2 font-semibold text-alert-700 lg:mb-0 lg:basis-full lg:text-right`}>
+            {error}
+          </p>
+        ) : null}
+        {dock}
+      </ActionDock>
     </div>
   )
 }
 
-type CardProps = {
-  status: 'before' | 'working' | 'confirm' | 'done' | 'issue'
-  place: string
-  checkedIn: boolean
-  checkedOut: boolean
-  confirmed: boolean
+function HotlineLink() {
+  const { t } = useLang()
+  const o = t.shift.overview
+  return (
+    <Link
+      href="/partner/hotline"
+      className="press flex items-center gap-3 rounded-xl border border-tin-300 bg-tin/55 px-3.5 py-2.5 text-ink no-underline hover:border-green-700/45"
+    >
+      <span aria-hidden className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-green-900 text-marigold">
+        <PhoneCall className="size-5" />
+      </span>
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="text-[15.5px] leading-snug font-bold [&:lang(bn)]:text-[16.5px]">{o.hotlineTitle}</span>
+        <span className={`${smallText} text-ink-muted`}>{o.hotlineSub}</span>
+      </span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-muted" />
+    </Link>
+  )
+}
+
+/** The household's 4-digit door code: the app's way to check in or out without the hotline. */
+function DoorCode({ checkIn, busy, disabled, onSubmit }: { checkIn: boolean; busy: boolean; disabled: boolean; onSubmit: (code: string) => void }) {
+  const { t } = useLang()
+  const d = t.shift.checkIn.door
+  const [code, setCode] = useState('')
+  const id = useId()
+  return (
+    <details className="group rounded-2xl border border-tin-300 bg-tin-50">
+      <summary className="press flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 text-[15.5px] font-semibold text-ink [&::-webkit-details-marker]:hidden [&:lang(bn)]:text-[16.5px]">
+        <KeyRound aria-hidden className="size-[18px] shrink-0 text-green-700" />
+        {d.title}
+        <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-ink-muted transition-transform duration-200 ease-out group-open:rotate-90" />
+      </summary>
+      <form
+        className="grid gap-2.5 px-4 pb-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (/^\d{4}$/.test(code)) onSubmit(code)
+        }}
+      >
+        <p id={`${id}-hint`} className={`${smallText} text-ink-muted`}>
+          {d.body}
+        </p>
+        <label htmlFor={id} className="text-[15px] font-semibold [&:lang(bn)]:text-[16px]">
+          {d.label}
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <input
+            id={id}
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{4}"
+            maxLength={4}
+            required
+            aria-describedby={`${id}-hint`}
+            className={`${inputClass} tabular w-32! text-center text-[20px]! font-bold tracking-[0.3em]`}
+          />
+          <Button type="submit" disabled={disabled || code.length !== 4} className="min-w-40 flex-1">
+            {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : <KeyRound aria-hidden />}
+            {checkIn ? d.in : d.out}
+          </Button>
+        </div>
+      </form>
+    </details>
+  )
+}
+
+/** No shift today: the next one if there is work, else what she is waiting for. */
+function NoShift({ next, place, hasWork, verified }: { next: WorkerToday['next']; place: string | null; hasWork: boolean; verified: boolean }) {
+  const { t, lang } = useLang()
+  const n = t.shift.none
+  return (
+    <section aria-labelledby="today-title" className="grid gap-2 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
+      <h2 id="today-title" className="flex items-center gap-2 text-[1.15rem] leading-snug font-bold [&:lang(bn)]:text-[1.25rem]">
+        <CalendarClock aria-hidden className="size-5 shrink-0 text-green-700" />
+        {hasWork ? n.title : n.idle}
+      </h2>
+      {next ? (
+        <p className="tabular text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">
+          {fill(n.next, { date: dateLabel(next.date, lang, { weekday: true, year: false }), time: `${clock(next.start, lang)} – ${clock(next.end, lang)}` })}
+        </p>
+      ) : null}
+      {next && place ? (
+        <p className={`${smallText} flex items-center gap-1.5 text-ink-muted`}>
+          <MapPin aria-hidden className="size-4 shrink-0 text-green-700" />
+          {place}
+        </p>
+      ) : null}
+      {!hasWork ? (
+        <p className={`${smallText} text-ink-muted`}>
+          {verified ? n.waiting : n.verifyFirst}
+        </p>
+      ) : null}
+    </section>
+  )
 }
 
 /** Today's shift on painted green: the hours, the place, and three steps that fill as the day goes. */
-function ShiftCard({ status, place, checkedIn, checkedOut, confirmed }: CardProps) {
+function ShiftCard({ shift, phase, place }: { shift: WorkerShift; phase: Phase; place: string }) {
   const { t, lang } = useLang()
   const c = t.shift.card
+  const status = phase === 'before' ? 'before' : phase === 'working' ? 'working' : phase === 'confirm' ? 'confirm' : phase === 'green' ? 'done' : 'issue'
   const chip =
     status === 'done'
       ? 'border-ok bg-ok text-tin-50'
@@ -397,15 +476,16 @@ function ShiftCard({ status, place, checkedIn, checkedOut, confirmed }: CardProp
           ? 'border-sky/60 bg-sky/20 text-tin-50'
           : 'border-tin/30 bg-tin/10 text-tin/90'
   const steps: { label: string; done: boolean; meta?: string }[] = [
-    { label: c.steps.in, done: checkedIn, meta: checkedIn ? clock(CHECKIN_TIME, lang) : undefined },
-    { label: c.steps.out, done: checkedOut, meta: checkedOut ? clock(CHECKOUT_TIME, lang) : undefined },
-    { label: c.steps.confirm, done: confirmed },
+    { label: c.steps.in, done: Boolean(shift.checkIn), meta: shift.checkIn ? clock(shift.checkIn.time, lang) : undefined },
+    { label: c.steps.out, done: Boolean(shift.checkOut), meta: shift.checkOut ? clock(shift.checkOut.time, lang) : undefined },
+    { label: c.steps.confirm, done: Boolean(shift.confirmation) },
   ]
   const current = steps.findIndex((x) => !x.done)
 
   return (
     <section
       aria-labelledby="today-title"
+      data-testid="today-shift"
       className="surface-dark grid gap-3.5 rounded-2xl bg-green-900 bg-[radial-gradient(120%_80%_at_50%_0%,var(--color-green-800),var(--color-green-900)_70%)] p-4 shadow-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -418,7 +498,7 @@ function ShiftCard({ status, place, checkedIn, checkedOut, confirmed }: CardProp
       </div>
       <div className="grid gap-1">
         <p className="tabular text-[1.65rem] leading-tight font-bold text-tin-50">
-          {clock(TODAY.start, lang)} – {clock(TODAY.end, lang)}
+          {clock(shift.start, lang)} – {clock(shift.end, lang)}
         </p>
         <p className="flex items-center gap-1.5 text-[16px] leading-snug text-tin/90 [&:lang(bn)]:text-[17px]">
           <MapPin aria-hidden className="size-[18px] shrink-0 text-marigold" />
@@ -452,47 +532,5 @@ function ShiftCard({ status, place, checkedIn, checkedOut, confirmed }: CardProp
         ))}
       </ol>
     </section>
-  )
-}
-
-/** Presenter-only switches, folded away and labelled as demo controls. */
-function DemoControls({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  const { t } = useLang()
-  const d = t.shift.demo
-  return (
-    <details className="group rounded-2xl border border-dashed border-ink/25 bg-tin-200/60">
-      <summary className="press flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 text-[15px] font-semibold text-ink-muted [&::-webkit-details-marker]:hidden [&:lang(bn)]:text-[16px]">
-        <SlidersHorizontal aria-hidden className="size-[18px]" />
-        {d.title}
-        <span aria-hidden className="ml-auto text-[18px] transition-transform duration-200 ease-out group-open:rotate-45">
-          +
-        </span>
-      </summary>
-      <div className="grid gap-2 px-4 pb-4">
-        <Switch on={on} onToggle={onToggle}>
-          {d.overtime}
-        </Switch>
-        <p className={`${smallText} text-ink-muted`}>{d.note}</p>
-      </div>
-    </details>
-  )
-}
-
-function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={onToggle}
-      className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-tin-300 bg-tin-50 px-3.5 text-left text-[16px] font-semibold text-ink [&:lang(bn)]:text-[17px]"
-    >
-      {children}
-      <span aria-hidden className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors duration-200 ease-out ${on ? 'bg-green-700' : 'bg-tin-300'}`}>
-        <span
-          className={`absolute top-1 left-1 size-5 rounded-full bg-tin-50 shadow-[0_1px_2px_color-mix(in_srgb,var(--color-ink)_30%,transparent)] transition-transform duration-200 ease-out ${on ? 'translate-x-5' : ''}`}
-        />
-      </span>
-    </button>
   )
 }

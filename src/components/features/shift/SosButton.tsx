@@ -1,14 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CircleCheck, MapPin, PhoneCall, Siren, UserRound } from 'lucide-react'
-import { Tag, digits, fill, possessive } from '@/components/features/landing/parts'
+import { CircleCheck, CircleMinus, LoaderCircle, MapPin, PhoneCall, Siren, UserRound } from 'lucide-react'
+import { Tag, digits, fill } from '@/components/features/landing/parts'
 import { smallText } from '@/components/features/verify/parts'
-import { CONTACT_PHONE, SUBJECT } from '@/components/features/verify/subject'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { useLang } from '@/i18n/LanguageProvider'
-import { CONTRACT } from './today'
+import { api } from '@/lib/api'
+import type { WorkerMe } from '@/types/api'
 
 /** How long the SOS must be held before it fires. */
 export const HOLD_MS = 1500
@@ -143,30 +143,61 @@ function HoldButton({ onDone, describedBy }: HoldProps) {
   )
 }
 
+type SosProps = {
+  /** Today's shift, so the safety desk knows where she is. */
+  shiftId: string | null
+  /** Where she last checked in today, as words; null before a check-in. */
+  place: string | null
+  contact: WorkerMe['private']['emergencyContact']
+}
+
+type Raised = { id: string; contactNotified: boolean }
+type Phase = { kind: 'idle' } | { kind: 'sending' } | { kind: 'sent'; alert: Raised } | { kind: 'failed' }
+
+/** The national hotline number the worker can always call. */
+const HOTLINE = '16XXX'
+
 /**
  * The red SOS button on the worker home. A tap opens an urgent sheet; holding
- * the big button there for 1.5s alerts the emergency team and shares her last
- * verified workplace with her emergency contact. Nothing fires on a tap alone.
+ * the big button there for 1.5s raises an alert to the safety desk, which also
+ * texts her emergency contact. Nothing fires on a tap alone.
  */
-export function SosButton() {
-  const { t, lang, pick } = useLang()
+export function SosButton({ shiftId, place, contact }: SosProps) {
+  const { t, lang } = useLang()
   const s = t.shift.sos
   const [open, setOpen] = useState(false)
-  const [sent, setSent] = useState(false)
+  const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
+  // Each try gets a fresh hold button, so a failed alert can be held again.
+  const [attempt, setAttempt] = useState(0)
   const sentRef = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    if (sent) sentRef.current?.focus()
-  }, [sent])
+    if (phase.kind === 'sent') sentRef.current?.focus()
+  }, [phase.kind])
 
   const onOpenChange = (o: boolean) => {
+    if (!o && phase.kind === 'sending') return
     setOpen(o)
     // A closed alert starts fresh next time; the team was already told.
-    if (!o) window.setTimeout(() => setSent(false), 300)
+    if (!o)
+      window.setTimeout(() => {
+        setPhase({ kind: 'idle' })
+        setAttempt((n) => n + 1)
+      }, 300)
   }
 
-  const place = fill(t.shift.card.place, { area: pick(CONTRACT.household.area), of: possessive(pick(CONTRACT.household.name), lang) })
-  const contact = fill(s.contactValue, { name: pick(SUBJECT.father), relation: t.verify.contact.relationValue })
+  const raise = async () => {
+    setPhase({ kind: 'sending' })
+    try {
+      const alert = await api.post<Raised>('/sos', shiftId ? { shiftId } : {})
+      setPhase({ kind: 'sent', alert })
+    } catch {
+      setPhase({ kind: 'failed' })
+      setAttempt((n) => n + 1)
+    }
+  }
+
+  const sent = phase.kind === 'sent' ? phase.alert : null
 
   return (
     <>
@@ -197,31 +228,39 @@ export function SosButton() {
                 {s.sentTitle}
               </h3>
               <p className="text-[16px] leading-relaxed font-semibold text-ink [&:lang(bn)]:text-[17px]">{s.sentBody}</p>
+              <p className={`${smallText} tabular text-ink-muted`}>{fill(s.alertId, { id: sent.id })}</p>
             </div>
             <dl className="grid rounded-2xl border border-tin-300 bg-tin-50 px-4 py-1">
               <div className="flex items-start gap-3 py-3">
                 <MapPin aria-hidden className="mt-0.5 size-5 shrink-0 text-green-700" />
                 <div className="grid min-w-0 gap-0.5">
                   <dt className={`${smallText} text-ink-muted`}>{s.place}</dt>
-                  <dd className="text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">{place}</dd>
+                  <dd className="text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">{place ?? s.noPlace}</dd>
                 </div>
-                <CircleCheck aria-hidden className="ml-auto size-5 shrink-0 text-ok" />
+                {place ? <CircleCheck aria-hidden className="ml-auto size-5 shrink-0 text-ok" /> : null}
               </div>
               <div className="flex items-start gap-3 border-t border-tin-200 py-3">
                 <UserRound aria-hidden className="mt-0.5 size-5 shrink-0 text-green-700" />
                 <div className="grid min-w-0 gap-0.5">
                   <dt className={`${smallText} text-ink-muted`}>{s.contact}</dt>
                   <dd className="tabular text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">
-                    {contact}
-                    <span className="block font-normal whitespace-nowrap text-ink-muted">{digits(CONTACT_PHONE, lang)}</span>
+                    {contact ? (
+                      <>
+                        {fill(s.contactValue, { name: contact.name, relation: contact.relation })}
+                        <span className="block font-normal whitespace-nowrap text-ink-muted">{digits(contact.phoneMasked, lang)}</span>
+                        {sent.contactNotified ? <span className="block font-normal text-ink">{s.contactTold}</span> : null}
+                      </>
+                    ) : (
+                      s.noContact
+                    )}
                   </dd>
                 </div>
-                <CircleCheck aria-hidden className="ml-auto size-5 shrink-0 text-ok" />
+                {contact && sent.contactNotified ? <CircleCheck aria-hidden className="ml-auto size-5 shrink-0 text-ok" /> : <CircleMinus aria-hidden className="ml-auto size-5 shrink-0 text-ink-muted" />}
               </div>
             </dl>
             <p className={`${smallText} flex items-center gap-2 font-semibold text-ink`}>
               <PhoneCall aria-hidden className="size-[18px] shrink-0 text-green-700" />
-              {fill(s.call, { n: digits('16XXX', lang) })}
+              {fill(s.call, { n: digits(HOTLINE, lang) })}
             </p>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Tag>{s.demo}</Tag>
@@ -235,7 +274,19 @@ export function SosButton() {
             <p id="sos-instructions" className="max-w-[34ch] text-[16px] leading-relaxed text-ink [&:lang(bn)]:text-[17px]">
               {s.body}
             </p>
-            <HoldButton onDone={() => setSent(true)} describedBy="sos-instructions" />
+            {phase.kind === 'sending' ? (
+              <p role="status" className="flex min-h-[200px] items-center gap-2 text-[17px] font-bold text-alert-700 [&:lang(bn)]:text-[18px]">
+                <LoaderCircle aria-hidden className="size-6 animate-spin" />
+                {s.sending}
+              </p>
+            ) : (
+              <HoldButton key={attempt} onDone={() => void raise()} describedBy="sos-instructions" />
+            )}
+            {phase.kind === 'failed' ? (
+              <p role="alert" className="max-w-[34ch] text-[16px] leading-relaxed font-semibold text-alert-700 [&:lang(bn)]:text-[17px]">
+                {s.failed} {digits(HOTLINE, lang)}
+              </p>
+            ) : null}
             <Tag>{s.demo}</Tag>
           </div>
         )}

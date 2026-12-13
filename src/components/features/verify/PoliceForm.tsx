@@ -1,17 +1,15 @@
 'use client'
 
 import { Rosette } from '@/components/brand/Ornament'
-import { fill } from '@/components/features/landing/parts'
-import { getServices, type Badge } from '@/data'
+import { digits, fill } from '@/components/features/landing/parts'
 import { useLang } from '@/i18n/LanguageProvider'
-import { SUBJECT } from './subject'
-
-const SERVICES = getServices()
+import type { PoliceFormView } from '@/types/api'
 
 type Props = {
-  badge: Badge
-  /** Already in the current language, e.g. "আব্দুল জব্বার (বাবা), ০১৭XX-XXXXXX". */
-  contact: string
+  /** Filled in by the API from her verified records. */
+  form: PoliceFormView
+  /** Years of experience, from her profile. */
+  experience: number
 }
 
 /**
@@ -19,22 +17,22 @@ type Props = {
  * helper document for the worker, stamped as not an official submission.
  * `data-print-area` makes it the only thing on the page when printed.
  */
-export function PoliceForm({ badge, contact }: Props) {
-  const { t, pick, fmt } = useLang()
+export function PoliceForm({ form, experience }: Props) {
+  const { t, pick, fmt, lang } = useLang()
   const p = t.verify.police
-  const w = SUBJECT.worker
-  const work = w.services.map((id) => pick(SERVICES.find((s) => s.id === id)!.name)).join(', ')
+  const contact = form.emergencyContact
+    ? `${form.emergencyContact.name} (${form.emergencyContact.relation}), ${digits(form.emergencyContact.phoneMasked, lang).replace(/-/g, '\u2011')}`
+    : p.noContact
   const rows: [string, string][] = [
-    [p.fields.name, pick(SUBJECT.name)],
-    [p.fields.father, pick(SUBJECT.father)],
-    [p.fields.dob, pick(SUBJECT.dob)],
-    [p.fields.age, fill(p.years, { n: fmt.num(SUBJECT.age) })],
-    [p.fields.nid, pick(SUBJECT.nid)],
-    [p.fields.address, pick(SUBJECT.address)],
+    [p.fields.name, pick(form.name)],
+    [p.fields.father, pick(form.father)],
+    [p.fields.age, fill(p.years, { n: fmt.num(form.age) })],
+    [p.fields.nid, `${pick(form.nid)} · ${p.nidNote}`],
+    [p.fields.area, pick(form.area)],
     [p.fields.contact, contact],
-    [p.fields.work, work],
-    [p.fields.experience, fill(p.years, { n: fmt.num(w.yearsExperience) })],
-    [p.fields.badge, `${fill(t.verify.badgeName, { badge: t.verify.badges[badge] })} · ${pick(w.plateId)}`],
+    [p.fields.work, form.services.map((s) => pick(s)).join(', ')],
+    [p.fields.experience, fill(p.years, { n: fmt.num(experience) })],
+    [p.fields.badge, form.badge ? fill(t.verify.badgeName, { badge: t.verify.badges[form.badge] }) : '—'],
     [p.fields.employer, p.employerValue],
   ]
 
@@ -76,9 +74,6 @@ export function PoliceForm({ badge, contact }: Props) {
           </div>
         ))}
       </div>
-      <p className="hidden border-t border-tin-300 bg-tin px-4 py-2 text-[12.5px] print:block leading-snug text-ink-muted [&:lang(bn)]:text-[13.5px]">
-        {t.common.synthetic}
-      </p>
     </article>
   )
 }
