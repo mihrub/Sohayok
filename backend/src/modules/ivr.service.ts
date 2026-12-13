@@ -8,9 +8,9 @@ import { L, type Localized } from '../common/localized.js'
 import { maskPhone } from '../common/phone.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { dateOnly, dhakaDate, dhakaTime } from '../common/time.js'
-import { ShiftsService, shiftView } from './shifts.service.js'
+import { canConfirm, caseKindFor, ShiftsService, shiftView } from './shifts.service.js'
 import { SosService } from './sos.service.js'
-import type { CaseView } from './support.service.js'
+import { SupportService, type CaseView } from './support.service.js'
 
 export type IvrScenario = 'confirm' | 'problem' | 'checkin' | 'sos'
 export type IvrEvent = {
@@ -36,6 +36,7 @@ export class IvrService {
     private readonly prisma: PrismaService,
     private readonly shifts: ShiftsService,
     private readonly sos: SosService,
+    private readonly support: SupportService,
     private readonly crypto: CryptoService,
     private readonly clock: Clock,
   ) {}
@@ -111,6 +112,24 @@ export class IvrService {
         outcome = L('মিসড কলে চেক-আউট', 'Checked out by missed call')
         result = 'checkout'
       } else throw conflict('already_checked_out', 'Already checked out today.')
+    } else if ((e.scenario === 'problem' || e.keys[0] === '2') && !((shift = await this.todaysShift(e.workerId)) && canConfirm(shift, now))) {
+      // A problem report is never lost: with no day to mark yellow (none today, not over
+      // yet, or already confirmed), it becomes a case on its own.
+      key = e.transcript ? 'voice' : '2'
+      tone = e.transcript ? classify(e.transcript) : null
+      const contract = shift ? { id: shift.contractId } : await this.prisma.contract.findFirst({ where: { workerId: e.workerId, status: 'active' }, orderBy: { activatedAt: 'desc' }, select: { id: true } })
+      opened = await this.support.open({
+        type: caseKindFor({ safe: e.safe, paid: e.paid, topics: tone?.topics ?? [] }) as never,
+        description: e.transcript ?? null,
+        openedById: null,
+        workerId: e.workerId,
+        contractId: contract?.id ?? null,
+        source: 'ivr',
+        ivrScenario: 'problem',
+      })
+      handoff = true
+      result = 'flagged'
+      outcome = L(`কেস ${opened.id} খোলা, ${opened.owner.bn}-কে দেওয়া হয়েছে।`, `Case ${opened.id} opened and assigned to ${opened.owner.en}.`)
     } else {
       shift = await this.todaysShift(e.workerId)
       if (!shift) throw notFound('no_shift', 'No shift today.')

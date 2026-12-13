@@ -26,6 +26,16 @@ export type ShiftView = {
   rating?: number
 }
 
+/** Which desk a worker's problem goes to: safety first, then what her words are about, then pay. */
+export function caseKindFor(i: { safe?: boolean; paid?: boolean; topics: string[] }): string {
+  return i.safe === false ? 'safety' : i.topics.length ? caseTypeFor(i.topics as Parameters<typeof caseTypeFor>[0]).type : i.paid === false ? 'wage' : 'other'
+}
+
+/** A day can be confirmed once she has checked in, or once its hours are over; and only once. */
+export function canConfirm(s: Shift, now: Date): boolean {
+  return !s.confirmationAt && (!!s.checkInAt || now >= dhakaInstant(isoDate(s.date), s.end))
+}
+
 export const MAX_CODE_ATTEMPTS = 5
 const EARLY_MIN = 60
 
@@ -160,7 +170,7 @@ export class ShiftsService {
     let opened: Awaited<ReturnType<SupportService['open']>> | null = null
     if (unhappy) {
       const topics = tone?.topics ?? []
-      const kind = input.safe === false ? 'safety' : topics.length ? caseTypeFor(topics).type : input.paid === false ? 'wage' : 'other'
+      const kind = caseKindFor({ safe: input.safe, paid: input.paid, topics })
       opened = await this.support.open({
         type: kind as never,
         description: input.note ?? null,

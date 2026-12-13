@@ -4,7 +4,7 @@ import { CONFIG, type AppConfig } from '../config/env.js'
 import { CurrentAuth, Public, Roles } from '../auth/access.js'
 import { Clock } from '../common/clock.js'
 import { SignedWebhook } from '../common/csrf.guard.js'
-import { notFound, unauthorized } from '../common/errors.js'
+import { ApiError, notFound, unauthorized } from '../common/errors.js'
 import type { AppRequest, AuthContext } from '../common/http.js'
 import { isValidPhone, normalizePhone } from '../common/phone.js'
 import { PrismaService } from '../common/prisma.service.js'
@@ -55,7 +55,14 @@ export class IvrController {
     // Unknown callers get the same "received" answer; nothing is recorded against anyone.
     if (!user?.worker || user.status !== 'ACTIVE') return { received: true, matched: false }
     const scenario = body.event === 'missed_call' ? 'checkin' : body.keys.includes('9') ? 'sos' : body.keys[0] === '2' || body.transcript ? 'problem' : 'confirm'
-    const r = await this.ivr.handle({ workerId: user.worker.id, phone, scenario, keys: body.keys, transcript: body.transcript, paid: body.paid, safe: body.safe, source: 'ivr', providerCallId: body.callId })
-    return { received: true, matched: true, result: 'result' in r ? r.result : 'duplicate' }
+    try {
+      const r = await this.ivr.handle({ workerId: user.worker.id, phone, scenario, keys: body.keys, transcript: body.transcript, paid: body.paid, safe: body.safe, source: 'ivr', providerCallId: body.callId })
+      return { received: true, matched: true, result: 'result' in r ? r.result : 'duplicate' }
+    } catch (err) {
+      // "No shift today" or "already checked out" is an answer for the caller, not a failure:
+      // an error status would make the provider retry a call that can never succeed.
+      if (err instanceof ApiError && err.getStatus() < 500) return { received: true, matched: true, result: 'refused', reason: err.code }
+      throw err
+    }
   }
 }
