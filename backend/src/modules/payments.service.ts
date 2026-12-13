@@ -107,15 +107,19 @@ export class PaymentsService {
    */
   async settle(providerRef: string, outcome: 'succeeded' | 'failed', amount: number, actor: { source: 'webhook' | 'sandbox'; userId?: string }) {
     const now = this.clock.now()
+    // Checked before the transaction, so the audit record of a mismatch is kept (a throw
+    // inside the transaction would roll it back).
+    const pre = await this.prisma.payment.findUnique({ where: { providerRef }, select: { id: true, amount: true, status: true } })
+    if (!pre) throw notFound()
+    if (pre.status === 'initiated' && amount !== pre.amount) {
+      this.log.warn(`amount mismatch on ${pre.id}`)
+      await this.audit.record({ action: 'payment.amount_mismatch', targetType: 'payment', targetId: pre.id, meta: { expected: pre.amount, got: amount, source: actor.source } })
+      throw conflict('amount_mismatch', 'The amount does not match.')
+    }
     return this.prisma.$transaction(async (tx) => {
       const p = await tx.payment.findUnique({ where: { providerRef }, include: { contract: { include: { worker: true } } } })
       if (!p) throw notFound()
       if (p.status !== 'initiated') return this.paymentView(p)
-      if (amount !== p.amount) {
-        this.log.warn(`amount mismatch on ${p.id}`)
-        await this.audit.record({ action: 'payment.amount_mismatch', targetType: 'payment', targetId: p.id, meta: { expected: p.amount, got: amount, source: actor.source } }, tx)
-        throw conflict('amount_mismatch', 'The amount does not match.')
-      }
       const n = await tx.payment.updateMany({ where: { id: p.id, status: 'initiated' }, data: { status: outcome, completedAt: now } })
       if (n.count !== 1) return this.paymentView((await tx.payment.findUniqueOrThrow({ where: { id: p.id } })))
       await this.audit.record({ actorId: actor.userId ?? null, action: `payment.${outcome}`, targetType: 'payment', targetId: p.id, meta: { kind: p.kind, amount: p.amount, source: actor.source } }, tx)
