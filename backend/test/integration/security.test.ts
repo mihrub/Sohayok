@@ -13,7 +13,7 @@ beforeEach(async () => {
   await t.reset()
 })
 
-const ADMIN_PATHS = ['/admin/overview', '/admin/verification', '/admin/hotline', '/admin/sos', '/admin/cases', '/admin/reviews', '/admin/finance', '/admin/alerts', '/admin/audit', '/admin/impact']
+const ADMIN_PATHS = ['/admin/overview', '/admin/verification', '/admin/hotline', '/admin/sos', '/admin/cases', '/admin/reviews', '/admin/finance', '/admin/alerts', '/admin/audit', '/admin/impact', '/admin/callbacks']
 
 describe('HTTP hardening', () => {
   it('sends strict security headers and no fingerprint', async () => {

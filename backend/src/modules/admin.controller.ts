@@ -191,6 +191,22 @@ export class AdminController {
     return { id, status: r.status }
   }
 
+  /** "Call me back" requests from the public site, oldest first. The number is shown only here, to the person who calls. */
+  @Get('callbacks')
+  async callbacks() {
+    const rows = await this.prisma.callbackRequest.findMany({ where: { status: 'open' }, orderBy: { createdAt: 'asc' }, take: 50 })
+    return rows.map((c) => ({ id: c.id, phone: this.crypto.decrypt(c.phoneEnc, 'callback.phone'), preferredTime: c.preferredTime, createdAt: c.createdAt.toISOString() }))
+  }
+
+  @Post('callbacks/:id/done')
+  @HttpCode(200)
+  async callbackDone(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string) {
+    const n = await this.prisma.callbackRequest.updateMany({ where: { id, status: 'open' }, data: { status: 'called' } })
+    if (n.count !== 1) throw notFound()
+    await this.audit.record({ actorId: auth.userId, actorRole: 'ADMIN', action: 'callback.called', targetType: 'callback', targetId: id })
+    return { id, status: 'called' }
+  }
+
   @Get('finance')
   async financeQueue() {
     const rows = await this.prisma.financeRequest.findMany({ where: { status: 'pending' }, orderBy: { createdAt: 'asc' }, include: { worker: { select: { nameBn: true, nameEn: true, trustScore: true } } } })

@@ -1,7 +1,7 @@
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { dhakaInstant } from '../../src/common/time.js'
-import { BOOKING, household, liveContract, makeAdmin, png, signIn, signInAdmin, startApp, verifiedWorker, verifyWorker, workerProfile, type TestApp } from '../helpers.js'
+import { BOOKING, client, household, liveContract, makeAdmin, png, signIn, signInAdmin, startApp, verifiedWorker, verifyWorker, workerProfile, type TestApp } from '../helpers.js'
 
 let t: TestApp
 beforeAll(async () => {
@@ -289,5 +289,23 @@ describe('SOS and support cases', () => {
     expect(r.body.case.id).toMatch(/^C-\d+$/)
     const calm = await w.post('/support/chat', { text: 'How do I book a shift?' }).expect(200)
     expect(calm.body.case).toBeNull()
+  })
+
+  it('keeps a call-back number encrypted, shows it to the person who calls, and closes it', async () => {
+    const guest = client(t)
+    await guest.post('/callbacks', { phone: '01711 000 123', preferredTime: 'evening' }).expect(202)
+    // A bad number gets the same answer and is not kept.
+    expect((await guest.post('/callbacks', { phone: '12345', preferredTime: 'morning' }).expect(202)).body).toEqual({ received: true })
+    const row = await t.prisma.callbackRequest.findFirstOrThrow()
+    expect(JSON.stringify(row)).not.toContain('01711000123')
+    expect(await t.prisma.callbackRequest.count()).toBe(1)
+
+    const a = await admin()
+    const list = await a.get('/admin/callbacks').expect(200)
+    expect(list.body).toEqual([{ id: row.id, phone: '01711000123', preferredTime: 'evening', createdAt: expect.any(String) }])
+    await a.post(`/admin/callbacks/${row.id}/done`, {}).expect(200)
+    expect((await a.get('/admin/callbacks').expect(200)).body).toEqual([])
+    expect((await a.post(`/admin/callbacks/${row.id}/done`, {})).status).toBe(404)
+    expect(await t.prisma.auditLog.count({ where: { action: 'callback.called', targetId: row.id } })).toBe(1)
   })
 })

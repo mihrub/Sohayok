@@ -235,6 +235,9 @@ export type AdminReview = { id: string; worker: Localized; rating: number; text:
 /** An advance or loan waiting for a person. */
 export type AdminFinanceRequest = { id: string; kind: 'advance' | 'loan'; amount: number; worker: Localized; trustScore: number; createdAt: string; interest: 0 }
 
+/** A "call me back" request from the public site, waiting for a person to call. */
+export type AdminCallback = { id: string; phone: string; preferredTime: 'morning' | 'afternoon' | 'evening'; createdAt: string }
+
 /** A support case as its owner sees it: a named person and a reply deadline. */
 export type SupportCase = {
   id: string

@@ -428,9 +428,9 @@ export const en = {
         time: 'Preferred time',
         times: ['Morning, 9 AM to 12 PM', 'Afternoon, 12 to 5 PM', 'Evening, 5 to 8 PM'],
         submit: 'Call me back',
-        done: 'We’ll call you within 30 minutes (demo)',
-        doneDetail: 'This demo places no call and stores nothing. You asked for {time} on {phone}.',
-        again: 'Change the request',
+        done: 'Request received',
+        doneDetail: 'A person from our team will call {phone} at the time you chose: {time}. We use the number only for this call.',
+        again: 'Send another request',
       },
     },
     footer: {
@@ -1694,6 +1694,14 @@ export const en = {
         approved: '{name}: paid',
         declined: '{name}: declined',
         none: 'No requests waiting.',
+      },
+      callbacks: {
+        title: 'Call-back requests',
+        times: { morning: 'Morning, 9 AM to 12 PM', afternoon: 'Afternoon, 12 to 5 PM', evening: 'Evening, 5 to 8 PM' },
+        meta: '{time} · asked {when}',
+        done: 'Called',
+        marked: '{phone}: marked as called',
+        none: 'No call-backs waiting.',
       },
       money: {
         title: 'Revenue and welfare fund',

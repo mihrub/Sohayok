@@ -6,10 +6,14 @@ import { Button } from '@/components/ui/Button'
 import { Field, inputClass } from '@/components/ui/Field'
 import { isValidPhone, normalizePhone } from '@/components/features/login/phone'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
 import { Tag, digits, fill } from './parts'
 import { Headline, gutter } from '@/components/features/marketing/ui'
 
 const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#']
+/** The API's names for the three call windows, in the order of the time picker. */
+const SLOTS = ['morning', 'afternoon', 'evening'] as const
 // The three keys a worker uses, painted the way the hotline means them
 const KEY_PAINT: Record<string, string> = {
   '1': 'bg-ok text-tin-50',
@@ -53,6 +57,8 @@ export function Hotline() {
   const [time, setTime] = useState(0)
   const [invalid, setInvalid] = useState(false)
   const [sent, setSent] = useState<{ phone: string; time: number } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const statusRef = useRef<HTMLDivElement>(null)
   const legend = [
     { key: '1', label: h.keys[0] },
@@ -127,12 +133,23 @@ export function Hotline() {
               data-testid="callback-form"
               noValidate
               className="mt-6 grid gap-5"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault()
+                if (busy) return
                 if (!isValidPhone(phone)) return setInvalid(true)
                 setInvalid(false)
-                setSent({ phone: normalizePhone(phone), time })
-                requestAnimationFrame(() => statusRef.current?.focus())
+                setError(null)
+                setBusy(true)
+                try {
+                  const number = normalizePhone(phone)
+                  await api.post('/callbacks', { phone: number, preferredTime: SLOTS[time] })
+                  setSent({ phone: number, time })
+                  requestAnimationFrame(() => statusRef.current?.focus())
+                } catch (err) {
+                  setError(errorText(err, t, lang))
+                } finally {
+                  setBusy(false)
+                }
               }}
             >
               <Field label={c.phone} hint={c.phoneHint} error={invalid ? c.error : undefined}>
@@ -169,7 +186,12 @@ export function Hotline() {
                   <ChevronDown aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 size-5 -translate-y-1/2 text-ink-muted" />
                 </div>
               </div>
-              <Button type="submit" size="lg" className="w-full">
+              {error ? (
+                <p role="alert" className="text-[15px] leading-snug font-semibold text-alert-700">
+                  {error}
+                </p>
+              ) : null}
+              <Button type="submit" size="lg" className="w-full" disabled={busy}>
                 <PhoneCall aria-hidden />
                 {c.submit}
               </Button>

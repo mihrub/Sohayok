@@ -1,14 +1,15 @@
 'use client'
 
-import { Check, Flag, HandCoins, MessageSquareQuote, X } from 'lucide-react'
+import { Check, Flag, HandCoins, MessageSquareQuote, PhoneCall, X } from 'lucide-react'
 import { dateLabel } from '@/components/features/booking/parts'
-import { fill } from '@/components/features/landing/parts'
+import { digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { useLang } from '@/i18n/LanguageProvider'
 import { api } from '@/lib/api'
 import { dhakaDay } from '@/lib/time'
-import type { AdminFinanceRequest, AdminReview } from '@/types/api'
+import type { AdminCallback, AdminFinanceRequest, AdminReview } from '@/types/api'
 import { Count, Empty, Panel, useAction } from './parts'
+import { whenLabel } from './queue'
 
 const small = 'text-[14px] leading-snug [&:lang(bn)]:text-[15px]'
 
@@ -108,6 +109,40 @@ export function RequestsPanel({ requests }: { requests: AdminFinanceRequest[] })
                   {q.decline}
                 </Button>
               </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+/** People who asked the public site for a call. The number is a tap-to-call link; once called, a person marks it done. */
+export function CallbacksPanel({ callbacks }: { callbacks: AdminCallback[] }) {
+  const { t, lang } = useLang()
+  const c = t.admin.overview.callbacks
+  const { busy, run } = useAction()
+  const done = (x: AdminCallback) =>
+    run(`callback:${x.id}`, () => api.post(`/admin/callbacks/${encodeURIComponent(x.id)}/done`), fill(c.marked, { phone: digits(x.phone, lang) }))
+
+  return (
+    <Panel id="callbacks-title" title={c.title} icon={<PhoneCall className="text-green-700" />} aside={<Count n={callbacks.length} />}>
+      {callbacks.length === 0 ? (
+        <Empty>{c.none}</Empty>
+      ) : (
+        <ul className="divide-y divide-tin-300">
+          {callbacks.map((x) => (
+            <li key={x.id} data-testid="callback-request" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 md:px-5">
+              <div className="grid min-w-0 gap-0.5">
+                <a href={`tel:${x.phone}`} className="tabular text-[16px] font-bold text-green-700 underline-offset-4 hover:underline [&:lang(bn)]:text-[17px]">
+                  {digits(x.phone, lang)}
+                </a>
+                <p className={`${small} tabular text-ink-muted`}>{fill(c.meta, { time: c.times[x.preferredTime], when: whenLabel(x.createdAt, lang) })}</p>
+              </div>
+              <Button variant="secondary" disabled={busy !== null} onClick={() => void done(x)}>
+                <Check aria-hidden />
+                {c.done}
+              </Button>
             </li>
           ))}
         </ul>
