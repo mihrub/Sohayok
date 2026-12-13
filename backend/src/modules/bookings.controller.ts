@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common
 import { z } from 'zod'
 import { CurrentAuth, Roles } from '../auth/access.js'
 import { Clock } from '../common/clock.js'
+import { CryptoService } from '../common/crypto.service.js'
 import { badRequest, conflict, notFound } from '../common/errors.js'
 import type { AuthContext } from '../common/http.js'
 import { L } from '../common/localized.js'
@@ -38,7 +39,10 @@ export const BookingInput = z
     if (start < 6 * 60 || start + b.hoursPerDay * 60 > 22 * 60) ctx.addIssue({ code: 'custom', path: ['startTime'], message: 'Work must fall between 6 AM and 10 PM' })
   })
 
-const Household = z.object({ nameBn: z.string().trim().min(1).max(80), nameEn: z.string().trim().min(1).max(80), area: z.enum(AREA_IDS) }).partial().strict()
+const Household = z
+  .object({ nameBn: z.string().trim().min(1).max(80), nameEn: z.string().trim().min(1).max(80), area: z.enum(AREA_IDS), address: z.string().trim().min(5).max(200) })
+  .partial()
+  .strict()
 const ExcludeQuery = z.object({ exclude: z.string().max(400).optional() }).strict()
 
 type BookingRow = Awaited<ReturnType<PrismaService['booking']['findUniqueOrThrow']>>
@@ -72,6 +76,7 @@ export class BookingsController {
     private readonly parties: Parties,
     private readonly workers: WorkersService,
     private readonly clock: Clock,
+    private readonly crypto: CryptoService,
   ) {}
 
   @Get('household/me')
@@ -93,8 +98,13 @@ export class BookingsController {
   @Patch('household/me')
   async update(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(Household)) body: z.infer<typeof Household>) {
     const h = await this.parties.household(auth)
-    const updated = await this.prisma.household.update({ where: { id: h.id }, data: { nameBn: body.nameBn, nameEn: body.nameEn, areaId: body.area } })
-    return { name: L(updated.nameBn, updated.nameEn), area: { id: updated.areaId, name: AREA_NAMES[updated.areaId as AreaId] } }
+    // The address is kept encrypted and shown to nobody: it is used only to check the
+    // worker's location at check-in and for safety follow-up.
+    const updated = await this.prisma.household.update({
+      where: { id: h.id },
+      data: { nameBn: body.nameBn, nameEn: body.nameEn, areaId: body.area, ...(body.address ? { addressEnc: this.crypto.encrypt(body.address, 'household.address'), addressVerifiedAt: null } : {}) },
+    })
+    return { name: L(updated.nameBn, updated.nameEn), area: { id: updated.areaId, name: AREA_NAMES[updated.areaId as AreaId] }, addressOnFile: updated.addressEnc !== null }
   }
 
   /** The fair-wage band is computed here and stored: the contract can never start below its floor. */

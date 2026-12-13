@@ -70,10 +70,10 @@ export const TIERS = [
   { tier: 3 as const, name: L('সার্টিফায়েড বিশেষজ্ঞ', 'Certified Specialist'), rule: L('৪.৮ বা বেশি রেটিং এবং প্রশিক্ষণ সম্পন্ন', '4.8+ rating plus completed training'), projectedPay: { low: 14000, high: 19000 } },
 ]
 
-/** Tier 2: 4.5+ over 60 confirmed shifts. Tier 3: 4.8+ and at least 4 certificates. */
+/** Tier 2: 4.5+ over 60 confirmed shifts. Tier 3: also 4.8+ and at least 3 training certificates. */
 export function tierFor(i: { verified: boolean; rating: number; confirmedShifts: number; certificates: number }): 1 | 2 | 3 {
   if (!i.verified) return 1
-  if (i.rating >= 4.8 && i.confirmedShifts >= 60 && i.certificates >= 4) return 3
+  if (i.rating >= 4.8 && i.confirmedShifts >= 60 && i.certificates >= 3) return 3
   if (i.rating >= 4.5 && i.confirmedShifts >= 60) return 2
   return 1
 }
@@ -86,7 +86,7 @@ export function nextStep(tier: 1 | 2 | 3, i: { confirmedShifts: number; rating: 
       : L('রেটিং ৪.৫-এ তুলুন, তাহলে টিয়ার ২ পাবেন', 'Raise your rating to 4.5 to reach Tier 2')
   }
   if (tier === 2) {
-    return i.certificates < 4
+    return i.certificates < 3
       ? L('বয়স্কের সেবা কোর্সটি শেষ করলে টিয়ার ৩-এ পৌঁছাবেন', 'Complete the Elder Care course to reach Tier 3')
       : L('রেটিং ৪.৮-এ তুলুন, তাহলে টিয়ার ৩ পাবেন', 'Raise your rating to 4.8 to reach Tier 3')
   }
