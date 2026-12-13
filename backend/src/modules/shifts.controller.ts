@@ -50,19 +50,28 @@ export class ShiftsController {
     if (!c) return { contract: null, week: null, today: null, door: null, salary: null, review: null }
     const today = dhakaDate(this.clock.now())
     const month = today.slice(0, 7)
-    const [week, todayShift, paid, confirmedDays, reviewed] = await Promise.all([
+    const [week, todayShift, paid, confirmedDays, reviewed, slips] = await Promise.all([
       this.shifts.week(c.id),
       this.prisma.shift.findFirst({ where: { contractId: c.id, date: dateOnly(today) } }),
       this.prisma.payment.findFirst({ where: { contractId: c.id, kind: 'salary', period: month, status: 'succeeded' }, select: { id: true, completedAt: true } }),
       this.prisma.shift.count({ where: { contractId: c.id, confirmationAt: { not: null }, date: { gte: dateOnly(`${month}-01`) } } }),
       this.prisma.review.findFirst({ where: { contractId: c.id, date: { gte: dateOnly(`${month}-01`) } }, select: { id: true } }),
+      // The same pay slips the worker sees, for this contract only. Where her pay lands stays hers.
+      this.prisma.payslip.findMany({ where: { contractId: c.id }, orderBy: { month: 'desc' }, take: 6 }),
     ])
     return {
       contract: await this.contracts.view(c, 'household'),
       week,
       today: todayShift ? shiftView(todayShift) : null,
       door: todayShift && !todayShift.checkOutAt ? this.shifts.door(todayShift) : null,
-      salary: { month, wage: c.wage, confirmedDays, paid: !!paid, paidAt: paid?.completedAt?.toISOString() ?? null },
+      salary: {
+        month,
+        wage: c.wage,
+        confirmedDays,
+        paid: !!paid,
+        paidAt: paid?.completedAt?.toISOString() ?? null,
+        slips: slips.map((p) => ({ month: p.month, gross: p.gross, deductions: p.deductions, net: p.net, confirmedDays: p.confirmedDays, paidAt: p.createdAt.toISOString(), synthetic: p.synthetic })),
+      },
       review: { month, given: !!reviewed },
     }
   }

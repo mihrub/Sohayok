@@ -195,7 +195,7 @@ export function workerProfile(overrides: Record<string, unknown> = {}) {
 }
 
 let nidSeq = 0
-export async function verifyWorker(t: TestApp, c: Client, opts: { dob?: string; nid?: string; doc?: Buffer; selfie?: Buffer } = {}) {
+export async function verifyWorker(t: TestApp, c: Client, opts: { dob?: string; nid?: string; name?: string; doc?: Buffer; selfie?: Buffer } = {}) {
   nidSeq += 1
   const dob = opts.dob ?? '1995-05-05'
   const nid = opts.nid ?? `${String(1_000_000_000 + nidSeq * 7919)}`.slice(0, 10)
@@ -204,7 +204,7 @@ export async function verifyWorker(t: TestApp, c: Client, opts: { dob?: string; 
     .set('X-Requested-With', 'shohayok')
     .set('Origin', ORIGIN)
     .field('documentType', 'smart')
-    .field('name', 'Rehana Akter')
+    .field('name', opts.name ?? 'Rehana Akter')
     .field('nid', nid)
     .field('dob', dob)
     .field('fatherName', 'Abdul Jabbar')

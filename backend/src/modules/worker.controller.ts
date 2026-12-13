@@ -1,7 +1,8 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, UploadedFiles, UseInterceptors } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, UploadedFiles, UseInterceptors } from '@nestjs/common'
 import { FileFieldsInterceptor } from '@nestjs/platform-express'
 import { z } from 'zod'
 import { CurrentAuth, Roles } from '../auth/access.js'
+import { SMS_PROVIDER, type SmsProvider } from '../auth/sms.provider.js'
 import { AuditService } from '../common/audit.service.js'
 import { Clock } from '../common/clock.js'
 import { CryptoService } from '../common/crypto.service.js'
@@ -30,6 +31,9 @@ const Name = z.string().trim().min(2).max(80)
 const Phone = z.string().max(20).transform(normalizePhone).refine(isValidPhone, 'Enter a Bangladesh mobile number')
 const ISODATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
+const Contact = z.object({ name: Name, relation: z.string().trim().min(2).max(40), phone: Phone }).strict()
+const Payout = z.object({ channel: z.enum(['bkash', 'nagad', 'dbbl']), account: z.string().regex(/^[0-9]{11,17}$/, 'Account number: digits only') }).strict()
+
 const Join = z
   .object({
     nameBn: Name,
@@ -39,23 +43,31 @@ const Join = z
     services: z.array(z.enum(SERVICE_IDS)).min(1).max(SERVICE_IDS.length),
     languages: z.array(z.enum(LANGUAGE_IDS)).min(1).max(LANGUAGE_IDS.length),
     yearsExperience: z.number().int().min(0).max(50),
-    preferredStart: HHMM.default('08:00'),
-    preferredEnd: HHMM.default('17:00'),
+    // No defaults below: when she edits her profile, what she leaves out stays as it was.
+    // A new profile takes the database defaults instead.
+    preferredStart: HHMM.optional(),
+    preferredEnd: HHMM.optional(),
     expectedWage: z.number().int().min(1000).max(100_000),
     previousWage: z.number().int().min(0).max(100_000).optional(),
     availableFrom: ISODATE,
-    visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length).default(['photo']),
-    onboardingChannel: z.enum(['app', 'phone_call', 'assisted_centre']).default('app'),
-    voiceOnboarded: z.boolean().default(false),
-    emergencyContact: z.object({ name: Name, relation: z.string().trim().min(2).max(40), phone: Phone }).strict(),
-    payout: z.object({ channel: z.enum(['bkash', 'nagad', 'dbbl']), account: z.string().regex(/^[0-9]{11,17}$/, 'Account number: digits only') }).strict(),
-    isMother: z.boolean().default(false),
-    childrenInSchool: z.number().int().min(0).max(10).default(0),
+    visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length).optional(),
+    onboardingChannel: z.enum(['app', 'phone_call', 'assisted_centre']).optional(),
+    voiceOnboarded: z.boolean().optional(),
+    // Self-reported until the ID check reads the birth date; 18 is the legal minimum (SDG 8.7).
+    age: z.number().int().min(18, 'You must be 18 or older to work through Shohayok').max(80).optional(),
+    // The spec collects the emergency contact during verification and the payout account in the
+    // wallet, so joining works without them; PATCH /worker/me sets them later.
+    emergencyContact: Contact.optional(),
+    payout: Payout.optional(),
+    isMother: z.boolean().optional(),
+    childrenInSchool: z.number().int().min(0).max(10).optional(),
   })
   .strict()
-  .refine((j) => j.preferredStart < j.preferredEnd, { path: ['preferredEnd'], message: 'The day must end after it starts' })
 
-const Prefs = z.object({ visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length), availableFrom: ISODATE, preferredStart: HHMM, preferredEnd: HHMM, expectedWage: z.number().int().min(1000).max(100_000) }).partial().strict()
+const Prefs = z
+  .object({ visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length), availableFrom: ISODATE, preferredStart: HHMM, preferredEnd: HHMM, expectedWage: z.number().int().min(1000).max(100_000), emergencyContact: Contact, payout: Payout })
+  .partial()
+  .strict()
 const VerifyFields = z.object({ documentType: z.enum(['smart', 'legacy', 'birth', 'passport']), name: Name, nid: z.string().max(30), dob: ISODATE, fatherName: Name }).strict()
 const Extras = z.object({ policeClearance: z.boolean().optional(), reference: z.object({ name: Name, phone: Phone, relation: z.string().trim().min(2).max(40) }).strict().optional() }).strict()
 const Quiz = z.object({ answers: z.array(z.number().int().min(0).max(1)).length(3) }).strict()
@@ -79,13 +91,34 @@ export class WorkerController {
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
+    @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
   ) {}
+
+  /** Encrypted columns for the contact and payout account, only for what was sent. */
+  private privateData(p: { emergencyContact?: z.infer<typeof Contact>; payout?: z.infer<typeof Payout> }) {
+    return {
+      ...(p.emergencyContact ? { emergencyContactEnc: this.crypto.encryptJson(p.emergencyContact, 'worker.emergencyContact') } : {}),
+      ...(p.payout ? { payoutChannel: p.payout.channel, payoutAccountEnc: this.crypto.encrypt(p.payout.account, 'worker.payoutAccount') } : {}),
+    }
+  }
+
+  /**
+   * Wages follow the payout account, so a change is the prize in an account takeover: it is
+   * audited, and the worker gets an SMS about it on her own number.
+   */
+  private async payoutChanged(auth: AuthContext, workerId: string, before: string | null, channel: string) {
+    await this.audit.record({ actorId: auth.userId, actorRole: auth.role, action: before ? 'worker.payout.changed' : 'worker.payout.set', targetType: 'worker', targetId: workerId, meta: { channel } })
+    if (before) await this.sms.send(auth.phone, `Shohayok: your wage account was changed to ${channel}. Not you? Call 16XXX now. / শোহায়ক: আপনার মজুরির অ্যাকাউন্ট বদলানো হয়েছে। আপনি না করলে এখনই ১৬XXX-এ ফোন করুন।`)
+  }
 
   /** Joining (Guide Step 2): the profile she builds, by app or by voice with an agent. */
   @Post('profile')
   @RateLimit({ name: 'join', limit: 10, windowSec: 3600, by: 'user' })
   async join(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(Join)) j: z.infer<typeof Join>) {
     const existing = await this.prisma.worker.findUnique({ where: { userId: auth.userId } })
+    const start = j.preferredStart ?? existing?.preferredStart ?? '08:00'
+    const end = j.preferredEnd ?? existing?.preferredEnd ?? '17:00'
+    if (start >= end) throw badRequest('bad_hours', 'The day must end after it starts.')
     const initials = j.nameEn.split(/\s+/).filter((p) => /^[A-Za-z]/.test(p) && !/^md\.?$/i.test(p)).map((p) => p[0].toUpperCase()).join('').slice(0, 2) || j.nameEn.slice(0, 2).toUpperCase()
     const data = {
       nameBn: j.nameBn,
@@ -99,20 +132,21 @@ export class WorkerController {
       preferredStart: j.preferredStart,
       preferredEnd: j.preferredEnd,
       expectedWage: j.expectedWage,
-      previousWage: j.previousWage ?? null,
+      previousWage: j.previousWage,
       availableFrom: dateOnly(j.availableFrom),
       visibleFields: j.visibleFields,
       onboardingChannel: j.onboardingChannel,
       voiceOnboarded: j.voiceOnboarded,
-      emergencyContactEnc: this.crypto.encryptJson(j.emergencyContact, 'worker.emergencyContact'),
-      payoutChannel: j.payout.channel,
-      payoutAccountEnc: this.crypto.encrypt(j.payout.account, 'worker.payoutAccount'),
+      ...this.privateData(j),
       isMother: j.isMother,
       childrenInSchool: j.childrenInSchool,
     }
+    // Once the ID check has read her birth date, that age wins over what she typed.
+    const age = j.age !== undefined && !existing?.verifiedAt ? { age: j.age } : {}
     const w = existing
-      ? await this.prisma.worker.update({ where: { id: existing.id }, data })
-      : await this.prisma.worker.create({ data: { ...data, userId: auth.userId, age: 0, createdAt: this.clock.now() } })
+      ? await this.prisma.worker.update({ where: { id: existing.id }, data: { ...data, ...age } })
+      : await this.prisma.worker.create({ data: { ...data, visibleFields: j.visibleFields ?? ['photo'], age: j.age ?? 0, userId: auth.userId, createdAt: this.clock.now() } })
+    if (j.payout) await this.payoutChanged(auth, w.id, existing?.payoutAccountEnc ?? null, j.payout.channel)
     await this.prisma.user.update({ where: { id: auth.userId }, data: { displayName: j.nameEn } })
     return this.me(auth, w.id)
   }
@@ -140,7 +174,12 @@ export class WorkerController {
   async prefs(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(Prefs)) p: z.infer<typeof Prefs>) {
     const w = await this.parties.worker(auth)
     if (p.preferredStart && p.preferredEnd && p.preferredStart >= p.preferredEnd) throw badRequest('bad_hours', 'The day must end after it starts.')
-    await this.prisma.worker.update({ where: { id: w.id }, data: { visibleFields: p.visibleFields, availableFrom: p.availableFrom ? dateOnly(p.availableFrom) : undefined, preferredStart: p.preferredStart, preferredEnd: p.preferredEnd, expectedWage: p.expectedWage } })
+    await this.prisma.worker.update({
+      where: { id: w.id },
+      data: { visibleFields: p.visibleFields, availableFrom: p.availableFrom ? dateOnly(p.availableFrom) : undefined, preferredStart: p.preferredStart, preferredEnd: p.preferredEnd, expectedWage: p.expectedWage, ...this.privateData(p) },
+    })
+    if (p.emergencyContact) await this.audit.record({ actorId: auth.userId, actorRole: auth.role, action: 'worker.contact.set', targetType: 'worker', targetId: w.id })
+    if (p.payout) await this.payoutChanged(auth, w.id, w.payoutAccountEnc, p.payout.channel)
     return this.me(auth)
   }
 
@@ -149,7 +188,8 @@ export class WorkerController {
   @RateLimit({ name: 'verify', limit: 5, windowSec: 3600, by: 'user' })
   @UseInterceptors(
     FileFieldsInterceptor([{ name: 'document', maxCount: 1 }, { name: 'selfie', maxCount: 1 }], {
-      limits: { fileSize: MAX_IMAGE_BYTES, files: 2, fields: 8, fieldSize: 200, parts: 10 },
+      // fieldSize is in bytes: an 80-letter Bangla name is up to 240 bytes of UTF-8.
+      limits: { fileSize: MAX_IMAGE_BYTES, files: 2, fields: 8, fieldSize: 512, parts: 10 },
     }),
   )
   async verify(@CurrentAuth() auth: AuthContext, @UploadedFiles() files: { document?: Upload[]; selfie?: Upload[] } | undefined, @Body() raw: unknown) {
@@ -247,6 +287,8 @@ export class WorkerController {
         ? { id: flagged.id, author: L('একটি পরিবার', 'A household'), rating: flagged.rating, text: L(flagged.textBn, flagged.textEn), date: isoDate(flagged.date), reason: ((flagged.flagReason as unknown as { bn: string; en: string }[] | null) ?? [])[0] ?? L('মানুষ পর্যালোচনা করছেন', 'A person is reviewing it'), status: 'under-review' as const, appealed: flagged.appealedAt !== null }
         : null,
       appealable: true,
+      /** The course that most helps her toward the next tier, for the "go to the course" button. */
+      suggestion: suggestion?.id ?? null,
     }
   }
 
@@ -303,8 +345,13 @@ export class WorkerController {
     const w = await this.parties.worker(auth)
     const month = dhakaDate(this.clock.now()).slice(0, 7)
     const [payouts, payslips, open, earned] = await Promise.all([
-      this.prisma.payout.findMany({ where: { workerId: w.id }, orderBy: { createdAt: 'desc' }, take: 12 }),
-      this.prisma.payslip.findMany({ where: { workerId: w.id }, orderBy: { month: 'desc' }, take: 6 }),
+      this.prisma.payout.findMany({ where: { workerId: w.id }, orderBy: { createdAt: 'desc' }, take: 12, include: { payment: { select: { contractId: true, period: true } } } }),
+      this.prisma.payslip.findMany({
+        where: { workerId: w.id },
+        orderBy: [{ month: 'desc' }, { createdAt: 'desc' }],
+        take: 6,
+        include: { contract: { select: { code: true, household: { select: { nameBn: true, nameEn: true } } } } },
+      }),
       this.prisma.financeRequest.findMany({ where: { workerId: w.id, status: { in: ['pending', 'approved'] } }, select: { kind: true, amount: true, status: true, createdAt: true, id: true } }),
       this.earnedUnpaid(w.id, month),
     ])
@@ -316,12 +363,18 @@ export class WorkerController {
     return {
       balance: thisMonth,
       savings: w.savingsBalance,
-      payouts: payouts.map((p) => ({ date: isoDate(p.paidAt ?? p.createdAt), amount: p.amount, channel: p.channel, status: p.status })),
+      payouts: payouts.map((p) => ({ id: p.id, date: isoDate(p.paidAt ?? p.createdAt), amount: p.amount, channel: p.channel, status: p.status })),
       payslips: payslips.map((p) => {
         const m = monthLabel(p.month)
         const t = taka(p.net)
+        // Where this month's pay landed: the payout of the salary payment for this contract and month.
+        const paid = payouts.find((o) => o.payment?.contractId === p.contractId && o.payment.period === p.month)
         return {
           month: p.month,
+          contract: { id: p.contract.code, household: L(p.contract.household.nameBn || 'একটি পরিবার', p.contract.household.nameEn || 'A household') },
+          paidAt: (paid?.paidAt ?? p.createdAt).toISOString(),
+          channel: paid?.channel ?? null,
+          synthetic: p.synthetic,
           gross: p.gross,
           deductions: p.deductions,
           net: p.net,

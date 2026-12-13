@@ -107,6 +107,11 @@ describe('booking to salary: the demo story, end to end', () => {
     const wallet = await worker.get('/worker/wallet').expect(200)
     expect(wallet.body.balance).toBe(8500)
     expect(JSON.stringify(wallet.body.payslips)).toContain('8500')
+    // The household sees the same slip, without where the worker's pay lands.
+    const paidMonth = await h.get('/household/attendance').expect(200)
+    expect(paidMonth.body.salary).toMatchObject({ paid: true, wage: 8500 })
+    expect(paidMonth.body.salary.slips[0]).toMatchObject({ gross: 8500, deductions: 0, net: 8500, confirmedDays: 1 })
+    expect(JSON.stringify(paidMonth.body.salary.slips)).not.toMatch(/bkash|nagad|channel|account/i)
 
     // 9. A review, checked for anomalies before it is published.
     const review = await h.post(`/contracts/${key}/reviews`, { rating: 5, text: 'Very careful and always on time' }).expect(201)
@@ -114,6 +119,9 @@ describe('booking to salary: the demo story, end to end', () => {
     expect((await h.post(`/contracts/${key}/reviews`, { rating: 5, text: 'Again!' })).status).toBe(409)
     const score = await worker.get('/worker/score').expect(200)
     expect(score.body.after).toBeGreaterThan(0)
+    // The course the score screen points her to is one she has not done yet.
+    const lessons = (await worker.get('/worker/training').expect(200)).body as { id: string; completed: boolean }[]
+    expect(lessons.find((l) => l.id === score.body.suggestion)).toMatchObject({ completed: false })
   })
 
   it('keeps every party to their own records (no IDOR)', async () => {

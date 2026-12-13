@@ -25,6 +25,57 @@ async function admin() {
   return signInAdmin(t, await makeAdmin(t))
 }
 
+describe('Joining and private details', () => {
+  it('joins without an emergency contact or payout account, and adds them later', async () => {
+    const c = await signIn(t, { role: 'worker' })
+    const { emergencyContact: _contact, payout: _payout, ...body } = workerProfile({ age: 29 })
+    await c.post('/worker/profile', body).expect(201)
+    let me = await c.get('/worker/me').expect(200)
+    expect(me.body.age).toBe(29)
+    expect(me.body.private.emergencyContact).toBeNull()
+    expect(me.body.private.payout).toBeNull()
+
+    await c.patch('/worker/me', { emergencyContact: { name: 'Shirin Akter', relation: 'sister', phone: '01911000001' } }).expect(200)
+    await c.patch('/worker/me', { payout: { channel: 'nagad', account: '01911000002' } }).expect(200)
+    me = await c.get('/worker/me').expect(200)
+    expect(me.body.private.emergencyContact).toMatchObject({ name: 'Shirin Akter', relation: 'sister' })
+    expect(me.body.private.payout).toEqual({ channel: 'nagad', accountMasked: '••••••••002' })
+    // Only masked numbers ever leave the server.
+    expect(JSON.stringify(me.body)).not.toMatch(/01911000001|01911000002/)
+
+    // Setting the first account is quiet; replacing it texts her own number.
+    const before = t.sms.sent.length
+    await c.patch('/worker/me', { payout: { channel: 'bkash', account: '01911000003' } }).expect(200)
+    expect(t.sms.sent.slice(before)).toEqual([{ phone: c.phone, message: expect.stringContaining('wage account was changed') }])
+    const actions = (await t.prisma.auditLog.findMany({ where: { action: { startsWith: 'worker.' } } })).map((a) => a.action).sort()
+    expect(actions).toEqual(['worker.contact.set', 'worker.payout.changed', 'worker.payout.set'])
+  })
+
+  it('refuses anyone who says they are under 18', async () => {
+    const c = await signIn(t, { role: 'worker' })
+    const r = await c.post('/worker/profile', workerProfile({ age: 16 }))
+    expect(r.status).toBe(400)
+    expect(r.body.error.code).toBe('validation_failed')
+    expect((await c.get('/worker/me')).status).toBe(403)
+  })
+
+  it('keeps what an edit leaves out', async () => {
+    const c = await joined({ isMother: true, childrenInSchool: 2, visibleFields: ['photo', 'age'] })
+    const { previousWage: _wage, ...edit } = workerProfile({ expectedWage: 9000 })
+    await c.post('/worker/profile', edit).expect(201)
+    const w = await t.prisma.worker.findFirstOrThrow({ where: { user: { phone: c.phone } } })
+    expect([w.isMother, w.childrenInSchool, w.visibleFields, w.previousWage, w.expectedWage]).toEqual([true, 2, ['photo', 'age'], 4500, 9000])
+  })
+
+  it('keeps the age read from the ID once she is verified', async () => {
+    const c = await joined({ age: 40 })
+    expect((await verifyWorker(t, c, { dob: '1995-05-05' })).status).toBe(201)
+    await c.post('/worker/profile', workerProfile({ age: 45 })).expect(201)
+    const me = await c.get('/worker/me').expect(200)
+    expect(me.body.age).toBe(31)
+  })
+})
+
 describe('ID upload checks', () => {
   it('accepts only real JPEG, PNG or WebP photos', async () => {
     const c = await joined()
@@ -68,6 +119,14 @@ describe('ID upload checks', () => {
       .set('Origin', 'http://localhost:3000')
       .attach('other', png(10, 10, 4), { filename: 'x.png', contentType: 'image/png' })
     expect(third.status).toBe(400)
+  })
+
+  it('takes a long Bangla name: the form limit counts bytes, and a Bangla letter is 3', async () => {
+    const c = await joined()
+    const name = 'আ'.repeat(80)
+    const r = await verifyWorker(t, c, { name })
+    expect(r.status).toBe(201)
+    expect(r.body.ocr[0].value.bn).toBe(name)
   })
 
   it('checks the NID number and the date of birth', async () => {
