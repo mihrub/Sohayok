@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { fill } from '@/components/features/landing/parts'
-import type { AdminOverview } from '@/data'
+import type { AdminOverview } from '@/types/domain'
 import { useLang } from '@/i18n/LanguageProvider'
 import { Panel } from './parts'
 

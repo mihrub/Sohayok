@@ -1,21 +1,27 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { Ban, Check, CircleCheck, Flag, MessageSquareReply, ShieldAlert, Undo2 } from 'lucide-react'
-import { clock, fill } from '@/components/features/landing/parts'
+import { useState, type ReactNode } from 'react'
+import { Ban, Check, CircleCheck, Flag, MessageSquareReply, ShieldAlert } from 'lucide-react'
+import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
+import { Field, inputClass } from '@/components/ui/Field'
 import { Sheet } from '@/components/ui/Sheet'
-import type { VerificationCase } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { LOW, StatusBadge, ocrLow, serviceName, time, type Decision } from './queue'
+import type { AdminVerificationCase } from '@/types/api'
+import { LOW, StatusBadge, decisionOf, ocrLow, serviceName, whenLabel, type Decision } from './queue'
 
 type Props = {
-  c: VerificationCase | null
-  decision?: Decision
+  c: AdminVerificationCase | null
   side: 'bottom' | 'right'
+  busy: boolean
+  /** Why the last decision did not go through. */
+  error: string | null
   onClose: () => void
-  onDecide: (c: VerificationCase, d: Decision | null) => void
+  onDecide: (c: AdminVerificationCase, d: Decision, note: string) => void
 }
+
+/** The API wants a reason of at least this many letters to send back or decline. */
+const NOTE_MIN = 5
 
 type CheckState = 'ok' | 'flag' | 'block'
 
@@ -24,10 +30,23 @@ type CheckState = 'ok' | 'flag' | 'block'
  * rejects: a person approves, asks for more, or declines in their own name.
  * Under 18 cannot be approved at all.
  */
-export function ReviewDrawer({ c, decision, side, onClose, onDecide }: Props) {
+export function ReviewDrawer({ c, side, busy, error, onClose, onDecide }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const v = t.admin.verification
   const d = v.drawer
+  const [note, setNote] = useState('')
+  const [short, setShort] = useState(false)
+  // A new case starts with an empty reason.
+  const [seen, setSeen] = useState(c?.id)
+  if (seen !== c?.id) {
+    setSeen(c?.id)
+    setNote('')
+    setShort(false)
+  }
+  const send = (x: AdminVerificationCase, dec: Decision) => {
+    if (dec !== 'approved' && note.trim().length < NOTE_MIN) return setShort(true)
+    onDecide(x, dec, note.trim())
+  }
 
   return (
     <Sheet
@@ -35,13 +54,14 @@ export function ReviewDrawer({ c, decision, side, onClose, onDecide }: Props) {
       onOpenChange={(o) => (o ? null : onClose())}
       side={side}
       title={c ? pick(c.workerName) : ''}
-      description={c ? fill(d.submitted, { time: clock(time(c.submittedAt), lang), service: pick(serviceName(c)) }) : undefined}
+      description={c ? fill(d.submitted, { time: whenLabel(c.submittedAt, lang), service: pick(serviceName(c)) }) : undefined}
     >
       {c ? body(c) : null}
     </Sheet>
   )
 
-  function body(c: VerificationCase) {
+  function body(c: AdminVerificationCase) {
+    const decision = decisionOf(c)
     const minor = c.age < 18
     const ocr = ocrLow(c)
     const checks: { label: string; value: string; state: CheckState }[] = [
@@ -54,7 +74,7 @@ export function ReviewDrawer({ c, decision, side, onClose, onDecide }: Props) {
 
     return (
       <div className="grid gap-5">
-        {minor && !decision ? null : <StatusBadge c={c} decision={decision} />}
+        {minor && !decision ? null : <StatusBadge c={c} />}
 
         {minor ? (
           <p className="flex items-start gap-2.5 rounded-xl border border-alert/35 bg-alert/8 px-3.5 py-3 text-[14.5px] leading-snug text-ink [&:lang(bn)]:text-[15.5px]">
@@ -138,41 +158,56 @@ export function ReviewDrawer({ c, decision, side, onClose, onDecide }: Props) {
             {d.decision}
           </h3>
           {decision ? (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid gap-1">
               <p className="text-[15px] font-semibold [&:lang(bn)]:text-[16px]">{fill(d.decided, { status: v.status[decision] })}</p>
-              <Button variant="ghost" className="border-tin-300! bg-tin-50" onClick={() => onDecide(c, null)}>
-                <Undo2 aria-hidden />
-                {d.undo}
-              </Button>
+              {c.decisionNote ? <Note>{c.decisionNote.replace(/^resubmit:\s*/, '')}</Note> : null}
             </div>
+          ) : c.status === 'auto-approved' ? (
+            <Note>{d.clearedNote}</Note>
           ) : (
             <>
-              {c.status === 'auto-approved' ? <Note>{d.clearedNote}</Note> : null}
+              <Field label={d.note} hint={d.noteHint} error={short ? d.noteShort : undefined}>
+                <textarea
+                  rows={2}
+                  value={note}
+                  maxLength={500}
+                  disabled={busy}
+                  onChange={(e) => {
+                    setNote(e.target.value)
+                    setShort(false)
+                  }}
+                  className={`${inputClass} resize-y`}
+                />
+              </Field>
+              {error ? (
+                <p role="alert" className="text-[14px] leading-snug font-semibold text-alert-700 [&:lang(bn)]:text-[15px]">
+                  {error}
+                </p>
+              ) : null}
               <div className="grid gap-2 sm:grid-cols-2">
                 {c.status === 'needs-review' ? (
-                  <Button variant="secondary" onClick={() => onDecide(c, 'approved')}>
+                  <Button variant="secondary" disabled={busy} onClick={() => send(c, 'approved')}>
                     <Check aria-hidden />
                     {d.approve}
                   </Button>
                 ) : null}
-                <Button variant="ghost" className="border-ink/25! bg-tin-50 hover:bg-tin-200" onClick={() => onDecide(c, 'info')}>
+                <Button variant="ghost" disabled={busy} className="border-ink/25! bg-tin-50 hover:bg-tin-200" onClick={() => send(c, 'info')}>
                   <MessageSquareReply aria-hidden />
                   {d.info}
                 </Button>
               </div>
-              {c.status !== 'auto-approved' ? (
-                <div className="grid gap-1.5 rounded-xl border border-dashed border-tin-300 p-3">
-                  <Button
-                    variant="ghost"
-                    className="justify-self-start border-alert/40! text-alert-700 hover:bg-alert/8"
-                    onClick={() => onDecide(c, 'declined')}
-                  >
-                    <Ban aria-hidden />
-                    {d.decline}
-                  </Button>
-                  <Note>{d.declineNote}</Note>
-                </div>
-              ) : null}
+              <div className="grid gap-1.5 rounded-xl border border-dashed border-tin-300 p-3">
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  className="justify-self-start border-alert/40! text-alert-700 hover:bg-alert/8"
+                  onClick={() => send(c, 'declined')}
+                >
+                  <Ban aria-hidden />
+                  {d.decline}
+                </Button>
+                <Note>{d.declineNote}</Note>
+              </div>
             </>
           )}
         </section>

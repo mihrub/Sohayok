@@ -1,46 +1,55 @@
 'use client'
 
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { Check, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { clock, fill } from '@/components/features/landing/parts'
+import { fill } from '@/components/features/landing/parts'
 import { Badge } from '@/components/ui/Badge'
-import { getVerificationQueue, type VerificationCase } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import { Button } from '@/components/ui/Button'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { AdminVerificationCase } from '@/types/api'
 import { AdminHeader, HumanBanner, PillDock, td, th, useMinWidth } from './parts'
-import { LOW, StatusBadge, ocrLow, time, serviceName, type Decision } from './queue'
+import { LOW, StatusBadge, aiStatus, ocrLow, serviceName, waiting, whenLabel, type Decision } from './queue'
 import { ReviewDrawer } from './ReviewDrawer'
-
-const QUEUE = getVerificationQueue()
 
 type Filter = 'all' | 'review' | 'cleared' | 'blocked'
 const FILTERS: Filter[] = ['all', 'review', 'cleared', 'blocked']
-const MATCH: Record<Filter, (c: VerificationCase) => boolean> = {
+const MATCH: Record<Filter, (c: AdminVerificationCase) => boolean> = {
   all: () => true,
-  review: (c) => c.status === 'needs-review',
-  cleared: (c) => c.status === 'auto-approved',
-  blocked: (c) => c.status === 'blocked-review',
+  review: (c) => aiStatus(c) === 'needs-review',
+  cleared: (c) => aiStatus(c) === 'auto-approved',
+  blocked: (c) => aiStatus(c) === 'blocked-review',
 }
+/** The API's word for each decision. */
+const VERB = { approved: 'approve', info: 'resubmit', declined: 'reject' } as const
 
 /**
  * The verification queue: filter tabs over a standard table of AI results.
  * Tabs filter by what the AI did, so a row stays put after a person decides.
  * A row opens the review drawer; the person approves, asks for more, or declines.
  */
-export function VerificationQueue() {
+export function VerificationQueue({ cases }: { cases: AdminVerificationCase[] }) {
   const { t, lang, pick, fmt } = useLang()
   const v = t.admin.verification
+  const router = useRouter()
   const [filter, setFilter] = useState<Filter>('all')
-  const [decisions, setDecisions] = useState<Record<string, Decision>>({})
   const [openId, setOpenId] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const wide = useMinWidth(768)
 
-  const rows = QUEUE.filter(MATCH[filter])
+  const rows = cases.filter(MATCH[filter])
   /** The next case still waiting for a person, for the dock. */
-  const next = QUEUE.find((c) => c.status !== 'auto-approved' && !decisions[c.id])
-  const current = QUEUE.find((c) => c.id === openId) ?? null
+  const next = cases.find(waiting)
+  const current = cases.find((c) => c.id === openId) ?? null
+  const open = (id: string | null) => {
+    setOpenId(id)
+    setError(null)
+  }
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
@@ -51,16 +60,18 @@ export function VerificationQueue() {
     tabRefs.current[next]?.focus()
   }
 
-  const decide = (c: VerificationCase, d: Decision | null) => {
-    setDecisions((all) => {
-      const copy = { ...all }
-      if (d) copy[c.id] = d
-      else delete copy[c.id]
-      return copy
-    })
-    if (d) {
-      setOpenId(null)
+  const decide = async (c: AdminVerificationCase, d: Decision, note: string) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.post(`/admin/verification/${c.id}/decision`, { decision: VERB[d], note })
+      open(null)
       toast.success(fill(v.drawer.done[d], { name: pick(c.workerName) }))
+      router.refresh()
+    } catch (err) {
+      setError(errorText(err, t, lang))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -97,7 +108,7 @@ export function VerificationQueue() {
                     selected ? 'bg-green-700 text-tin-50' : 'bg-tin-200 text-ink-muted'
                   }`}
                 >
-                  {fmt.num(QUEUE.filter(MATCH[f]).length)}
+                  {fmt.num(cases.filter(MATCH[f]).length)}
                 </span>
               </button>
             )
@@ -138,8 +149,8 @@ export function VerificationQueue() {
                     <tr
                       key={c.id}
                       data-testid="queue-row"
-                      data-ai={c.status}
-                      onClick={() => setOpenId(c.id)}
+                      data-ai={aiStatus(c)}
+                      onClick={() => open(c.id)}
                       className={`cursor-pointer border-t border-tin-300 transition-colors duration-150 ease-out hover:bg-tin ${openId === c.id ? 'bg-tin' : ''}`}
                     >
                       <td className={td}>
@@ -148,7 +159,7 @@ export function VerificationQueue() {
                           aria-haspopup="dialog"
                           onClick={(e) => {
                             e.stopPropagation()
-                            setOpenId(c.id)
+                            open(c.id)
                           }}
                           className="press -mx-1.5 grid rounded-md px-1.5 py-0.5 text-left"
                         >
@@ -156,7 +167,7 @@ export function VerificationQueue() {
                           <span className="text-[13px] whitespace-nowrap text-ink-muted [&:lang(bn)]:text-[14px]">{pick(serviceName(c))}</span>
                         </button>
                       </td>
-                      <td className={`${td} tabular whitespace-nowrap text-ink-muted`}>{clock(time(c.submittedAt), lang)}</td>
+                      <td className={`${td} tabular whitespace-nowrap text-ink-muted`}>{whenLabel(c.submittedAt, lang)}</td>
                       <td className={td}>
                         <Meter value={ocr} />
                       </td>
@@ -179,7 +190,7 @@ export function VerificationQueue() {
                         {c.duplicate === 'none' ? <Quiet>{v.duplicate.none}</Quiet> : <Badge tone="warn">{v.duplicate.possible}</Badge>}
                       </td>
                       <td className={`${td} min-w-[13rem]`}>
-                        <StatusBadge c={c} decision={decisions[c.id]} />
+                        <StatusBadge c={c} />
                       </td>
                     </tr>
                   )
@@ -191,17 +202,18 @@ export function VerificationQueue() {
       </div>
 
       <PillDock>
-        <Button variant="secondary" className="w-full" disabled={!next} onClick={() => next && setOpenId(next.id)}>
+        <Button variant="secondary" className="w-full" disabled={!next} onClick={() => next && open(next.id)}>
           {next ? t.admin.dock.next : t.admin.dock.allDone}
         </Button>
       </PillDock>
 
       <ReviewDrawer
         c={current}
-        decision={current ? decisions[current.id] : undefined}
         side={wide ? 'right' : 'bottom'}
-        onClose={() => setOpenId(null)}
-        onDecide={decide}
+        busy={busy}
+        error={error}
+        onClose={() => open(null)}
+        onDecide={(c, d, note) => void decide(c, d, note)}
       />
     </div>
   )
