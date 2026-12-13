@@ -1,26 +1,26 @@
 'use client'
 
 import Link from 'next/link'
-import { useMemo } from 'react'
 import { ArrowRight, Handshake, Pencil } from 'lucide-react'
 import { RangeMeter } from '@/components/features/landing/Calculator'
-import { Button } from '@/components/ui/Button'
 import { Tag, fill } from '@/components/features/landing/parts'
-import { getAreas, getFairWage, getMatches, getServices } from '@/data'
+import { getAreas, getServices } from '@/data'
+import type { Match } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { bookingToParams, useStoredBooking } from '@/components/features/booking/booking'
+import type { BookingView } from '@/types/api'
+import { bookingToParams } from '@/components/features/booking/booking'
 import { ActionDock, Col, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
+import { HireButton } from './HireButton'
 import { MatchCard } from './MatchCard'
 
 const SERVICES = getServices()
 const AREAS = getAreas()
 
-export function MatchesScreen() {
+/** The AI shortlist the API ranked for this booking, with the fair-wage band it stored. */
+export function MatchesScreen({ booking, matches }: { booking: BookingView; matches: Match[] }) {
   const { t, pick, fmt } = useLang()
   const m = t.matches
-  const booking = useStoredBooking()
-  const est = useMemo(() => getFairWage(booking), [booking])
-  const matches = useMemo(() => getMatches(booking), [booking])
+  const est = booking.fairWage
   const editHref = `/app/book?${bookingToParams(booking)}`
   const best = matches.find((x) => x.eligible)
 
@@ -49,7 +49,7 @@ export function MatchesScreen() {
           }
         />
         <p className="text-[14px] leading-snug font-semibold text-ink [&:lang(bn)]:text-[15px]">
-          {summary.join(' · ')} <Tag className="ml-1 align-middle">{t.landing.demoData}</Tag>
+          {summary.join(' · ')}
         </p>
       </div>
 
@@ -100,10 +100,10 @@ export function MatchesScreen() {
 
       {best ? (
         <ActionDock>
-          <Button href={`/app/contract/${best.worker.id}`} size="lg" className="w-full">
+          <HireButton bookingId={booking.id} workerId={best.worker.id} size="lg" className="w-full">
             {fill(m.chooseBest, { name: pick(best.worker.name).split(' ').filter((x) => !x.endsWith('.'))[0] })}
             <ArrowRight aria-hidden />
-          </Button>
+          </HireButton>
         </ActionDock>
       ) : null}
     </div>

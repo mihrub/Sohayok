@@ -4,14 +4,16 @@ import { ArrowRight, Briefcase, CircleCheck, Crown, Info, MapPin, TriangleAlert 
 import { digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { getServices } from '@/data'
-import type { BookingRequest, HouseholdEstimate, Match } from '@/data'
+import type { HouseholdEstimate, Match } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import type { BookingView } from '@/types/api'
 import { Rating, TrustChips, WorkerAvatar, WorkerPlate, smallText } from '@/components/features/booking/parts'
+import { HireButton } from './HireButton'
 import { WhyMatch } from './WhyMatch'
 
 const SERVICES = getServices()
 
-type Props = { match: Match; rank: number; booking: BookingRequest; est: HouseholdEstimate }
+type Props = { match: Match; rank: number; booking: BookingView; est: HouseholdEstimate }
 
 export function MatchCard({ match, rank, booking, est }: Props) {
   const { t, lang, pick, fmt } = useLang()
@@ -107,13 +109,13 @@ export function MatchCard({ match, rank, booking, est }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 border-t border-tin-300 bg-tin px-4 py-3">
-        <Button href={`/app/workers/${w.id}`} variant="ghost" className="border-green-700/45 text-green-700 hover:bg-green-700/8">
+        <Button href={`/app/workers/${w.id}?booking=${encodeURIComponent(booking.id)}`} variant="ghost" className="border-green-700/45 text-green-700 hover:bg-green-700/8">
           {m.view}
         </Button>
-        <Button href={`/app/contract/${w.id}`} aria-label={fill(m.chooseName, { name: pick(w.name) })}>
+        <HireButton bookingId={booking.id} workerId={w.id} aria-label={fill(m.chooseName, { name: pick(w.name) })}>
           {m.choose}
           <ArrowRight aria-hidden />
-        </Button>
+        </HireButton>
       </div>
     </article>
   )

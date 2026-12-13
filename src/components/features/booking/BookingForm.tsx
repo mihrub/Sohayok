@@ -12,7 +12,10 @@ import { inputClass } from '@/components/ui/Field'
 import { AREA_RATES, DAYS_PER_MONTH, TASK_LABELS, TASK_PREMIUMS, getAreas, getFairWage, getServices } from '@/data'
 import type { BookingRequest, TaskId } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { FLATS, GENDERS, LANGUAGES, SCHEDULES, TASK_IDS, bookingFromParams, demoBooking, hasBookingParams, saveBooking, toggleService } from './booking'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { BookingView } from '@/types/api'
+import { FLATS, GENDERS, LANGUAGES, SCHEDULES, TASK_IDS, bookingFromParams, demoBooking, hasBookingParams, toggleService } from './booking'
 import { ActionDock, Col, FairWage, ScreenHeading, Segmented, legendClass, screenRoot, smallText } from './parts'
 
 const SERVICES = getServices()
@@ -51,11 +54,22 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
   const toggleTask = (id: TaskId) =>
     set('tasks', booking.tasks.includes(id) ? booking.tasks.filter((x) => x !== id) : TASK_IDS.filter((x) => x === id || booking.tasks.includes(x)))
 
-  const find = () => {
-    if (noTasks || noServices) return
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  /** The API saves the booking and fixes its fair-wage band; the matches page reads it back by id. */
+  const find = async () => {
+    if (noTasks || noServices || busy) return
     const text = needs.trim()
-    saveBooking({ ...booking, specialNeeds: text ? { bn: text, en: text } : null })
-    router.push('/app/matches')
+    setBusy(true)
+    setError(null)
+    try {
+      const created = await api.post<BookingView>('/bookings', { ...booking, specialNeeds: text || null })
+      router.push(`/app/matches?booking=${encodeURIComponent(created.id)}`)
+    } catch (err) {
+      setError(errorText(err, t, lang))
+      setBusy(false)
+    }
   }
 
   return (
@@ -315,7 +329,12 @@ function Form({ initial, prefilled }: { initial: BookingRequest; prefilled: bool
       </Col>
 
       <ActionDock>
-        <Button type="submit" size="lg" className="w-full" disabled={noTasks || noServices}>
+        {error ? (
+          <p role="alert" className={`${smallText} mb-2 font-semibold text-alert-700`}>
+            {error}
+          </p>
+        ) : null}
+        <Button type="submit" size="lg" className="w-full" disabled={noTasks || noServices || busy}>
           {b.find}
           <ArrowRight aria-hidden />
         </Button>

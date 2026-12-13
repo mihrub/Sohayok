@@ -17,9 +17,13 @@ type Props = {
   onOpenChange: (open: boolean) => void
   amount: number
   workerName: string
+  /** Replaces the subscription line under the title (the salary uses the same sheet). */
+  description?: string
   method: PayMethod | null
   onMethod: (m: PayMethod) => void
   paying: boolean
+  /** Why the last try failed, already in the reader's language. */
+  error?: string | null
   onPay: () => void
 }
 
@@ -48,8 +52,8 @@ export function Wordmark({ method }: { method: PayMethod }) {
   )
 }
 
-/** The sandbox checkout: choose bKash, Nagad or a card, then pay (simulated, 1.2s). */
-export function PaymentSheet({ open, onOpenChange, amount, workerName, method, onMethod, paying, onPay }: Props) {
+/** The sandbox checkout: choose bKash, Nagad or a card, then pay. No real money moves. */
+export function PaymentSheet({ open, onOpenChange, amount, workerName, description, method, onMethod, paying, error, onPay }: Props) {
   const { t, fmt } = useLang()
   const p = t.contract.pay
   const total = fmt.taka(amount)
@@ -58,7 +62,7 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, method, o
       open={open}
       onOpenChange={(o) => (paying ? undefined : onOpenChange(o))}
       title={fill(p.sheetTitle, { amount: total })}
-      description={fill(p.sheetBody, { name: workerName })}
+      description={description ?? fill(p.sheetBody, { name: workerName })}
     >
       <div className="grid gap-4 pb-2">
         {/* Sandbox ribbon: hazard stripes either side of the label */}
@@ -101,6 +105,11 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, method, o
         </fieldset>
 
         <div className="grid gap-2">
+          {error ? (
+            <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+              {error}
+            </p>
+          ) : null}
           <Button size="lg" className="w-full" disabled={!method || paying} onClick={onPay}>
             {paying ? <LoaderCircle aria-hidden className="animate-spin" /> : <ShieldCheck aria-hidden />}
             {paying ? p.paying : fill(p.pay, { amount: total })}

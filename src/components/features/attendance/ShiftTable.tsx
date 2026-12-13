@@ -1,18 +1,23 @@
 'use client'
 
 import { AlarmClock, CircleCheck, KeyRound, LogIn, LogOut, PhoneIncoming, QrCode, TriangleAlert } from 'lucide-react'
-import { DEMO_TODAY, SectionTitle, dateLabel } from '@/components/features/booking/parts'
+import { SectionTitle, dateLabel } from '@/components/features/booking/parts'
 import { clock, fill, possessive } from '@/components/features/landing/parts'
-import { getShifts } from '@/data'
 import type { Shift } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-
-const SHIFTS = getShifts()
+import type { ShiftView } from '@/types/api'
 
 const cell = 'px-2.5 py-3 align-top first:pl-3.5 last:pr-3.5'
 /** The same icons as the worker's check-in tabs, so both sides read them alike. */
 const METHOD_ICON = { qr: QrCode, otp: KeyRound, 'missed-call': PhoneIncoming } as const
 const line = 'flex items-center gap-1.5 text-[14px] leading-snug [&:lang(bn)]:text-[15px]'
+
+/** The ISO date after `iso`. */
+function nextDay(iso: string) {
+  const d = new Date(`${iso}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
 
 /** "Wednesday, 2 December" -> ["Wednesday", "2 December"]. */
 function dayParts(iso: string, lang: 'bn' | 'en') {
@@ -25,13 +30,15 @@ function dayParts(iso: string, lang: 'bn' | 'en') {
  * how each was checked (QR / OTP / missed call), and how the work was
  * confirmed. Today's row is tinted; tomorrow's is still to come.
  */
-export function ShiftTable({ workerName }: { workerName: string }) {
+export function ShiftTable({ workerName, today: todayIso, shifts }: { workerName: string; today: string; shifts: ShiftView[] }) {
   const { t, lang } = useLang()
   const a = t.attendance.table
   const methods = t.shift.checkIn.methods
   const channels = t.home.shift.channels
-  const first = SHIFTS[0].date
-  const last = SHIFTS[SHIFTS.length - 1].date
+  if (shifts.length === 0) return null
+  const tomorrow = nextDay(todayIso)
+  const first = shifts[0].date
+  const last = shifts[shifts.length - 1].date
 
   const timeLine = (icon: 'in' | 'out', ev: Shift['checkIn']) => {
     if (!ev) return null
@@ -70,28 +77,31 @@ export function ShiftTable({ workerName }: { workerName: string }) {
             </tr>
           </thead>
           <tbody>
-            {SHIFTS.map((s) => {
-              const today = s.date === DEMO_TODAY
-              const future = s.date > DEMO_TODAY
+            {shifts.map((s) => {
+              const today = s.date === todayIso
+              const future = s.date > todayIso
               const { weekday, date } = dayParts(s.date, lang)
               const conf = s.confirmation
               return (
                 <tr
-                  key={s.date}
+                  key={s.id}
                   aria-current={today ? 'date' : undefined}
                   className={`border-t first:border-t-0 ${today ? 'border-ok/40 bg-ok/10' : 'border-tin-200'}`}
                 >
                   <th scope="row" className={`${cell} font-normal`}>
                     <span className={`block text-[15px] leading-snug font-bold [&:lang(bn)]:text-[16px] ${future ? 'text-ink-muted' : 'text-ink'}`}>
-                      {today ? a.today : future ? a.upcoming : weekday}
+                      {today ? a.today : s.date === tomorrow ? a.upcoming : weekday}
                     </span>
                     <span className="tabular block text-[13px] leading-snug text-ink-muted [&:lang(bn)]:text-[14px]">{date}</span>
                   </th>
                   <td className={cell}>
-                    {future ? (
-                      <span className={`${line} tabular flex-wrap gap-x-1 text-ink-muted`}>
-                        <span className="whitespace-nowrap">{clock(s.start, lang)} –</span>
-                        <span className="whitespace-nowrap">{clock(s.end, lang)}</span>
+                    {future || !s.checkIn ? (
+                      <span className="grid gap-1">
+                        <span className={`${line} tabular flex-wrap gap-x-1 text-ink-muted`}>
+                          <span className="whitespace-nowrap">{clock(s.start, lang)} –</span>
+                          <span className="whitespace-nowrap">{clock(s.end, lang)}</span>
+                        </span>
+                        {future ? null : <span className={`${line} font-semibold text-ink-muted`}>{today ? a.notYet : a.noShow}</span>}
                       </span>
                     ) : (
                       <span className="grid gap-1">

@@ -12,6 +12,7 @@ import { OTP_LENGTH, OtpInput } from '@/components/ui/OtpInput'
 import { getPlans } from '@/data'
 import type { Contract } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import type { ContractView } from '@/types/api'
 import { SectionTitle, WorkerAvatar, WorkerPlate, dateLabel, smallText } from '@/components/features/booking/parts'
 import { Wordmark, type PayMethod } from './PaymentSheet'
 
@@ -38,12 +39,18 @@ type OtpProps = {
   wage: number
   otp: string
   onOtp: (otp: string) => void
-  wrong: boolean
+  /** Why the last try failed, already in the reader's language. */
+  error: string | null
+  notice: string | null
   status: 'waiting' | 'filled' | 'idle'
+  /** The demo code the API returned; the boxes fill with it. Absent outside demo mode. */
+  autofillCode?: string
   onAutofill: (filled: boolean) => void
+  onResend: () => void
+  busy: boolean
 }
 
-export function OtpPanel({ contract, wage, otp, onOtp, wrong, status, onAutofill }: OtpProps) {
+export function OtpPanel({ contract, wage, otp, onOtp, error, notice, status, autofillCode, onAutofill, onResend, busy }: OtpProps) {
   const { t } = useLang()
   const o = t.contract.otp
   return (
@@ -55,34 +62,47 @@ export function OtpPanel({ contract, wage, otp, onOtp, wrong, status, onAutofill
           onChange={onOtp}
           groupLabel={o.groupLabel}
           digitLabel={o.digit}
-          invalid={wrong}
-          describedBy={wrong ? 'contract-otp-error' : 'contract-otp-status'}
+          invalid={Boolean(error)}
+          describedBy={error ? 'contract-otp-error' : 'contract-otp-status'}
           onAutofill={onAutofill}
+          autofillCode={autofillCode}
         />
         <p id="contract-otp-status" role="status" className={`${smallText} min-h-6 font-semibold text-ok-700`}>
-          {status === 'filled' ? o.autofilled : status === 'waiting' && otp.length < OTP_LENGTH ? o.waiting : ''}
+          {status === 'filled'
+            ? o.autofilled
+            : notice ?? (autofillCode ? (status === 'waiting' && otp.length < OTP_LENGTH ? o.waiting : '') : o.typeIt)}
         </p>
-        {wrong ? (
+        {error ? (
           <p id="contract-otp-error" role="alert" className={`${smallText} -mt-2 font-semibold text-alert-700`}>
-            {o.wrong}
+            {error}
           </p>
         ) : null}
+        <button
+          type="button"
+          onClick={onResend}
+          disabled={busy}
+          className="press -ml-2 inline-flex min-h-11 items-center justify-self-start rounded-lg px-2 text-[15px] font-semibold text-green-700 hover:bg-green-700/8 disabled:opacity-60 [&:lang(bn)]:text-[16px]"
+        >
+          {o.resend}
+        </button>
       </div>
     </div>
   )
 }
 
-export function WorkerSign({ contract, accepted, ms }: { contract: Contract; accepted: boolean; ms: number }) {
+/** Both signatures: the household's is done; the worker accepts on her own phone, with her own code. */
+export function WorkerSign({ contract }: { contract: ContractView }) {
   const { t, pick } = useLang()
   const w = t.contract.worker
   const first = pick(contract.worker.name).split(' ')[0]
   const otp = t.home.shift.methods.otp
+  const accepted = Boolean(contract.acceptance.worker)
   return (
     <div className="grid gap-4">
       <Card className="grid gap-4">
         <ResultRow state="done" title={w.you} chip={otp} />
-        <ResultRow state={accepted ? 'done' : 'running'} title={fill(w.accepted, { name: first })} running={w.waiting} ms={ms} chip={otp}>
-          {accepted ? <p className={`${smallText} text-ink`}>{w.acceptedBody}</p> : null}
+        <ResultRow state={accepted ? 'done' : 'waiting'} title={fill(accepted ? w.accepted : w.pending, { name: first })} chip={otp}>
+          <p className={`${smallText} text-ink`}>{accepted ? w.acceptedBody : w.payFirst}</p>
         </ResultRow>
       </Card>
       <div className="grid justify-items-center gap-3 rounded-2xl border border-tin-300 bg-tin-50 p-4 text-center shadow-card">
@@ -154,25 +174,27 @@ export function PlanStep() {
 }
 
 type DoneProps = {
-  contract: Contract
-  wage: number
-  method: PayMethod
+  contract: ContractView
+  /** How the quarter was paid now; null when an earlier quarter covers it. */
+  method: PayMethod | null
   headingRef: React.Ref<HTMLHeadingElement>
 }
 
 /** The contract is signed and paid: the ID, the terms in one glance, and what happens next. */
-export function Confirmed({ contract, wage, method, headingRef }: DoneProps) {
+export function Confirmed({ contract, method, headingRef }: DoneProps) {
   const { t, lang, pick, fmt } = useLang()
   const d = t.contract.done
   const w = contract.worker
   const first = pick(w.name).split(' ')[0]
-  const start = dateLabel(w.availableFrom, lang)
+  const active = contract.status === 'active'
+  const start = contract.startDate ? dateLabel(contract.startDate, lang) : null
   const rows = [
     { k: d.rows.worker, v: pick(w.name) },
-    { k: d.rows.wage, v: fill(d.wage, { n: fmt.taka(wage) }) },
+    { k: d.rows.wage, v: fill(d.wage, { n: fmt.taka(contract.wage) }) },
     { k: d.rows.hours, v: `${clock(contract.hours.start, lang)}–${clock(contract.hours.end, lang)}` },
-    { k: d.rows.start, v: start },
+    ...(start ? [{ k: d.rows.start, v: start }] : []),
   ]
+  const price = contract.subscription?.pricePerQuarter ?? PLAN.pricePerQuarter
   return (
     <div className="grid gap-5">
       <PanelBorder tone="green">
@@ -187,9 +209,11 @@ export function Confirmed({ contract, wage, method, headingRef }: DoneProps) {
             <PartyPopper className="size-9 text-tin-50" strokeWidth={2.2} />
           </span>
           <h1 ref={headingRef} tabIndex={-1} className="outline-none">
-            <DisplayText className={`${lang === 'bn' ? 'text-[2.15rem]' : 'text-[1.85rem]'} text-tin`}>{d.title}</DisplayText>
+            <DisplayText className={`${lang === 'bn' ? 'text-[2.15rem]' : 'text-[1.85rem]'} text-tin`}>{active ? d.title : d.pendingTitle}</DisplayText>
           </h1>
-          <p className="text-[17px] leading-snug font-semibold text-tin/90 [&:lang(bn)]:text-[18px]">{fill(d.body, { name: first, date: start })}</p>
+          <p className="text-[17px] leading-snug font-semibold text-tin/90 [&:lang(bn)]:text-[18px]">
+            {active && start ? fill(d.body, { name: first, date: start }) : fill(d.pendingBody, { name: first })}
+          </p>
         </div>
       </PanelBorder>
 
@@ -215,19 +239,21 @@ export function Confirmed({ contract, wage, method, headingRef }: DoneProps) {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-tin-200 py-2.5">
             <dt className={`${smallText} text-ink-muted`}>{d.rows.sub}</dt>
             <dd className="flex items-center gap-2">
-              <Wordmark method={method} />
+              {method ? <Wordmark method={method} /> : <span className={`${smallText} font-semibold`}>{d.carried}</span>}
             </dd>
           </div>
         </dl>
         <div className="grid gap-1.5 border-t border-tin-300 bg-ok/8 px-4 py-3">
           <p className={`${smallText} flex items-center gap-2 font-semibold text-ok-700`}>
             <ShieldCheck aria-hidden className="size-[18px] shrink-0" />
-            {d.signed}
+            {contract.acceptance.worker ? d.signed : d.signedYou}
           </p>
-          <p className={`${smallText} tabular flex items-center gap-2 text-ink`}>
-            <CircleCheck aria-hidden className="size-[18px] shrink-0 text-ok" />
-            {fill(d.paid, { amount: fmt.taka(PLAN.pricePerQuarter), method: t.contract.pay.methods[method] })}
-          </p>
+          {method ? (
+            <p className={`${smallText} tabular flex items-center gap-2 text-ink`}>
+              <CircleCheck aria-hidden className="size-[18px] shrink-0 text-ok" />
+              {fill(d.paid, { amount: fmt.taka(price), method: t.contract.pay.methods[method] })}
+            </p>
+          ) : null}
         </div>
       </article>
     </div>

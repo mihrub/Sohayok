@@ -1,21 +1,52 @@
 'use client'
 
 import { useState } from 'react'
-import { ArrowLeftRight, CircleCheck, Send, Star } from 'lucide-react'
+import { ArrowLeftRight, CircleCheck, Hourglass, Send, Star } from 'lucide-react'
 import { SectionTitle, legendClass, smallText } from '@/components/features/booking/parts'
 import { fill, possessive } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Field, inputClass } from '@/components/ui/Field'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+
+/** The API's minimum: a review says at least a little. */
+const MIN_TEXT = 3
+
+type Props = {
+  name: string
+  month: string
+  contractKey: string
+  /** This month's review is already in. */
+  given: boolean
+}
 
 /** The month's review of the worker (stars and words), and the note that reviews go both ways. */
-export function MonthlyReview({ name, month }: { name: string; month: string }) {
+export function MonthlyReview({ name, month, contractKey, given }: Props) {
   const { t, lang, fmt } = useLang()
   const r = t.attendance.review
   const [stars, setStars] = useState(0)
   const [text, setText] = useState('')
-  const [sent, setSent] = useState(false)
+  const [result, setResult] = useState<'published' | 'under-review' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const sent = result !== null || given
+  const short = text.trim().length < MIN_TEXT
+
+  const submit = async () => {
+    if (stars === 0 || short || busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await api.post<{ status: 'published' | 'under-review' }>(`/contracts/${encodeURIComponent(contractKey)}/reviews`, { rating: stars, text: text.trim() })
+      setResult(res.status)
+    } catch (err) {
+      setError(errorText(err, t, lang))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   return (
     <div className="grid gap-3">
@@ -28,10 +59,10 @@ export function MonthlyReview({ name, month }: { name: string; month: string }) 
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
-            if (stars > 0) setSent(true)
+            submit()
           }}
         >
-          <fieldset disabled={sent}>
+          <fieldset disabled={sent || busy}>
             <legend className={legendClass}>{r.stars}</legend>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => {
@@ -53,16 +84,34 @@ export function MonthlyReview({ name, month }: { name: string; month: string }) 
               })}
             </div>
           </fieldset>
-          <Field label={r.text}>
-            <textarea rows={3} value={text} disabled={sent} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} className={`${inputClass} resize-y`} />
+          <Field label={r.text} hint={stars > 0 && short && !sent ? r.short : undefined}>
+            <textarea
+              rows={3}
+              value={text}
+              disabled={sent || busy}
+              maxLength={600}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={r.placeholder}
+              className={`${inputClass} resize-y`}
+            />
           </Field>
-          {sent ? (
+          {error ? (
+            <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+              {error}
+            </p>
+          ) : null}
+          {result === 'under-review' ? (
+            <p role="status" className={`${smallText} flex items-center gap-2 rounded-xl border border-sky/45 bg-sky/10 px-3 py-2.5 font-semibold text-sky-700`}>
+              <Hourglass aria-hidden className="size-[18px] shrink-0" />
+              {r.held}
+            </p>
+          ) : sent ? (
             <p role="status" className={`${smallText} flex items-center gap-2 rounded-xl border border-ok/30 bg-ok/10 px-3 py-2.5 font-semibold text-ok-700`}>
               <CircleCheck aria-hidden className="size-[18px] shrink-0" />
-              {fill(r.done, { name })}
+              {result ? fill(r.done, { name }) : fill(r.given, { month })}
             </p>
           ) : (
-            <Button type="submit" variant="secondary" disabled={stars === 0} className="justify-self-start">
+            <Button type="submit" variant="secondary" disabled={stars === 0 || short || busy} className="justify-self-start">
               <Send aria-hidden />
               {r.submit}
             </Button>
