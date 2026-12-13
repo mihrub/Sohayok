@@ -54,6 +54,7 @@ describe('phone OTP sign-in', () => {
     expect(cookie).toMatch(/HttpOnly/i)
     expect(cookie).toMatch(/SameSite=Lax/i)
     expect(cookie).toMatch(/Path=\//)
+    expect(cookie).toMatch(/Max-Age=259(1999|2000);/)
     const token = cookie.split(';')[0].split('=')[1]
     const rows = await t.prisma.session.findMany()
     expect(rows).toHaveLength(1)
