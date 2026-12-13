@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import { Baby, BriefcaseMedical, Check, CookingPot, HeartHandshake, LockKeyhole, SprayCan, type LucideIcon } from 'lucide-react'
 import { useLang } from '@/i18n/LanguageProvider'
-import type { Lesson, Tier } from '@/data'
+import type { Lesson, Tier } from '@/types/domain'
 
 export type RungState = 'done' | 'reached' | 'locked'
 
@@ -39,6 +39,3 @@ export const LESSON_ICONS: Record<Lesson['id'], LucideIcon> = {
   'elder-care': HeartHandshake,
   'first-aid': BriefcaseMedical,
 }
-
-/** The course that opens Tier 3 for Rehana (the score data's next step names it). */
-export const TIER3_LESSON: Lesson['id'] = 'elder-care'

@@ -6,17 +6,19 @@ import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Progress } from '@/components/ui/Progress'
-import type { Lesson } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { LESSON_ICONS, TIER3_LESSON } from './parts'
+import type { Lesson } from '@/types/domain'
+import { LESSON_ICONS } from './parts'
 
 type Props = {
   lessons: Lesson[]
+  /** The course that most helps her toward the next tier: marked as the key one. */
+  course: Lesson['id'] | null
   onStart: (id: Lesson['id']) => void
 }
 
 /** Five lessons: done ones carry their score and certificate; the rest start a short quiz. */
-export function Training({ lessons, onStart }: Props) {
+export function Training({ lessons, course, onStart }: Props) {
   const { t, pick, fmt } = useLang()
   const tr = t.score.training
   const done = lessons.filter((l) => l.completed).length
@@ -31,7 +33,7 @@ export function Training({ lessons, onStart }: Props) {
         <ul className="grid">
           {lessons.map((l) => {
             const Icon = LESSON_ICONS[l.id]
-            const key = l.id === TIER3_LESSON && !l.completed
+            const key = l.id === course && !l.completed
             const title = pick(l.title)
             return (
               <li

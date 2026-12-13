@@ -4,16 +4,16 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { CircleCheck, Hourglass, HandCoins, Landmark, MessageCircle, TrendingUp, type LucideIcon } from 'lucide-react'
 import { SectionTitle, bodyText, smallText } from '@/components/features/booking/parts'
-import { Tag, fill } from '@/components/features/landing/parts'
+import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import type { Wallet } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import type { WorkerWallet } from '@/types/api'
 
 type Props = {
-  wallet: Wallet
-  /** The advance she asked for, once sent. */
-  requested: number | null
+  wallet: WorkerWallet
+  /** Her open advance request, if any: waiting for a person, or approved. */
+  requested: WorkerWallet['requests'][number] | null
 }
 
 /** Earned-wage advance and the interest-free loan: what she qualifies for and how it is paid back. */
@@ -23,10 +23,7 @@ export function MoneyHelp({ wallet, requested }: Props) {
 
   return (
     <section aria-labelledby="help-title" className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionTitle id="help-title">{h.title}</SectionTitle>
-        <Tag>{t.landing.demoData}</Tag>
-      </div>
+      <SectionTitle id="help-title">{h.title}</SectionTitle>
 
       <Offer
         icon={HandCoins}
@@ -40,7 +37,7 @@ export function MoneyHelp({ wallet, requested }: Props) {
           {requested !== null ? (
             <p className={`${smallText} tabular flex items-start gap-2 rounded-xl border border-sky/45 bg-sky/10 px-3 py-2.5 font-semibold text-sky-900`}>
               <Hourglass aria-hidden className="mt-0.5 size-[18px] shrink-0 text-sky-700" />
-              {fill(t.wallet.status, { amount: fmt.taka(requested) })}
+              {fill(requested.status === 'approved' ? t.wallet.approved : t.wallet.status, { amount: fmt.taka(requested.amount) })}
             </p>
           ) : null}
         </div>

@@ -4,13 +4,10 @@ import Link from 'next/link'
 import { ChevronRight, Gift } from 'lucide-react'
 import { smallText } from '@/components/features/booking/parts'
 import { fill } from '@/components/features/landing/parts'
-import { getBenefits } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 
-const ELIGIBLE = getBenefits().filter((b) => b.status === 'eligible').length
-
 /** The worker home's way into her benefits (the page has no tab of its own). */
-export function BenefitsLink() {
+export function BenefitsLink({ insured, eligible }: { insured: boolean; eligible: number }) {
   const { t, fmt } = useLang()
   const h = t.benefits.home
   return (
@@ -23,7 +20,8 @@ export function BenefitsLink() {
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="text-[17px] leading-snug font-bold [&:lang(bn)]:text-[18px]">{h.title}</span>
-        <span className={`${smallText} text-ink-muted`}>{fill(h.body, { n: fmt.num(ELIGIBLE) })}</span>
+        <span className={`${smallText} text-ink-muted`}>{insured ? `${h.insured} ` : ''}
+          {fill(h.body, { n: fmt.num(eligible) })}</span>
       </span>
       <ChevronRight aria-hidden className="size-5 shrink-0 text-ink-muted" />
     </Link>
