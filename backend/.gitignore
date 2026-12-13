@@ -1,0 +1,10 @@
+node_modules
+dist
+/generated/prisma
+.data
+coverage
+# Keep secrets out of version control
+.env
+.env.*
+!.env.example
+*.log

@@ -1,0 +1,722 @@
+// Shohayok API schema. Catalog values (services, areas, tasks, schedules) are
+// validated strings so the API can use the same ids as the frontend
+// ('part-time', 'missed-call'); internal state machines use enums.
+// Columns ending in `Enc` hold AES-256-GCM ciphertext (see src/common/crypto.ts).
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  HOUSEHOLD
+  WORKER
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum Lang {
+  bn
+  en
+}
+
+enum OtpPurpose {
+  LOGIN
+  CONTRACT_ACCEPT
+}
+
+model User {
+  id             String     @id @default(cuid())
+  phone          String     @unique
+  role           Role?
+  status         UserStatus @default(ACTIVE)
+  language       Lang       @default(bn)
+  displayName    String?
+  consentVersion String?
+  consentAt      DateTime?
+  totpSecretEnc  String?
+  totpLastStep   Int?
+  synthetic      Boolean    @default(false)
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  sessions  Session[]
+  consents  Consent[]
+  household Household?
+  worker    Worker?
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  tokenHash     String    @unique
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mfaVerifiedAt DateTime?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  lastSeenAt    DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+
+  @@index([userId])
+}
+
+model OtpChallenge {
+  id         String     @id @default(cuid())
+  phone      String
+  purpose    OtpPurpose
+  contextId  String?
+  codeHash   String
+  attempts   Int        @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([phone, purpose, createdAt])
+}
+
+model Consent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version   String
+  role      Role
+  language  Lang
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Household {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nameBn            String
+  nameEn            String
+  areaId            String
+  addressEnc        String?
+  addressVerifiedAt DateTime?
+  synthetic         Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+
+  bookings      Booking[]
+  contracts     Contract[]
+  subscriptions Subscription[]
+  payments      Payment[]
+}
+
+enum WorkerStatus {
+  DRAFT
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum Badge {
+  bronze
+  silver
+  gold
+}
+
+enum Gender {
+  female
+  male
+}
+
+enum OnboardingChannel {
+  app
+  phone_call
+  assisted_centre
+}
+
+enum PayoutChannel {
+  bkash
+  nagad
+  dbbl
+}
+
+model Worker {
+  id                  String            @id @default(cuid())
+  userId              String            @unique
+  user                User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nameBn              String
+  nameEn              String
+  initials            String
+  gender              Gender
+  age                 Int
+  areaId              String
+  plateNo             Int               @unique @default(autoincrement())
+  services            String[]
+  languages           String[]
+  yearsExperience     Int
+  preferredStart      String            @default("08:00")
+  preferredEnd        String            @default("17:00")
+  expectedWage        Int
+  /** What she earned a month before joining, for the wage-increase impact metric. */
+  previousWage        Int?
+  availableFrom       DateTime          @db.Date
+  visibleFields       String[]
+  badge               Badge?
+  tier                Int               @default(1)
+  trustScore          Int               @default(0)
+  trustScorePrev      Int?
+  status              WorkerStatus      @default(DRAFT)
+  onboardingChannel   OnboardingChannel @default(app)
+  voiceOnboarded      Boolean           @default(false)
+  emergencyContactEnc String?
+  payoutChannel       PayoutChannel?
+  payoutAccountEnc    String?
+  walletBalance       Int               @default(0)
+  savingsBalance      Int               @default(0)
+  childrenInSchool    Int               @default(0)
+  isMother            Boolean           @default(false)
+  verifiedAt          DateTime?
+  synthetic           Boolean           @default(false)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  verifications   VerificationCase[]
+  contracts       Contract[]
+  shifts          Shift[]
+  reviews         Review[]
+  certificates    Certificate[]
+  lessonAttempts  LessonAttempt[]
+  payouts         Payout[]
+  payslips        Payslip[]
+  financeRequests FinanceRequest[]
+  hotlineCalls    HotlineCall[]
+  sosAlerts       SosAlert[]
+  benefitGrants   BenefitGrant[]
+  householdRates  HouseholdRating[]
+
+  @@index([status, areaId])
+}
+
+enum VerificationStatus {
+  auto_approved
+  needs_review
+  blocked_review
+  approved
+  rejected
+}
+
+model VerificationCase {
+  id                  String             @id @default(cuid())
+  code                String             @unique
+  workerId            String
+  worker              Worker             @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  documentType        String
+  status              VerificationStatus
+  nidHash             String?
+  nidEnc              String?
+  dobEnc              String?
+  parentNameEnc       String?
+  ocr                 Json
+  faceMatch           Float
+  liveness            Boolean
+  tamper              String
+  registry            String
+  age                 Int
+  duplicate           String
+  duplicateOfWorkerId String?
+  flags               Json
+  imageSha256         String[]
+  /** Which OCR / face-match provider produced the reads ("simulated" until a vendor is contracted). */
+  provider            String             @default("simulated")
+  policeClearanceAt   DateTime?
+  localReferenceAt    DateTime?
+  localReferenceEnc   String?
+  submittedAt         DateTime           @default(now())
+  decidedAt           DateTime?
+  decidedById         String?
+  decisionNote        String?
+  synthetic           Boolean            @default(false)
+
+  @@index([status])
+  @@index([nidHash])
+  @@index([workerId, submittedAt])
+}
+
+enum BookingStatus {
+  open
+  contracted
+  cancelled
+}
+
+model Booking {
+  id               String        @id @default(cuid())
+  householdId      String
+  household        Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  services         String[]
+  schedule         String
+  areaId           String
+  flat             String
+  tasks            String[]
+  hoursPerDay      Int
+  startTime        String
+  specialNeeds     String?
+  language         String
+  genderPreference String
+  fairLow          Int
+  fairMid          Int
+  fairHigh         Int
+  floor            Int
+  status           BookingStatus @default(open)
+  synthetic        Boolean       @default(false)
+  createdAt        DateTime      @default(now())
+
+  contracts Contract[]
+
+  @@index([householdId, createdAt])
+}
+
+enum ContractStatus {
+  draft
+  signed
+  active
+  ended
+  replaced
+  cancelled
+}
+
+model Contract {
+  id                   String         @id @default(cuid())
+  code                 String         @unique
+  bookingId            String
+  booking              Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  householdId          String
+  household            Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  workerId             String
+  worker               Worker         @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  wage                 Int
+  floor                Int
+  rangeLow             Int
+  rangeHigh            Int
+  startTime            String
+  endTime              String
+  duties               Json
+  leave                Json
+  notice               Json
+  trialDay             Boolean        @default(true)
+  replacementGuarantee Boolean        @default(true)
+  status               ContractStatus @default(draft)
+  householdAcceptedAt  DateTime?
+  workerAcceptedAt     DateTime?
+  activatedAt          DateTime?
+  startDate            DateTime?      @db.Date
+  endedAt              DateTime?
+  endReason            String?
+  synthetic            Boolean        @default(false)
+  createdAt            DateTime       @default(now())
+
+  shifts           Shift[]
+  payments         Payment[]
+  payslips         Payslip[]
+  reviews          Review[]
+  householdRatings HouseholdRating[]
+  subscription     Subscription?
+
+  @@unique([bookingId, workerId])
+  @@index([workerId, status])
+  @@index([householdId, status])
+}
+
+enum SubscriptionStatus {
+  pending
+  active
+  expired
+  cancelled
+}
+
+model Subscription {
+  id              String             @id @default(cuid())
+  householdId     String
+  household       Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  contractId      String?            @unique
+  contract        Contract?          @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  pricePerQuarter Int
+  welfareShare    Int
+  status          SubscriptionStatus @default(pending)
+  startsAt        DateTime?
+  endsAt          DateTime?
+  synthetic       Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+
+  payments Payment[]
+
+  @@index([householdId, status])
+}
+
+enum PaymentKind {
+  subscription
+  salary
+}
+
+enum PaymentMethod {
+  bkash
+  nagad
+  card
+  cash
+}
+
+enum PaymentStatus {
+  initiated
+  succeeded
+  failed
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  householdId    String
+  household      Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  contractId     String?
+  contract       Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  kind           PaymentKind
+  method         PaymentMethod
+  amount         Int
+  currency       String        @default("BDT")
+  status         PaymentStatus @default(initiated)
+  provider       String
+  providerRef    String        @unique
+  idempotencyKey String        @unique
+  period         String?
+  synthetic      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+  completedAt    DateTime?
+
+  payout Payout?
+}
+
+enum PayoutStatus {
+  pending
+  paid
+}
+
+model Payout {
+  id        String        @id @default(cuid())
+  workerId  String
+  worker    Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  paymentId String?       @unique
+  payment   Payment?      @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  amount    Int
+  channel   PayoutChannel
+  status    PayoutStatus
+  paidAt    DateTime?
+  synthetic Boolean       @default(false)
+  createdAt DateTime      @default(now())
+
+  @@index([workerId, createdAt])
+}
+
+model Payslip {
+  id            String   @id @default(cuid())
+  workerId      String
+  worker        Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  contractId    String
+  contract      Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  month         String
+  gross         Int
+  deductions    Int      @default(0)
+  net           Int
+  confirmedDays Int
+  synthetic     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  @@unique([contractId, month])
+  @@index([workerId, month])
+}
+
+model Shift {
+  id                  String    @id @default(cuid())
+  contractId          String
+  contract            Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  workerId            String
+  worker              Worker    @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  date                DateTime  @db.Date
+  start               String
+  end                 String
+  checkInAt           DateTime?
+  checkInMethod       String?
+  checkInLat          Float?
+  checkInLng          Float?
+  checkOutAt          DateTime?
+  checkOutMethod      String?
+  checkOutLat         Float?
+  checkOutLng         Float?
+  codeAttempts        Int       @default(0)
+  confirmationChannel String?
+  confirmationResult  String?
+  confirmationAt      DateTime?
+  voiceNote           String?
+  welfarePaid         Boolean?
+  welfareSafe         Boolean?
+  overtimeAlertAt     DateTime?
+  householdRating     Int?
+  ratedAt             DateTime?
+  synthetic           Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+
+  @@unique([contractId, date])
+  @@index([workerId, date])
+  @@index([date])
+}
+
+model HotlineCall {
+  id                String   @id @default(cuid())
+  workerId          String?
+  worker            Worker?  @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  callerPhoneMasked String
+  source            String
+  scenario          String?
+  keys              String[]
+  key               String
+  transcript        String?
+  sentiment         String?
+  distress          String?
+  topics            String[]
+  handoff           Boolean
+  welfarePaid       Boolean?
+  welfareSafe       Boolean?
+  outcome           Json
+  shiftId           String?
+  caseId            String?
+  providerCallId    String?  @unique
+  synthetic         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+enum AlertStatus {
+  open
+  handled
+}
+
+model SosAlert {
+  id                         String      @id @default(cuid())
+  code                       String      @unique
+  workerId                   String
+  worker                     Worker      @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  source                     String
+  shiftId                    String?
+  areaId                     String?
+  /** Location only at the moment of an SOS, and only with consent. */
+  lat                        Float?
+  lng                        Float?
+  status                     AlertStatus @default(open)
+  assignedToId               String?
+  handledAt                  DateTime?
+  emergencyContactNotifiedAt DateTime?
+  synthetic                  Boolean     @default(false)
+  createdAt                  DateTime    @default(now())
+
+  @@index([status, createdAt])
+}
+
+model SafetyAlert {
+  id           String      @id @default(cuid())
+  kind         String
+  shiftId      String?
+  workerId     String?
+  detail       Json
+  severity     String
+  status       AlertStatus @default(open)
+  resolvedById String?
+  resolvedAt   DateTime?
+  createdAt    DateTime    @default(now())
+
+  @@unique([kind, shiftId])
+  @@index([status, createdAt])
+}
+
+enum ReviewStatus {
+  published
+  flagged
+  removed
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  workerId    String
+  worker      Worker       @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  contractId  String?
+  contract    Contract?    @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  householdId String?
+  authorBn    String
+  authorEn    String
+  rating      Int
+  textBn      String
+  textEn      String
+  date        DateTime     @db.Date
+  status      ReviewStatus @default(published)
+  flagReason  Json?
+  appealedAt  DateTime?
+  appealText  String?
+  decidedById String?
+  decidedAt   DateTime?
+  synthetic   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+
+  @@index([workerId, date])
+  @@index([status])
+}
+
+model HouseholdRating {
+  id         String   @id @default(cuid())
+  contractId String
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  workerId   String
+  worker     Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  safe       Boolean
+  respectful Boolean
+  paysOnTime Boolean
+  rating     Int
+  month      String
+  createdAt  DateTime @default(now())
+
+  @@unique([contractId, month])
+}
+
+model LessonAttempt {
+  id        String   @id @default(cuid())
+  workerId  String
+  worker    Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  lessonId  String
+  score     Int
+  passed    Boolean
+  createdAt DateTime @default(now())
+
+  @@index([workerId, lessonId])
+}
+
+model Certificate {
+  id        String   @id @default(cuid())
+  workerId  String
+  worker    Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  lessonId  String?
+  titleBn   String
+  titleEn   String
+  synthetic Boolean  @default(false)
+  issuedAt  DateTime @default(now())
+
+  @@unique([workerId, lessonId])
+}
+
+enum FinanceKind {
+  advance
+  loan
+}
+
+enum FinanceStatus {
+  pending
+  approved
+  rejected
+  repaid
+}
+
+model FinanceRequest {
+  id              String        @id @default(cuid())
+  workerId        String
+  worker          Worker        @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  kind            FinanceKind
+  amount          Int
+  consentToDeduct Boolean
+  status          FinanceStatus @default(pending)
+  decidedById     String?
+  decidedAt       DateTime?
+  note            String?
+  synthetic       Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  @@index([workerId, createdAt])
+  @@index([status])
+}
+
+model BenefitGrant {
+  id        String   @id @default(cuid())
+  workerId  String
+  worker    Worker   @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  kind      String
+  amount    Int      @default(0)
+  synthetic Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([kind, createdAt])
+}
+
+enum CaseStatus {
+  open
+  in_progress
+  resolved
+}
+
+model SupportCase {
+  id               String     @id @default(cuid())
+  code             String     @unique
+  openedById       String?
+  workerId         String?
+  householdId      String?
+  type             String
+  descriptionEnc   String?
+  ownerBn          String
+  ownerEn          String
+  status           CaseStatus @default(open)
+  priority         String
+  deadline         DateTime
+  source           String
+  ivrScenario      String?
+  legalAidReferred Boolean    @default(false)
+  /** The other party is not told who raised it. */
+  anonymous        Boolean    @default(false)
+  contractId       String?
+  synthetic        Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  resolvedAt       DateTime?
+
+  @@index([openedById, createdAt])
+  @@index([status])
+}
+
+model CallbackRequest {
+  id            String   @id @default(cuid())
+  phoneEnc      String
+  phoneMasked   String
+  preferredTime String
+  status        String   @default("open")
+  createdAt     DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorRole  Role?
+  action     String
+  targetType String?
+  targetId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model Counter {
+  key   String @id
+  value Int
+}
