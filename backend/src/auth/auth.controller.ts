@@ -55,9 +55,10 @@ export class AuthController {
   @HttpCode(202)
   @RateLimit({ name: 'otp-request-ip', limit: 10, windowSec: 600 })
   async requestOtp(@Body(new ZodPipe(RequestOtp)) body: z.infer<typeof RequestOtp>) {
-    const existing = await this.prisma.user.findUnique({ where: { phone: body.phone }, select: { role: true } })
+    const existing = await this.prisma.user.findUnique({ where: { phone: body.phone }, select: { role: true, synthetic: true } })
     const result = await this.otp.issue(body.phone, 'LOGIN', {
       allowDemo: existing?.role !== 'ADMIN',
+      synthetic: existing?.synthetic ?? false,
       message: (code) => `Shohayok code: ${code}. Valid 5 minutes. Never share it. / শোহায়ক কোড: ${code}। কাউকে বলবেন না।`,
     })
     return { sent: true, ...result }

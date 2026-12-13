@@ -30,7 +30,7 @@ export class OtpService {
    * Issues a code. In demo mode the code is also returned so the screen can show it,
    * except to admin accounts, whose codes only ever travel by SMS.
    */
-  async issue(phone: string, purpose: OtpPurpose, opts: { contextId?: string; allowDemo: boolean; message: (code: string) => string }): Promise<{ expiresInSec: number; demoCode?: string }> {
+  async issue(phone: string, purpose: OtpPurpose, opts: { contextId?: string; allowDemo: boolean; synthetic?: boolean; message: (code: string) => string }): Promise<{ expiresInSec: number; demoCode?: string }> {
     const now = this.clock.now()
     const hourAgo = new Date(now.getTime() - 3_600_000)
     const recent = await this.prisma.otpChallenge.findMany({
@@ -52,7 +52,8 @@ export class OtpService {
     })
 
     const showOnScreen = this.config.DEMO_MODE && opts.allowDemo
-    if (!showOnScreen) await this.sms.send(phone, opts.message(code))
+    // Synthetic demo accounts use made-up numbers: never text them, they may belong to someone.
+    if (!showOnScreen && !opts.synthetic) await this.sms.send(phone, opts.message(code))
     return { expiresInSec: OTP_POLICY.ttlMs / 1000, ...(showOnScreen ? { demoCode: code } : {}) }
   }
 
