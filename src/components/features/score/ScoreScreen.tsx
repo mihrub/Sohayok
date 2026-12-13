@@ -26,9 +26,8 @@ export function ScoreScreen({ me, score, lessons }: Props) {
   const [quizFor, setQuizFor] = useState<Lesson['id'] | null>(null)
   const [quizOpen, setQuizOpen] = useState(false)
 
-  // The course the API suggests for her next tier; with none left, the course need is met.
+  // The course the API suggests for her next tier; null once every course is done.
   const course = score.suggestion
-  const courseDone = course === null || (lessons.find((l) => l.id === course)?.completed ?? false)
   // The plate shows the tier and rating the score was computed with.
   const worker = { ...me, tier: score.tier, rating: score.rating }
 
@@ -43,7 +42,7 @@ export function ScoreScreen({ me, score, lessons }: Props) {
     <div className={`${screenRoot} gap-6`}>
       <Col>
         <ScoreHero worker={worker} before={score.before} after={score.after} />
-        <TierLadder worker={worker} tiers={score.tiers} nextStep={score.nextStep} courseDone={courseDone} onGoToCourse={goToCourse} />
+        <TierLadder worker={worker} tiers={score.tiers} nextStep={score.nextStep} confirmedShifts={score.confirmedShifts} course={lessons.find((l) => l.id === course)?.title ?? null} onGoToCourse={goToCourse} />
       </Col>
 
       <Col side>

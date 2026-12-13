@@ -13,8 +13,9 @@ type Props = {
   worker: Worker
   tiers: TierInfo[]
   nextStep: Localized
-  /** The Tier 3 course is done (after the quiz). */
-  courseDone: boolean
+  confirmedShifts: number
+  /** The course the API suggests next, or null when every course is done. */
+  course: Localized | null
   onGoToCourse: () => void
 }
 
@@ -22,10 +23,14 @@ type Props = {
  * The career ladder, Tier 1 to Tier 3: done, where she is, and what the next
  * rung needs. Each rung shows its pay as a target, never a promise.
  */
-export function TierLadder({ worker, tiers, nextStep, courseDone, onGoToCourse }: Props) {
+export function TierLadder({ worker, tiers, nextStep, confirmedShifts, course, onGoToCourse }: Props) {
   const { t, pick, fmt, lang } = useLang()
   const l = t.score.ladder
-  const ratingOk = worker.rating >= 4.8
+  const courseDone = course === null
+  // The API's rule (backend/src/domain/reputation.ts): Tier 2 is 4.5+ over 60 confirmed shifts; Tier 3 adds 4.8+ and training.
+  const nextRung = worker.tier + 1
+  const minRating = nextRung === 3 ? 4.8 : 4.5
+  const yourRating = fill(l.ratingYours, { rating: digits(worker.rating.toFixed(1), lang) })
   const stateOf = (tier: number): RungState => (tier < worker.tier ? 'done' : tier === worker.tier ? 'reached' : 'locked')
 
   return (
@@ -79,19 +84,18 @@ export function TierLadder({ worker, tiers, nextStep, courseDone, onGoToCourse }
                   </p>
                 </div>
 
-                {state === 'locked' ? (
+                {tier.tier === nextRung ? (
                   <div className="mt-1 grid gap-3 rounded-xl border-2 border-dashed border-marigold-700/55 bg-marigold/10 p-3">
-                    <p className="text-[16px] leading-snug font-bold text-ink [&:lang(bn)]:text-[17px]">{courseDone ? l.needs : pick(nextStep)}</p>
-                    <ul aria-label={l.needs} className="grid gap-2">
-                      <Need ok={ratingOk} label={l.rating} meta={fill(l.ratingYours, { rating: digits(worker.rating.toFixed(1), lang) })} />
-                      <Need ok={courseDone} label={l.course} meta={courseDone ? l.courseDone : l.courseTodo} />
+                    <p className="text-[16px] leading-snug font-bold text-ink [&:lang(bn)]:text-[17px]">{pick(nextStep)}</p>
+                    <ul aria-label={fill(l.needs, { n: fmt.num(nextRung) })} className="grid gap-2">
+                      <Need ok={worker.rating >= minRating} label={fill(l.rating, { rating: digits(minRating.toFixed(1), lang) })} meta={yourRating} />
+                      {nextRung === 3 ? (
+                        <Need ok={courseDone} label={l.course} meta={course ? fill(l.courseNext, { course: pick(course) }) : l.courseDone} />
+                      ) : (
+                        <Need ok={confirmedShifts >= 60} label={fill(l.shifts, { n: fmt.num(60) })} meta={fill(l.shiftsYours, { n: fmt.num(confirmedShifts) })} />
+                      )}
                     </ul>
-                    {courseDone ? (
-                      <p role="status" className={`${smallText} flex items-start gap-2 rounded-lg bg-ok/10 px-2.5 py-2 font-semibold text-ok-700`}>
-                        <CircleCheck aria-hidden className="mt-0.5 size-[18px] shrink-0" />
-                        {l.ready}
-                      </p>
-                    ) : (
+                    {nextRung !== 3 || courseDone ? null : (
                       <Button variant="secondary" className="w-full" onClick={onGoToCourse}>
                         <ArrowDown aria-hidden />
                         {l.cta}
