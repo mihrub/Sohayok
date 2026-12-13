@@ -1,18 +1,18 @@
 'use client'
 
-import { Check, House, Shield, Wrench, type LucideIcon } from 'lucide-react'
+import { Check, House, Wrench, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useLang } from '@/i18n/LanguageProvider'
 
-export type Role = 'household' | 'worker' | 'admin'
-export const ROLES: readonly Role[] = ['household', 'worker', 'admin']
-export const ROLE_HOME: Record<Role, string> = { household: '/app', worker: '/partner/join', admin: '/admin' }
+/** The two sides a person can pick. Admins are made on the server and are never offered here. */
+export type Role = 'household' | 'worker'
+export const ROLES: readonly Role[] = ['household', 'worker']
 
-const icons: Record<Role, LucideIcon> = { household: House, worker: Wrench, admin: Shield }
+const icons: Record<Role, LucideIcon> = { household: House, worker: Wrench }
 
-type Props = { role: Role | null; onSelect: (r: Role) => void; onContinue: () => void }
+type Props = { role: Role | null; busy?: boolean; onSelect: (r: Role) => void; onContinue: () => void }
 
-export function RoleStep({ role, onSelect, onContinue }: Props) {
+export function RoleStep({ role, busy = false, onSelect, onContinue }: Props) {
   const { t } = useLang()
   const c = t.login.role
   return (
@@ -54,7 +54,7 @@ export function RoleStep({ role, onSelect, onContinue }: Props) {
           )
         })}
       </div>
-      <Button size="lg" className="w-full" disabled={role === null} onClick={onContinue}>
+      <Button size="lg" className="w-full" disabled={role === null || busy} onClick={onContinue}>
         {c.continue}
       </Button>
     </div>

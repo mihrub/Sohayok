@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/Button'
 import { useLang } from '@/i18n/LanguageProvider'
 import type { Role } from './RoleStep'
 
-type Props = { role: Role; onAgree: () => void; onDecline: () => void }
+type Props = { role: Role; busy?: boolean; error?: string; onAgree: () => void; onDecline: () => void }
 
-export function ConsentStep({ role, onAgree, onDecline }: Props) {
+export function ConsentStep({ role, busy = false, error, onAgree, onDecline }: Props) {
   const { t } = useLang()
   const c = t.login.consent
-  // The NID line only applies to workers; households and admins never share one.
+  // The NID line only applies to workers; households never share one.
   const items = c.items.filter((_, i) => i !== 1 || role === 'worker')
   return (
     <div className="grid gap-4 md:gap-5">
@@ -30,11 +30,16 @@ export function ConsentStep({ role, onAgree, onDecline }: Props) {
           {c.languageName}
         </span>
       </p>
+      {error ? (
+        <p role="alert" className="text-sm font-medium text-alert-700">
+          {error}
+        </p>
+      ) : null}
       <div className="grid gap-2.5">
-        <Button size="lg" className="w-full" onClick={onAgree}>
+        <Button size="lg" className="w-full" disabled={busy} onClick={onAgree}>
           {c.agree}
         </Button>
-        <Button variant="ghost" className="w-full" onClick={onDecline}>
+        <Button variant="ghost" className="w-full" disabled={busy} onClick={onDecline}>
           {c.notNow}
         </Button>
       </div>
