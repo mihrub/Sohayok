@@ -57,10 +57,14 @@ export type DistressResult = {
   evidence: string[]
 }
 
-const POSITIVE = [
-  /ভালো/, /খুশি/, /ধন্যবাদ/, /সব\s*ঠিক/, /আলহামদুলিল্লাহ/, /চমৎকার/, /যত্ন/, /ঝকঝক/, /ধৈর্য/, /সময়মতো/, /নিখুঁত/, /সুস্বাদু/, /গোছানো/,
-  /\b(good|fine|happy|thank(s| you)|great|kind|ok(ay)?|wonderful|excellent|careful|caring|patient|spotless|tidy|on\s+time|precise|attentive|tasty|calm|clean)\b/i,
-]
+const POSITIVE_BN = [/ভালো/, /খুশি/, /ধন্যবাদ/, /সব\s*ঠিক/, /আলহামদুলিল্লাহ/, /চমৎকার/, /যত্ন/, /ঝকঝক/, /ধৈর্য/, /সময়মতো/, /নিখুঁত/, /সুস্বাদু/, /গোছানো/]
+const POSITIVE_EN = /\b(good|fine|happy|thank(?:s| you)|great|kind|ok(?:ay)?|wonderful|excellent|careful|caring|patient|spotless|tidy|on\s+time|precise|attentive|tasty|calm|clean)\b/gi
+
+/** Distinct praise words, counted the same way in both languages so neither scores higher. */
+function countPositives(input: string): number {
+  const en = new Set((input.match(POSITIVE_EN) ?? []).map((w) => w.toLowerCase().replace(/\s+/g, ' ')))
+  return POSITIVE_BN.filter((p) => p.test(input)).length + en.size
+}
 const NEGATION_EN = /\b(not|never|no)\s+(good|fine|happy|ok(ay)?)\b/i
 const NEGATION_BN = /(ভালো|ঠিক)\s*(না|নয়|নেই)/
 
@@ -85,7 +89,7 @@ export function classify(text: string): DistressResult {
   const intense = INTENSIFIERS.some((p) => p.test(input))
   if (intense && points > 0) points += 1
   const negated = NEGATION_EN.test(input) || NEGATION_BN.test(input)
-  const positives = negated ? 0 : POSITIVE.filter((p) => p.test(input)).length
+  const positives = negated ? 0 : countPositives(input)
 
   const danger = topics.some((t) => t === 'safety' || t === 'abuse' || t === 'harassment')
   const distress: Distress = danger || points >= 6 ? 'high' : points >= 2 || negated ? 'medium' : 'low'
