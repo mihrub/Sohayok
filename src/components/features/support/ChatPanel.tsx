@@ -4,9 +4,12 @@ import { useEffect, useRef } from 'react'
 import { ClipboardPen, UserRoundCheck, UsersRound } from 'lucide-react'
 import { Rosette } from '@/components/brand/Ornament'
 import { useLang } from '@/i18n/LanguageProvider'
-import { AGENT, CHIP_TEXT, type Chip, type Turn } from './chat'
+import type { Localized } from '@/types/domain'
+import { CHIP_TEXT, type Chip, type Turn } from './chat'
 
 type Props = {
+  /** The support person who answers a request. */
+  agent: Localized
   turns: Turn[]
   chips: Chip[]
   typing: Turn['from'] | null
@@ -16,7 +19,7 @@ type Props = {
 const bubbleText = 'text-[16px] leading-relaxed [&:lang(bn)]:text-[17px]'
 
 /** The scripted chat: a log of bubbles (assistant, you, the person who joins) and the quick replies under it. */
-export function ChatPanel({ turns, chips, typing, onTap }: Props) {
+export function ChatPanel({ agent, turns, chips, typing, onTap }: Props) {
   const { t, pick } = useLang()
   const c = t.support.chat
   const logRef = useRef<HTMLDivElement>(null)
@@ -50,11 +53,11 @@ export function ChatPanel({ turns, chips, typing, onTap }: Props) {
         className="grid max-h-[26rem] content-start gap-3 overflow-y-auto overscroll-contain bg-tin px-3.5 py-4"
       >
         {turns.map((turn) => (
-          <Bubble key={turn.id} turn={turn} />
+          <Bubble key={turn.id} turn={turn} agent={agent} />
         ))}
         {typing ? (
           <div className={`flex items-end gap-2 ${typing === 'user' ? 'justify-end' : ''}`}>
-            {typing === 'agent' ? <AgentMark /> : <BotMark small />}
+            {typing === 'agent' ? <AgentMark name={agent} /> : <BotMark small />}
             <span className="inline-flex h-10 items-center gap-1 rounded-2xl rounded-bl-md border border-tin-300 bg-tin-50 px-3.5">
               <span className="sr-only">{c.typing}</span>
               {[0, 1, 2].map((i) => (
@@ -80,7 +83,7 @@ export function ChatPanel({ turns, chips, typing, onTap }: Props) {
   )
 }
 
-function Bubble({ turn }: { turn: Turn }) {
+function Bubble({ turn, agent: name }: { turn: Turn; agent: Localized }) {
   const { t, pick } = useLang()
   const c = t.support.chat
   const text = pick(turn.text)
@@ -102,12 +105,12 @@ function Bubble({ turn }: { turn: Turn }) {
   const agent = turn.from === 'agent'
   return (
     <div className="flex items-end gap-2">
-      {agent ? <AgentMark /> : <BotMark small />}
+      {agent ? <AgentMark name={name} /> : <BotMark small />}
       <div
         className={`grid max-w-[85%] gap-0.5 rounded-2xl rounded-bl-md border px-3.5 py-2 ${agent ? 'border-sky/45 bg-sky/12' : 'border-tin-300 bg-tin-50'}`}
       >
         <span className={`text-[12.5px] font-bold [&:lang(bn)]:text-[13.5px] ${agent ? 'text-sky-700' : 'text-ink-muted'}`}>
-          {agent ? `${pick(AGENT)} · ${c.person}` : c.bot}
+          {agent ? `${pick(name)} · ${c.person}` : c.bot}
         </span>
         <p className={bubbleText}>{text}</p>
       </div>
@@ -116,7 +119,7 @@ function Bubble({ turn }: { turn: Turn }) {
 }
 
 function ChipButton({ chip, label, onTap }: { chip: Chip; label: string; onTap: (c: Chip) => void }) {
-  const person = chip === 'human' || chip === 'talkAgent'
+  const person = chip === 'human'
   const form = chip === 'openForm'
   const Icon = person ? UsersRound : form ? ClipboardPen : null
   return (
@@ -145,11 +148,11 @@ function BotMark({ small = false }: { small?: boolean }) {
   )
 }
 
-function AgentMark() {
+function AgentMark({ name }: { name: Localized }) {
   const { pick } = useLang()
   return (
     <span aria-hidden className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-700 text-[13px] font-bold text-tin-50">
-      {Array.from(pick(AGENT))[0]}
+      {Array.from(pick(name))[0]}
     </span>
   )
 }

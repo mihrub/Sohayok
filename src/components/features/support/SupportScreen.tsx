@@ -3,30 +3,24 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { ArrowDown, Landmark, PhoneCall, Scale, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
-import { Col, DEMO_TODAY, ScreenHeading, dateLabel } from '@/components/features/booking/parts'
+import { Col, ScreenHeading, dateLabel } from '@/components/features/booking/parts'
 import { digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
-import { getCases, type Localized } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { bn } from '@/i18n/messages/bn'
-import { en } from '@/i18n/messages/en'
-import { AGENT, useSupportChat } from './chat'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { SupportCase, SupportFacts } from '@/types/api'
+import { useSupportChat } from './chat'
 import { ChatPanel } from './ChatPanel'
 import { CaseTracker, type TrackedCase } from './CaseTracker'
 import { GrievanceForm, type GrievanceType } from './GrievanceForm'
 
-const CASES = getCases()
+const CASE_ID = /^[A-Z]{1,4}-\d{1,6}$/
 
-/** A new case's reply deadline: three days from the demo today. */
-function inThreeDays(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d + 3)).toISOString().slice(0, 10)
-}
-
-/** The case to ring: `?case=C-1042` or `#C-1042`, if it is one of hers. */
+/** The case to ring: `?case=C-1042` or `#C-1042`. It is only ringed if it is one of hers. */
 function caseFromUrl(): string | null {
   const q = new URLSearchParams(window.location.search).get('case') ?? decodeURIComponent(window.location.hash.slice(1)).replace(/^case-/, '')
-  return CASES.some((c) => c.id === q) ? q : null
+  return CASE_ID.test(q) ? q : null
 }
 const onHash = (cb: () => void) => {
   window.addEventListener('hashchange', cb)
@@ -38,15 +32,23 @@ const onHash = (cb: () => void) => {
  * person and a deadline each, and free legal aid. A person is one tap away
  * throughout: the dock keeps "Talk to a person" and the hotline in reach.
  */
-export function SupportScreen() {
+export function SupportScreen({ facts, cases: initial }: { facts: SupportFacts; cases: SupportCase[] }) {
   const { t, lang, pick } = useLang()
   const s = t.support
-  const [cases, setCases] = useState<TrackedCase[]>(CASES)
+  const [cases, setCases] = useState<TrackedCase[]>(initial)
   const focus = useSyncExternalStore(onHash, caseFromUrl, () => null)
   const [type, setType] = useState<GrievanceType | null>(null)
-  const [referral, setReferral] = useState(false)
+  const [referral, setReferral] = useState<SupportCase | null>(null)
+  const [referring, setReferring] = useState(false)
+  const [referralError, setReferralError] = useState<string | null>(null)
   const formHeading = useRef<HTMLHeadingElement>(null)
-  const seq = useRef(1043)
+
+  /** Opens a case, puts it first in her list, and returns it. Throws when the API says no. */
+  const openCase = useCallback(async (kind: GrievanceType, details: string, anonymous = false) => {
+    const c = await api.post<SupportCase>('/support/cases', { type: kind, details, anonymous })
+    setCases((all) => [{ ...c, fresh: true }, ...all.map((x) => ({ ...x, fresh: false }))])
+    return c
+  }, [])
 
   const openForm = useCallback(() => {
     setType('unpaid')
@@ -55,27 +57,42 @@ export function SupportScreen() {
     formHeading.current?.focus({ preventScroll: true })
   }, [])
 
-  const chat = useSupportChat({ onOpenForm: openForm })
+  const chat = useSupportChat({ facts, onOpenForm: openForm, openCase })
 
   const talk = () => {
     chat.human()
     document.getElementById('chat-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const create = ({ type: kind, anonymous }: { type: GrievanceType; details: string; anonymous: boolean }) => {
-    const id = `C-${seq.current++}`
-    const label: Localized = { bn: bn.support.form.types[kind], en: en.support.form.types[kind] }
-    const fresh: TrackedCase = { id, type: label, owner: AGENT, status: 'open', deadline: inThreeDays(DEMO_TODAY), anonymous, fresh: true }
-    setCases((all) => [fresh, ...all.map((c) => ({ ...c, fresh: false }))])
+  const create = async ({ type: kind, details, anonymous }: { type: GrievanceType; details: string; anonymous: boolean }) => {
+    let c: SupportCase
+    try {
+      c = await openCase(kind, details, anonymous)
+    } catch (err) {
+      return errorText(err, t, lang)
+    }
     setType(null)
-    toast.success(fill(s.form.sent, { id: digits(id, lang) }), {
-      description: fill(s.form.sentDetail, { owner: pick(AGENT), date: dateLabel(fresh.deadline, lang, { year: false }) }),
+    toast.success(fill(s.form.sent, { id: digits(c.id, lang) }), {
+      description: fill(s.form.sentDetail, { owner: pick(c.owner), date: dateLabel(c.deadline, lang, { year: false }) }),
     })
     requestAnimationFrame(() => {
-      const row = document.getElementById(`case-${id}`)
+      const row = document.getElementById(`case-${c.id}`)
       row?.scrollIntoView({ block: 'center' })
       row?.focus({ preventScroll: true })
     })
+    return null
+  }
+
+  const refer = async () => {
+    setReferring(true)
+    setReferralError(null)
+    try {
+      setReferral(await openCase('other', s.legal.details))
+    } catch (err) {
+      setReferralError(errorText(err, t, lang))
+    } finally {
+      setReferring(false)
+    }
   }
 
   const focused = cases.find((c) => c.id === focus)
@@ -89,10 +106,12 @@ export function SupportScreen() {
           aria-labelledby="case-banner"
           className="surface-dark grid gap-2 rounded-2xl bg-green-900 bg-[radial-gradient(120%_80%_at_50%_0%,var(--color-green-800),var(--color-green-900)_70%)] p-4 shadow-card"
         >
-          <p className="flex items-center gap-1.5 text-[14px] font-semibold text-tin/85 [&:lang(bn)]:text-[15px]">
-            <PhoneCall aria-hidden className="size-4 text-marigold" />
-            {s.caseBanner.from}
-          </p>
+          {focused.ivrScenario ? (
+            <p className="flex items-center gap-1.5 text-[14px] font-semibold text-tin/85 [&:lang(bn)]:text-[15px]">
+              <PhoneCall aria-hidden className="size-4 text-marigold" />
+              {s.caseBanner.from}
+            </p>
+          ) : null}
           <h2 id="case-banner" className="text-[1.25rem] leading-snug font-bold text-tin-50">
             {fill(s.caseBanner.title, { id: digits(focused.id, lang) })}
             <span className="block text-[16px] font-semibold text-marigold [&:lang(bn)]:text-[17px]">{pick(focused.type)}</span>
@@ -111,7 +130,7 @@ export function SupportScreen() {
       ) : null}
 
       <Col>
-      <ChatPanel turns={chat.turns} chips={chat.chips} typing={chat.typing} onTap={chat.tap} />
+      <ChatPanel agent={facts.agent} turns={chat.turns} chips={chat.chips} typing={chat.typing} onTap={chat.tap} />
 
       </Col>
 
@@ -141,12 +160,19 @@ export function SupportScreen() {
         </div>
         {referral ? (
           <p role="status" className="rounded-xl bg-ok/10 px-3.5 py-3 text-[15px] leading-snug font-semibold text-ok-700 [&:lang(bn)]:text-[16px]">
-            {s.legal.sent}
+            {fill(s.legal.sent, { id: digits(referral.id, lang), owner: pick(referral.owner), date: dateLabel(referral.deadline, lang, { year: false }) })}
           </p>
         ) : (
-          <Button variant="secondary" onClick={() => setReferral(true)}>
-            {s.legal.ask}
-          </Button>
+          <>
+            {referralError ? (
+              <p role="alert" className="text-[15px] leading-snug font-semibold text-alert-700 [&:lang(bn)]:text-[16px]">
+                {referralError}
+              </p>
+            ) : null}
+            <Button variant="secondary" disabled={referring} onClick={() => void refer()}>
+              {s.legal.ask}
+            </Button>
+          </>
         )}
       </section>
 

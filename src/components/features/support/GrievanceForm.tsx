@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState, type FormEvent, type Ref } from 'react'
-import { Banknote, Check, House, MessageCircleMore, ShieldAlert, Send, type LucideIcon } from 'lucide-react'
+import { Banknote, Check, House, LoaderCircle, MessageCircleMore, ShieldAlert, Send, type LucideIcon } from 'lucide-react'
 import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { inputClass } from '@/components/ui/Field'
@@ -18,7 +18,8 @@ const TYPES: { id: GrievanceType; icon: LucideIcon }[] = [
 type Props = {
   type: GrievanceType | null
   onType: (t: GrievanceType) => void
-  onSubmit: (v: { type: GrievanceType; details: string; anonymous: boolean }) => void
+  /** Sends the complaint; resolves with why it failed, or null once it is open. */
+  onSubmit: (v: { type: GrievanceType; details: string; anonymous: boolean }) => Promise<string | null>
   headingRef?: Ref<HTMLHeadingElement>
 }
 
@@ -29,16 +30,23 @@ export function GrievanceForm({ type, onType, onSubmit, headingRef }: Props) {
   const [details, setDetails] = useState('')
   const [anonymous, setAnonymous] = useState(false)
   const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState<string | null>(null)
   const id = useId()
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
     if (!type) {
       setError(true)
       document.querySelector<HTMLInputElement>(`input[name="${id}-type"]`)?.focus()
       return
     }
-    onSubmit({ type, details: details.trim(), anonymous })
+    setBusy(true)
+    setFailed(null)
+    const why = await onSubmit({ type, details: details.trim(), anonymous })
+    setBusy(false)
+    if (why) return setFailed(why)
     setDetails('')
     setAnonymous(false)
     setError(false)
@@ -51,7 +59,7 @@ export function GrievanceForm({ type, onType, onSubmit, headingRef }: Props) {
       </h2>
       <p className="mt-0.5 text-[14.5px] leading-snug text-ink-muted [&:lang(bn)]:text-[15.5px]">{f.lede}</p>
 
-      <form noValidate onSubmit={submit} className="mt-4 grid gap-5">
+      <form noValidate onSubmit={(e) => void submit(e)} className="mt-4 grid gap-5">
         <fieldset aria-describedby={error ? `${id}-error` : undefined}>
           <legend className="mb-2 text-[15px] leading-snug font-semibold [&:lang(bn)]:text-[16px]">{f.type}</legend>
           <div className="grid grid-cols-2 gap-2">
@@ -146,8 +154,13 @@ export function GrievanceForm({ type, onType, onSubmit, headingRef }: Props) {
           </button>
         </div>
 
-        <Button type="submit" size="lg" className="w-full">
-          <Send aria-hidden />
+        {failed ? (
+          <p role="alert" className="text-[15px] leading-snug font-semibold text-alert-700 [&:lang(bn)]:text-[16px]">
+            {failed}
+          </p>
+        ) : null}
+        <Button type="submit" size="lg" className="w-full" disabled={busy}>
+          {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : <Send aria-hidden />}
           {f.submit}
         </Button>
       </form>
