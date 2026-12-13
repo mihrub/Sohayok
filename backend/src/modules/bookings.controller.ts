@@ -149,8 +149,10 @@ export class BookingsController {
   async matches(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Query(new ZodPipe(ExcludeQuery)) q: z.infer<typeof ExcludeQuery>) {
     const b = await this.ownBooking(auth, id)
     const exclude = (q.exclude ?? '').split(',').filter((x) => IdSchema.safeParse(x).success).slice(0, 20)
+    // Narrowed in SQL to people who offer at least one of the services (and match a gender
+    // preference), so the shortlist stays fast as the pool grows.
     const pool = await this.prisma.worker.findMany({
-      where: { status: 'ACTIVE', badge: { not: null } },
+      where: { status: 'ACTIVE', badge: { not: null }, services: { hasSome: b.services }, ...(b.genderPreference === 'female' || b.genderPreference === 'male' ? { gender: b.genderPreference } : {}) },
       include: { contracts: { where: { status: { in: ['active', 'signed'] } }, select: { startTime: true, endTime: true, householdId: true } } },
     })
     const stats = await this.workers.stats(pool.map((w) => w.id))

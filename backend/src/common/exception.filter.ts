@@ -35,7 +35,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       body = { code: exception.code, message: (exception.getResponse() as Body).message, ...(exception.details ? { details: exception.details } : {}) }
     } else if (exception instanceof HttpException) {
       status = exception.getStatus()
-      body = BY_STATUS[status] ?? (status < 500 ? BY_STATUS[400] : body)
+      // Nest wraps body-parser errors; the original (with its type) is the cause.
+      const cause = (exception as { cause?: { type?: string } }).cause
+      body = cause?.type === 'entity.parse.failed' ? { code: 'invalid_json', message: 'The request body is not valid JSON.' } : (BY_STATUS[status] ?? (status < 500 ? BY_STATUS[400] : body))
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       if (exception.code === 'P2002') {
         status = 409

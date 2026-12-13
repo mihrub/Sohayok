@@ -132,8 +132,11 @@ export class AuthController {
     const fail = async () => {
       const key = `mfa-fail:${auth.sessionId}`
       const n = (this.mfaFailures.get(key) ?? 0) + 1
+      // Pending sessions live 10 minutes, so this map stays small; the cap is a backstop.
+      if (this.mfaFailures.size > 10_000) this.mfaFailures.clear()
       this.mfaFailures.set(key, n)
       if (n >= 5) {
+        this.mfaFailures.delete(key)
         await this.sessions.revoke(auth.sessionId)
         this.sessions.clearCookie(res)
       }
