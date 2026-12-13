@@ -6,7 +6,6 @@ import { useLang } from '@/i18n/LanguageProvider'
 import { toBanglaDigits } from '@/i18n/format'
 import { inputClass } from './Field'
 
-export const DEMO_OTP = '482913'
 export const OTP_LENGTH = 6
 const AUTOFILL_MS = 800
 
@@ -19,22 +18,22 @@ type OtpInputProps = {
   invalid?: boolean
   describedBy?: string
   /**
-   * Called once, AUTOFILL_MS after mount: `true` when the demo code was filled
+   * Called once, AUTOFILL_MS after a demo code arrives: `true` when it was filled
    * in, `false` when the person had already started typing.
    */
   onAutofill?: (filled: boolean) => void
   /** Number of boxes (default 6). */
   length?: number
-  /** Fill the demo code as if the SMS arrived (default true). Off when the person reads the code from someone else. */
-  autofill?: boolean
+  /** A demo code from the API (demo accounts only). Filled in as if the SMS had arrived. */
+  autofillCode?: string
 }
 
 /**
- * One-digit boxes (six by default). The demo code lands 800ms after they
- * appear, as if the SMS had arrived; digits the person already typed are never
- * overwritten. With `autofill={false}` the person types the code themselves.
+ * One-digit boxes (six by default). A demo code lands 800ms after it arrives,
+ * as if the SMS had come; digits the person already typed are never
+ * overwritten. Without one, the person types the code from their SMS.
  */
-export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, describedBy, onAutofill, length = OTP_LENGTH, autofill = true }: OtpInputProps) {
+export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, describedBy, onAutofill, length = OTP_LENGTH, autofillCode }: OtpInputProps) {
   const { lang, fmt } = useLang()
   const local = (s: string) => (lang === 'bn' ? toBanglaDigits(s) : s)
   const refs = useRef<(HTMLInputElement | null)[]>([])
@@ -46,14 +45,14 @@ export function OtpInput({ value, onChange, groupLabel, digitLabel, invalid, des
   })
 
   useEffect(() => {
-    if (!autofill || valueRef.current.length > 0) return
+    if (!autofillCode || valueRef.current.length > 0) return
     const id = window.setTimeout(() => {
       const empty = valueRef.current.length === 0
-      if (empty) handlers.current.onChange(DEMO_OTP)
+      if (empty) handlers.current.onChange(autofillCode)
       handlers.current.onAutofill?.(empty)
     }, AUTOFILL_MS)
     return () => window.clearTimeout(id)
-  }, [autofill])
+  }, [autofillCode])
 
   const setDigits = (typed: string, from: number) => {
     const digits = toAsciiDigits(typed).replace(/\D/g, '')

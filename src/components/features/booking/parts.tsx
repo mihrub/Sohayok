@@ -4,20 +4,17 @@ import type { ReactNode, Ref } from 'react'
 import { Check, Star, type LucideIcon } from 'lucide-react'
 import { TrustPlate } from '@/components/brand/TrustPlate'
 import { RangeMeter } from '@/components/features/landing/Calculator'
-import { RollingNumber, digits, fill } from '@/components/features/landing/parts'
+import { RollingNumber, clock, digits, fill } from '@/components/features/landing/parts'
 import { Badge } from '@/components/ui/Badge'
-import { getDemoWorkerId, getScore } from '@/data'
+import { TIERS } from '@/data'
 import type { HouseholdEstimate, Tier, Worker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
 import type { Lang, Localized } from '@/i18n/types'
 
 export { bodyText, smallText } from '@/components/features/verify/parts'
 
-/** Career tier names (Verified Starter, Trusted Pro, Certified Specialist), from the score data. */
-const TIER_NAMES = Object.fromEntries(getScore(getDemoWorkerId()).tiers.map((t) => [t.tier, t.name])) as Record<Tier, Localized>
-
-/** The demo "today" across the household screens (Wednesday 2 December 2026). */
-export const DEMO_TODAY = '2026-12-02'
+/** Career tier names (Verified Starter, Trusted Pro, Certified Specialist). */
+const TIER_NAMES = Object.fromEntries(TIERS.map((t) => [t.tier, t.name])) as Record<Tier, Localized>
 
 const MONTHS: Record<Lang, string[]> = {
   en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
@@ -34,6 +31,12 @@ export function dateLabel(iso: string, lang: Lang, { weekday = false, year = tru
   const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay()
   const text = `${d} ${MONTHS[lang][m - 1]}${year ? ` ${y}` : ''}`
   return digits(weekday ? `${WEEKDAYS[lang][day]}, ${text}` : text, lang)
+}
+
+/** An instant as Dhaka's date and time (UTC+6, no daylight saving), e.g. "15 Dec 2026 · 9:30 PM". */
+export function momentLabel(iso: string, lang: Lang): string {
+  const local = new Date(Date.parse(iso) + 6 * 3_600_000).toISOString()
+  return `${dateLabel(local.slice(0, 10), lang)} · ${clock(local.slice(11, 16), lang)}`
 }
 
 /** The 5-digit worker ID for the TrustPlate. */
@@ -70,7 +73,7 @@ export function TrustChips({ worker, onDark = false, className = '' }: { worker:
   const tier = fill(t.profile.tier, { n: fmt.num(worker.tier), name: pick(TIER_NAMES[worker.tier]) })
   return (
     <span className={`flex flex-wrap items-center gap-1.5 ${className}`.trim()}>
-      <Badge tone={worker.badge}>{fill(t.verify.badgeName, { badge: t.verify.badges[worker.badge] })}</Badge>
+      {worker.badge ? <Badge tone={worker.badge}>{fill(t.verify.badgeName, { badge: t.verify.badges[worker.badge] })}</Badge> : null}
       {onDark ? (
         <Badge tone="info" className="border-sky/55! bg-sky/18! text-tin-50!">
           {tier}

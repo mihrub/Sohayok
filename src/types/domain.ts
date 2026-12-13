@@ -20,13 +20,15 @@ export type Worker = {
   name: Localized
   initials: string
   gender: 'female' | 'male'
-  age: number
+  /** Null when the worker chose not to show it to households. */
+  age: number | null
   area: Localized
   areaId: AreaId
   district: Localized
   plateId: Localized
   services: ServiceId[]
-  badge: Badge
+  /** Null until verification gives one. */
+  badge: Badge | null
   tier: Tier
   yearsExperience: number
   languages: Localized[]
@@ -60,7 +62,7 @@ export type BookingRequest = {
   flat: FlatSize
   tasks: TaskId[]
   hoursPerDay: number
-  startTime: '08:00'
+  startTime: string
   specialNeeds: Localized | null
   language: 'bn' | 'en' | 'any'
   genderPreference: 'female' | 'male' | 'any'

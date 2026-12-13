@@ -6,6 +6,11 @@ export function toBanglaDigits(s: string): string {
   return s.replace(/[0-9]/g, (d) => BN_DIGITS[Number(d)])
 }
 
+/** Digits typed on a Bangla keyboard, as ASCII digits. */
+export function toAsciiDigits(s: string): string {
+  return s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)))
+}
+
 const nfEn = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const nfBn = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
 
