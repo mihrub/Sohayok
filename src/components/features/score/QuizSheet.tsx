@@ -67,7 +67,7 @@ function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string
     setSending(true)
     setError(null)
     try {
-      setGraded(await api.post<QuizResult>(`/worker/training/${lesson.id}/attempts`, { answers }))
+      setGraded(await api.post<QuizResult>(`/worker/training/${encodeURIComponent(lesson.id)}/attempts`, { answers }))
     } catch (err) {
       setError(errorText(err, t, lang))
     } finally {

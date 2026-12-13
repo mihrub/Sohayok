@@ -105,7 +105,7 @@ export function Overview({ data, calls, reviews, requests, now }: Props) {
                     <div className="flex items-center gap-2 max-sm:w-full max-sm:pl-14">
                       <Badge tone={open ? 'alert' : 'ok'}>{open ? o.sos.open : o.sos.handled}</Badge>
                       {open ? (
-                        <Button variant="secondary" disabled={busy !== null} onClick={() => void run(`sos:${s.id}`, () => api.post(`/admin/sos/${s.id}/handle`))}>
+                        <Button variant="secondary" disabled={busy !== null} onClick={() => void run(`sos:${s.id}`, () => api.post(`/admin/sos/${encodeURIComponent(s.id)}/handle`))}>
                           {o.sos.assign}
                         </Button>
                       ) : null}
@@ -141,7 +141,7 @@ export function Overview({ data, calls, reviews, requests, now }: Props) {
                         disabled={busy !== null}
                         className="min-h-9 border-tin-300! bg-tin-50 px-3 text-[13.5px] [&:lang(bn)]:text-[14.5px]"
                         onClick={() =>
-                          void run(`case:${c.id}`, () => api.patch(`/admin/cases/${c.id}`, { status: c.status === 'open' ? 'in-progress' : 'resolved' }))
+                          void run(`case:${c.id}`, () => api.patch(`/admin/cases/${encodeURIComponent(c.id)}`, { status: c.status === 'open' ? 'in-progress' : 'resolved' }))
                         }
                       >
                         {c.status === 'open' ? o.complaints.start : o.complaints.resolve}

@@ -16,6 +16,8 @@ export function LogoutButton({ className = '', compact = false }: { className?: 
       onClick={async () => {
         setBusy(true)
         await api.post('/auth/logout').catch(() => undefined)
+        // A full load, not router.push: it drops the client router cache, so no signed-in page can be shown from it.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign('/')
       }}
       className={className}

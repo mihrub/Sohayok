@@ -64,7 +64,7 @@ export function VerificationQueue({ cases }: { cases: AdminVerificationCase[] })
     setBusy(true)
     setError(null)
     try {
-      await api.post(`/admin/verification/${c.id}/decision`, { decision: VERB[d], note })
+      await api.post(`/admin/verification/${encodeURIComponent(c.id)}/decision`, { decision: VERB[d], note })
       open(null)
       toast.success(fill(v.drawer.done[d], { name: pick(c.workerName) }))
       router.refresh()

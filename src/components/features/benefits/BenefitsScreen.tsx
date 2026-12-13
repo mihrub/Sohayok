@@ -42,7 +42,7 @@ export function BenefitsScreen({ me, benefits, tiers, confirmedShifts }: Props) 
     setClaiming(id)
     setFailed(null)
     try {
-      await api.post(`/worker/benefits/${id}/claim`)
+      await api.post(`/worker/benefits/${encodeURIComponent(id)}/claim`)
       setClaimed((c) => (c.includes(id) ? c : [...c, id]))
       router.refresh()
     } catch (err) {

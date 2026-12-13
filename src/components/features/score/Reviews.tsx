@@ -141,7 +141,7 @@ function AppealSheet({ reviewId, open, onOpenChange, onSent }: { reviewId: strin
     setPhase('sending')
     setError(null)
     try {
-      const r = await api.post<{ case: { id: string } }>(`/worker/reviews/${reviewId}/appeal`, { text: a.reasons[reason] })
+      const r = await api.post<{ case: { id: string } }>(`/worker/reviews/${encodeURIComponent(reviewId)}/appeal`, { text: a.reasons[reason] })
       setCaseId(r.case.id)
       setPhase('sent')
     } catch (err) {

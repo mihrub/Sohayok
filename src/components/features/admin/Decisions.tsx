@@ -18,7 +18,7 @@ export function ReviewsPanel({ reviews }: { reviews: AdminReview[] }) {
   const r = t.admin.overview.reviews
   const { busy, run } = useAction()
   const decide = (id: string, decision: 'publish' | 'remove') =>
-    run(`review:${id}`, () => api.post(`/admin/reviews/${id}/decision`, { decision }), decision === 'publish' ? r.published : r.removed)
+    run(`review:${id}`, () => api.post(`/admin/reviews/${encodeURIComponent(id)}/decision`, { decision }), decision === 'publish' ? r.published : r.removed)
 
   return (
     <Panel id="reviews-title" title={r.title} icon={<MessageSquareQuote className="text-sky-700" />} aside={<Count n={reviews.length} />}>
@@ -82,7 +82,7 @@ export function RequestsPanel({ requests }: { requests: AdminFinanceRequest[] })
   const q = t.admin.overview.requests
   const { busy, run } = useAction()
   const decide = (x: AdminFinanceRequest, decision: 'approve' | 'reject') =>
-    run(`finance:${x.id}`, () => api.post(`/admin/finance/${x.id}/decision`, { decision }), fill(decision === 'approve' ? q.approved : q.declined, { name: pick(x.worker) }))
+    run(`finance:${x.id}`, () => api.post(`/admin/finance/${encodeURIComponent(x.id)}/decision`, { decision }), fill(decision === 'approve' ? q.approved : q.declined, { name: pick(x.worker) }))
 
   return (
     <Panel id="requests-title" title={q.title} icon={<HandCoins className="text-green-700" />} aside={<Count n={requests.length} />}>
