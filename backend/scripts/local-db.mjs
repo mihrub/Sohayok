@@ -12,6 +12,9 @@ const pg = new EmbeddedPostgres({
   persistent: true,
   authMethod: 'scram-sha-256',
   autoRehydrateSymlinks: true,
+  // UTF-8 with the C locale on every OS. Without this, Windows creates the cluster in
+  // WIN1252 and Bangla text cannot be stored.
+  initdbFlags: ['--encoding=UTF8', '--no-locale'],
   onLog: () => {},
   onError: (e) => console.error('[postgres]', String(e).trim().slice(0, 300)),
 })
@@ -23,6 +26,15 @@ try {
   await pg.createDatabase('shohayok')
 } catch {
   // already exists
+}
+const client = pg.getPgClient('shohayok', 'localhost')
+await client.connect()
+const { rows } = await client.query('SHOW server_encoding')
+await client.end()
+if (rows[0].server_encoding !== 'UTF8') {
+  console.error(`The local cluster in .data/pg uses ${rows[0].server_encoding}, not UTF8. Stop this script, delete backend/.data/pg and start it again.`)
+  await pg.stop()
+  process.exit(1)
 }
 console.log(`PostgreSQL ready: postgresql://postgres:${password}@localhost:${port}/shohayok`)
 const stop = async () => {
