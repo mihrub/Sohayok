@@ -1,7 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD } from '@nestjs/core'
 import type { AppConfig } from './config/env.js'
-import { CoreModule } from './core.module.js'
+import { CoreModule, type CoreOptions } from './core.module.js'
 import { AccessGuard } from './auth/access.js'
 import { AuthController } from './auth/auth.controller.js'
 import { SessionGuard } from './auth/session.guard.js'
@@ -12,10 +12,10 @@ import { CONTROLLERS, PROVIDERS } from './modules/index.js'
 
 @Module({})
 export class AppModule {
-  static forRoot(config: AppConfig): DynamicModule {
+  static forRoot(config: AppConfig, opts: CoreOptions = {}): DynamicModule {
     return {
       module: AppModule,
-      imports: [CoreModule.forRoot(config)],
+      imports: [CoreModule.forRoot(config, opts)],
       controllers: [AuthController, ...CONTROLLERS],
       providers: [
         ...PROVIDERS,

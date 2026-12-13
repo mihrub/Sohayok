@@ -7,6 +7,7 @@ import type { NextFunction, Request, Response } from 'express'
 import helmet from 'helmet'
 import { AppModule } from './app.module.js'
 import type { AppConfig } from './config/env.js'
+import type { SmsProvider } from './auth/sms.provider.js'
 import { tooMany } from './common/errors.js'
 import { clientIp } from './common/http.js'
 import { GLOBAL_RULE, RateLimiter } from './common/rate-limit.js'
@@ -21,8 +22,8 @@ function trustProxy(value: string): boolean | number | string {
   return value
 }
 
-export async function createApp(config: AppConfig, opts: { logger?: false } = {}): Promise<NestExpressApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config), {
+export async function createApp(config: AppConfig, opts: { logger?: false; sms?: SmsProvider } = {}): Promise<NestExpressApplication> {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(config, { sms: opts.sms }), {
     bodyParser: false,
     rawBody: true,
     logger: opts.logger === false ? false : LEVELS.slice(0, LEVELS.indexOf(config.LOG_LEVEL) + 1),

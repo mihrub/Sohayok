@@ -7,17 +7,20 @@ import { PrismaService } from './common/prisma.service.js'
 import { RateLimiter } from './common/rate-limit.js'
 import { OtpService } from './auth/otp.service.js'
 import { SessionService } from './auth/session.service.js'
-import { ConsoleSmsProvider, SMS_PROVIDER } from './auth/sms.provider.js'
+import { ConsoleSmsProvider, SMS_PROVIDER, type SmsProvider } from './auth/sms.provider.js'
+
+/** Seams for tests and for a real SMS gateway. */
+export type CoreOptions = { sms?: SmsProvider }
 
 const SHARED = [PrismaService, CryptoService, Clock, AuditService, RateLimiter, SessionService, OtpService]
 
 @Global()
 @Module({})
 export class CoreModule {
-  static forRoot(config: AppConfig): DynamicModule {
+  static forRoot(config: AppConfig, opts: CoreOptions = {}): DynamicModule {
     return {
       module: CoreModule,
-      providers: [{ provide: CONFIG, useValue: config }, { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider }, ...SHARED],
+      providers: [{ provide: CONFIG, useValue: config }, opts.sms ? { provide: SMS_PROVIDER, useValue: opts.sms } : { provide: SMS_PROVIDER, useClass: ConsoleSmsProvider }, ...SHARED],
       exports: [CONFIG, SMS_PROVIDER, ...SHARED],
     }
   }
