@@ -37,7 +37,28 @@ export const SimulatedProviders = {
   },
 }
 
-const ocrField = (field: Localized, value: Localized, confidence: number) => ({ field, value, confidence })
+type OcrKey = 'name' | 'nid' | 'dob' | 'father'
+const OCR_LABELS: Record<OcrKey, Localized> = {
+  name: L('নাম', 'Name'),
+  nid: L('এনআইডি নম্বর', 'NID number'),
+  dob: L('জন্ম তারিখ', 'Date of birth'),
+  father: L('পিতার নাম', 'Father’s name'),
+}
+type StoredOcr = { key?: OcrKey; field: Localized; value: Localized | null; confidence: number }
+
+/**
+ * What is kept of the OCR read at rest: the name (already on the profile), the NID masked
+ * to its last 3 digits, and only the confidence for the date of birth and father's name.
+ * Those two live encrypted in their own columns and are decrypted when the case is opened.
+ */
+export function ocrAtRest(name: { bn: string; en: string }, nid: string, confidence: number[]): StoredOcr[] {
+  return [
+    { key: 'name', field: OCR_LABELS.name, value: L(name.bn, name.en), confidence: confidence[0] },
+    { key: 'nid', field: OCR_LABELS.nid, value: L(maskNid(nid, true), maskNid(nid, false)), confidence: confidence[1] },
+    { key: 'dob', field: OCR_LABELS.dob, value: null, confidence: confidence[2] },
+    { key: 'father', field: OCR_LABELS.father, value: null, confidence: confidence[3] },
+  ]
+}
 
 export type VerificationInput = { documentType: 'smart' | 'legacy' | 'birth' | 'passport'; name: string; nid: string; dob: string; fatherName: string }
 
@@ -93,12 +114,6 @@ export class VerificationService {
     const decision = decide({ ocr: reads, faceMatch, liveness, tamper, registry, age, duplicate })
 
     const now = this.clock.now()
-    const ocr = [
-      ocrField(L('নাম', 'Name'), L(input.name, input.name), reads[0].confidence),
-      ocrField(L('এনআইডি নম্বর', 'NID number'), L(bnDigits(nid), nid), reads[1].confidence),
-      ocrField(L('জন্ম তারিখ', 'Date of birth'), L(bnDigits(input.dob), input.dob), reads[2].confidence),
-      ocrField(L('পিতার নাম', 'Father’s name'), L(input.fatherName, input.fatherName), reads[3].confidence),
-    ]
     const vc = await this.prisma.$transaction(async (tx) => {
       const n = await nextNumber(tx, 'verification', 10)
       const row = await tx.verificationCase.create({
@@ -111,7 +126,7 @@ export class VerificationService {
           nidEnc: this.crypto.encrypt(nid, 'verification.nid'),
           dobEnc: this.crypto.encrypt(input.dob, 'verification.dob'),
           parentNameEnc: this.crypto.encrypt(input.fatherName, 'verification.parentName'),
-          ocr: ocr.map((o) => ({ ...o, value: o.field.en === 'NID number' ? L(maskNid(nid, true), maskNid(nid, false)) : o.value })),
+          ocr: ocrAtRest({ bn: input.name, en: input.name }, nid, reads.map((r) => r.confidence)),
           faceMatch,
           liveness,
           tamper,
@@ -140,13 +155,17 @@ export class VerificationService {
     return this.view(vc)
   }
 
-  view(v: { code: string; status: string; ocr: unknown; faceMatch: number; liveness: boolean; tamper: string; registry: string; age: number; duplicate: string; flags: unknown; submittedAt: Date; documentType: string; policeClearanceAt: Date | null; localReferenceAt: Date | null; provider: string }) {
+  view(v: { code: string; status: string; ocr: unknown; faceMatch: number; liveness: boolean; tamper: string; registry: string; age: number; duplicate: string; flags: unknown; submittedAt: Date; documentType: string; policeClearanceAt: Date | null; localReferenceAt: Date | null; provider: string; dobEnc?: string | null; parentNameEnc?: string | null }) {
+    const dob = v.dobEnc ? this.crypto.decrypt(v.dobEnc, 'verification.dob') : null
+    const father = v.parentNameEnc ? this.crypto.decrypt(v.parentNameEnc, 'verification.parentName') : null
+    const revealed: Partial<Record<OcrKey, Localized>> = { ...(dob ? { dob: L(bnDigits(dob), dob) } : {}), ...(father ? { father: L(father, father) } : {}) }
+    const ocr = (v.ocr as StoredOcr[]).map((o) => ({ field: o.field, value: o.value ?? (o.key && revealed[o.key]) ?? L('—', '—'), confidence: o.confidence }))
     return {
       id: v.code,
       status: v.status.replace('_', '-') as 'auto-approved' | 'needs-review' | 'blocked-review' | 'approved' | 'rejected',
       documentType: v.documentType,
       submittedAt: v.submittedAt.toISOString(),
-      ocr: v.ocr as { field: Localized; value: Localized; confidence: number }[],
+      ocr,
       faceMatch: v.faceMatch,
       liveness: v.liveness,
       tamper: v.tamper as 'clear' | 'suspicious',

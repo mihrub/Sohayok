@@ -25,6 +25,7 @@ import { fairWage } from '../src/domain/fair-wage.js'
 import { LESSONS } from '../src/domain/lessons.js'
 import { CASE_TYPES, OWNERS, type CaseTypeId } from '../src/domain/roster.js'
 import { ReputationService } from '../src/modules/reputation.service.js'
+import { ocrAtRest } from '../src/modules/verification.service.js'
 import { FIRST_NAMES_F, FIRST_NAMES_M, HOUSEHOLD_NAMES, LAST_NAMES, NAMED, REVIEW_POOL, type NamedWorker } from './seed/named.js'
 import { lateCountFor, lateMask, ratingsFor, rng, shiftRow, workdaysBefore, type Rng, type ShiftSpec } from './seed/world.js'
 
@@ -176,16 +177,6 @@ async function makeWorker(w: WorkerSeed) {
   })
 }
 
-function ocrFor(nameBn: string, nameEn: string, nid: string, dob: string, father: string, conf: number[]) {
-  const masked = `${'•'.repeat(Math.max(0, nid.length - 3))}${nid.slice(-3)}`
-  return [
-    { field: L('নাম', 'Name'), value: L(nameBn, nameEn), confidence: conf[0] },
-    { field: L('এনআইডি নম্বর', 'NID number'), value: L(bnDigits(masked), masked), confidence: conf[1] },
-    { field: L('জন্ম তারিখ', 'Date of birth'), value: L(bnDigits(dob), dob), confidence: conf[2] },
-    { field: L('পিতার নাম', 'Father’s name'), value: L(father, father), confidence: conf[3] },
-  ]
-}
-
 async function makeVerification(o: {
   code?: string
   workerId: string
@@ -231,7 +222,7 @@ async function makeVerification(o: {
       nidEnc: crypto.encrypt(o.nid, 'verification.nid'),
       dobEnc: crypto.encrypt(o.dob, 'verification.dob'),
       parentNameEnc: crypto.encrypt(o.father, 'verification.parentName'),
-      ocr: ocrFor(o.nameBn, o.nameEn, o.nid, o.dob, o.father, conf),
+      ocr: ocrAtRest({ bn: o.nameBn, en: o.nameEn }, o.nid, conf),
       faceMatch: o.faceMatch ?? 0.93,
       liveness: o.liveness ?? true,
       tamper: o.tamper ?? 'clear',
