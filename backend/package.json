@@ -53,5 +53,8 @@
     "@embedded-postgres/windows-x64@18.7.0-beta.19": true,
     "@prisma/engines@7.10.1": true,
     "esbuild@0.28.2": true
+  },
+  "overrides": {
+    "effect": "3.22.6"
   }
 }
