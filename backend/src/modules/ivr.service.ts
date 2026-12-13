@@ -47,11 +47,37 @@ export class IvrService {
     return rows.find((s) => s.checkInAt && !s.checkOutAt) ?? rows.find((s) => !s.checkInAt) ?? rows.find((s) => !s.confirmationAt) ?? null
   }
 
+  /**
+   * Providers retry webhooks, sometimes in parallel. The call id is claimed first (a unique
+   * row), so a retry can never repeat a check-in, or turn it into a check-out.
+   */
   async handle(e: IvrEvent) {
+    let claimId: string | null = null
     if (e.providerCallId) {
-      const seen = await this.prisma.hotlineCall.findUnique({ where: { providerCallId: e.providerCallId }, select: { id: true, outcome: true } })
-      if (seen) return { duplicate: true, outcome: seen.outcome }
+      const seen = await this.prisma.hotlineCall.findUnique({ where: { providerCallId: e.providerCallId }, select: { outcome: true } })
+      if (seen) return { duplicate: true as const, outcome: seen.outcome }
+      try {
+        const claim = await this.prisma.hotlineCall.create({
+          data: { workerId: e.workerId, callerPhoneMasked: maskPhone(e.phone), source: e.source, scenario: e.scenario, keys: [], key: 'pending', topics: [], handoff: false, outcome: L('চলছে', 'In progress') as never, providerCallId: e.providerCallId, createdAt: this.clock.now() },
+          select: { id: true },
+        })
+        claimId = claim.id
+      } catch (err) {
+        if ((err as { code?: string }).code !== 'P2002') throw err
+        const again = await this.prisma.hotlineCall.findUnique({ where: { providerCallId: e.providerCallId }, select: { outcome: true } })
+        return { duplicate: true as const, outcome: again?.outcome ?? null }
+      }
     }
+    try {
+      return await this.process(e, claimId)
+    } catch (err) {
+      // Nothing happened, so let the provider's next retry try again.
+      if (claimId) await this.prisma.hotlineCall.delete({ where: { id: claimId } }).catch(() => undefined)
+      throw err
+    }
+  }
+
+  private async process(e: IvrEvent, claimId: string | null) {
     const now = this.clock.now()
     let outcome: Localized
     let key: string
@@ -102,8 +128,7 @@ export class IvrService {
         : L(`কেস ${opened?.id ?? ''} খোলা, ${opened?.owner.bn ?? 'সাপোর্ট'}-কে দেওয়া হয়েছে। শিফট হলুদ।`, `Case ${opened?.id ?? ''} opened and assigned to ${opened?.owner.en ?? 'support'}. Shift marked yellow.`)
     }
 
-    await this.prisma.hotlineCall.create({
-      data: {
+    const record = {
         workerId: e.workerId,
         callerPhoneMasked: maskPhone(e.phone),
         source: e.source,
@@ -120,10 +145,10 @@ export class IvrService {
         outcome: outcome as never,
         shiftId: shift?.id ?? null,
         caseId: opened?.id ?? null,
-        providerCallId: e.providerCallId ?? null,
         createdAt: now,
-      },
-    })
+    }
+    if (claimId) await this.prisma.hotlineCall.update({ where: { id: claimId }, data: record })
+    else await this.prisma.hotlineCall.create({ data: record })
 
     return {
       result,
