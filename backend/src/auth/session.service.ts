@@ -80,7 +80,9 @@ export class SessionService {
       secure: this.config.cookieSecure,
       sameSite: 'lax',
       path: '/',
-      ...(expiresAt ? { expires: expiresAt } : {}),
+      // A relative lifetime (Max-Age): a phone with a wrong clock still keeps the cookie for
+      // exactly as long as the server will accept the session.
+      ...(expiresAt ? { maxAge: Math.max(0, expiresAt.getTime() - this.clock.now().getTime()) } : {}),
     }
   }
 
