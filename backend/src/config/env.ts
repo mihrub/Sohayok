@@ -1,0 +1,81 @@
+import { z } from 'zod'
+
+/** A secret must decode to at least 32 bytes (base64/base64url) or be at least 43 printable chars. */
+const secret = (name: string) =>
+  z
+    .string({ error: `${name} is required` })
+    .min(32, `${name} must be at least 32 characters of random data`)
+    .refine((v) => new Set(v).size >= 16, `${name} looks weak (too few distinct characters)`)
+
+const csv = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  )
+
+const bool = z
+  .enum(['true', 'false', '1', '0', ''])
+  .default('false')
+  .transform((v) => v === 'true' || v === '1')
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'log', 'debug', 'verbose']).default('log'),
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  FRONTEND_ORIGIN: csv.refine((list) => list.length > 0, 'FRONTEND_ORIGIN needs at least one origin'),
+  TRUST_PROXY: z.string().default('loopback'),
+  OTP_PEPPER: secret('OTP_PEPPER'),
+  DATA_ENCRYPTION_KEY: secret('DATA_ENCRYPTION_KEY'),
+  BLIND_INDEX_KEY: secret('BLIND_INDEX_KEY'),
+  SIGNING_SECRET: secret('SIGNING_SECRET'),
+  IVR_WEBHOOK_SECRET: secret('IVR_WEBHOOK_SECRET'),
+  PAYMENT_WEBHOOK_SECRET: secret('PAYMENT_WEBHOOK_SECRET'),
+  DEMO_MODE: bool,
+  ADMIN_IP_ALLOWLIST: csv,
+  /** Background jobs (overtime monitor). Off in tests, which call the jobs directly. */
+  JOBS_ENABLED: z
+    .enum(['true', 'false', ''])
+    .optional()
+    .transform((v) => (v === undefined || v === '' ? undefined : v === 'true')),
+})
+
+export type AppConfig = Omit<z.infer<typeof EnvSchema>, 'JOBS_ENABLED'> & {
+  isProduction: boolean
+  cookieSecure: boolean
+  sessionCookieName: string
+  jobsEnabled: boolean
+}
+
+export const CONFIG = Symbol('CONFIG')
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
+  const parsed = EnvSchema.safeParse(env)
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.') || 'env'}: ${i.message}`).join('\n')
+    throw new Error(`Invalid configuration:\n${problems}`)
+  }
+  const c = parsed.data
+  const keys = [c.OTP_PEPPER, c.DATA_ENCRYPTION_KEY, c.BLIND_INDEX_KEY, c.SIGNING_SECRET, c.IVR_WEBHOOK_SECRET, c.PAYMENT_WEBHOOK_SECRET]
+  if (new Set(keys).size !== keys.length) throw new Error('Invalid configuration:\n  - each secret must be different')
+  for (const origin of c.FRONTEND_ORIGIN) {
+    if (!/^https?:\/\/[^/\s]+$/.test(origin)) throw new Error(`Invalid configuration:\n  - FRONTEND_ORIGIN "${origin}" must be scheme://host[:port] with no path`)
+  }
+  const isProduction = c.NODE_ENV === 'production'
+  if (isProduction && c.FRONTEND_ORIGIN.some((o) => o.startsWith('http://'))) {
+    throw new Error('Invalid configuration:\n  - FRONTEND_ORIGIN must use https in production')
+  }
+  const { JOBS_ENABLED, ...rest } = c
+  return {
+    ...rest,
+    isProduction,
+    cookieSecure: isProduction,
+    // The __Host- prefix makes the browser refuse the cookie unless it is Secure, host-only and Path=/.
+    sessionCookieName: isProduction ? '__Host-sh_session' : 'sh_session',
+    jobsEnabled: JOBS_ENABLED ?? c.NODE_ENV !== 'test',
+  }
+}
