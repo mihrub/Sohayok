@@ -37,6 +37,8 @@ const EnvSchema = z.object({
   PAYMENT_WEBHOOK_SECRET: secret('PAYMENT_WEBHOOK_SECRET'),
   DEMO_MODE: bool,
   ADMIN_IP_ALLOWLIST: csv,
+  /** Requests one client address may make in 5 minutes, across every path. */
+  RATE_LIMIT_GLOBAL: z.coerce.number().int().min(60).default(600),
   /** Background jobs (overtime monitor). Off in tests, which call the jobs directly. */
   JOBS_ENABLED: z
     .enum(['true', 'false', ''])

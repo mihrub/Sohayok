@@ -48,7 +48,7 @@ export async function createApp(config: AppConfig, opts: { logger?: false; sms?:
   // One budget per client IP for every path, known or not, before any other work.
   const limiter = app.get(RateLimiter)
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const { allowed, retryAfterSec } = limiter.hit(`${GLOBAL_RULE.name}:ip:${clientIp(req)}`, GLOBAL_RULE.limit, GLOBAL_RULE.windowSec * 1000)
+    const { allowed, retryAfterSec } = limiter.hit(`${GLOBAL_RULE.name}:ip:${clientIp(req)}`, config.RATE_LIMIT_GLOBAL, GLOBAL_RULE.windowSec * 1000)
     if (allowed) return next()
     res.setHeader('Retry-After', String(retryAfterSec))
     next(tooMany())

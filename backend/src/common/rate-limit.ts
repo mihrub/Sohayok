@@ -42,7 +42,7 @@ export class RateLimiter {
   }
 }
 
-/** The global budget: generous for people, a wall for scripts. */
+/** The global budget: generous for people, a wall for scripts. The limit is RATE_LIMIT_GLOBAL (default 600). */
 export const GLOBAL_RULE: RateRule = { name: 'global', limit: 600, windowSec: 300 }
 
 @Injectable()
