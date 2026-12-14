@@ -1,33 +1,34 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
-import { ArrowRight, Award, CircleCheck, CircleX, RotateCcw } from 'lucide-react'
-import { DEMO_TODAY, bodyText, dateLabel, smallText } from '@/components/features/booking/parts'
-import { Tag, fill } from '@/components/features/landing/parts'
+import { ArrowRight, Award, CircleCheck, CircleX, LoaderCircle, RotateCcw } from 'lucide-react'
+import { bodyText, dateLabel, smallText } from '@/components/features/booking/parts'
+import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
-import type { Lesson } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import { dhakaDay } from '@/lib/time'
+import type { QuizResult } from '@/types/api'
+import type { Lesson } from '@/types/domain'
 
-export type QuizLesson = Exclude<Lesson['id'], 'hygiene' | 'cooking'>
-
-/** Where the right answer sits for each question, so it is not always first. */
+/** Where the right answer sits for each question, so it is not always first. The server grades with the same key. */
 const RIGHT_FIRST = [false, true, false]
-const PASS = 2
 
 type Props = {
   lesson: Lesson | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Called once, when she closes the sheet after passing, with her score in percent. */
-  onPassed: (id: Lesson['id'], score: number) => void
+  /** Called once, when she closes the sheet after passing. */
+  onPassed: () => void
   worker: string
 }
 
 /**
  * A three-question quiz with two big answers each. A tap locks the answer and
- * shows right or wrong at once (the right one turns green); two of three
- * right earns the certificate.
+ * shows right or wrong at once (the right one turns green); at the end the
+ * server grades the answers, and two of three right earns the certificate.
  */
 export function QuizSheet({ lesson, open, onOpenChange, onPassed, worker }: Props) {
   const { t, pick } = useLang()
@@ -36,10 +37,10 @@ export function QuizSheet({ lesson, open, onOpenChange, onPassed, worker }: Prop
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={fill(q.title, { lesson: title })} description={q.body}>
-      {lesson && lesson.id in q.questions ? (
+      {lesson ? (
         // Keyed by lesson: opening another lesson's quiz starts fresh
-        <Quiz key={lesson.id} lesson={lesson} title={title} worker={worker} onDone={(score) => {
-          if (score !== null) onPassed(lesson.id, score)
+        <Quiz key={lesson.id} lesson={lesson} title={title} worker={worker} onDone={(passed) => {
+          if (passed) onPassed()
           onOpenChange(false)
         }} />
       ) : null}
@@ -47,22 +48,39 @@ export function QuizSheet({ lesson, open, onOpenChange, onPassed, worker }: Prop
   )
 }
 
-function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string; worker: string; onDone: (score: number | null) => void }) {
+function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string; worker: string; onDone: (passed: boolean) => void }) {
   const { t, lang, fmt } = useLang()
   const q = t.score.quiz
-  const questions = q.questions[lesson.id as QuizLesson]
+  const questions = q.questions[lesson.id]
   const [index, setIndex] = useState(0)
   const [picks, setPicks] = useState<(boolean | null)[]>(() => questions.map(() => null))
-  const finished = index >= questions.length
-  const right = picks.filter(Boolean).length
-  const passed = right >= PASS
-  const percent = Math.round((right / questions.length) * 100)
+  const [graded, setGraded] = useState<QuizResult | null>(null)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (finished) {
+  // The position she chose in each question: the right one, or the other one.
+  const answers = picks.map((p, i) => {
+    const rightAt = RIGHT_FIRST[i % RIGHT_FIRST.length] ? 0 : 1
+    return p ? rightAt : 1 - rightAt
+  })
+  const submit = async () => {
+    setSending(true)
+    setError(null)
+    try {
+      setGraded(await api.post<QuizResult>(`/worker/training/${encodeURIComponent(lesson.id)}/attempts`, { answers }))
+    } catch (err) {
+      setError(errorText(err, t, lang))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  if (graded) {
+    const passed = graded.passed
     return (
       <div className="grid gap-4 pt-1 pb-3">
         <p role="status" className="tabular text-center text-[17px] leading-snug font-bold [&:lang(bn)]:text-[18px]">
-          {fill(q.result, { n: fmt.num(right), total: fmt.num(questions.length) })} · {fmt.num(percent)}%
+          {fill(q.result, { n: fmt.num(graded.right), total: fmt.num(graded.total) })} · {fmt.num(graded.score)}%
         </p>
         {passed ? (
           // The certificate: a painted double rule, the medal settling in on top
@@ -79,9 +97,11 @@ function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string
               <p className="text-[1.3rem] leading-snug font-bold text-green-700 [&:lang(bn)]:text-[1.4rem]">{q.passTitle}</p>
               <p className={`${bodyText} font-semibold text-ink`}>{fill(t.score.training.certificate, { lesson: title })}</p>
               <p className={`${smallText} tabular text-ink-muted`}>
-                {worker} · {dateLabel(DEMO_TODAY, lang)}
+                {worker} · {dateLabel(dhakaDay(new Date().toISOString()), lang)}
               </p>
-              <Tag className="mt-1">{q.demo}</Tag>
+              {graded.tier.after > graded.tier.before ? (
+                <p className="mt-1 text-[16px] leading-snug font-bold text-green-700 [&:lang(bn)]:text-[17px]">{fill(q.tierUp, { n: fmt.num(graded.tier.after) })}</p>
+              ) : null}
             </div>
           </div>
         ) : (
@@ -91,7 +111,7 @@ function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string
           </div>
         )}
         {passed ? (
-          <Button size="lg" className="w-full" onClick={() => onDone(percent)}>
+          <Button size="lg" className="w-full" onClick={() => onDone(true)}>
             {q.close}
           </Button>
         ) : (
@@ -101,6 +121,7 @@ function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string
             onClick={() => {
               setPicks(questions.map(() => null))
               setIndex(0)
+              setGraded(null)
             }}
           >
             <RotateCcw aria-hidden />
@@ -186,9 +207,15 @@ function Quiz({ lesson, title, worker, onDone }: { lesson: Lesson; title: string
         {answered ? (picked ? q.right : q.wrong) : ''}
       </p>
 
-      <Button size="lg" className="w-full" disabled={!answered} onClick={() => setIndex((n) => n + 1)}>
-        {last ? q.finish : q.next}
-        <ArrowRight aria-hidden />
+      {error ? (
+        <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+          {error}
+        </p>
+      ) : null}
+      <Button size="lg" className="w-full" disabled={!answered || sending} onClick={() => (last ? void submit() : setIndex((n) => n + 1))}>
+        {sending ? <LoaderCircle aria-hidden className="animate-spin" /> : null}
+        {sending ? q.checking : last ? q.finish : q.next}
+        {sending ? null : <ArrowRight aria-hidden />}
       </Button>
     </div>
   )

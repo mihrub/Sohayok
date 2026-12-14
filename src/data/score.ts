@@ -16,7 +16,7 @@ const COMPONENTS = [
 const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)))
 
 /** Projected monthly pay targets in Tk. Targets, not guarantees; shown as demo data. */
-const TIERS: TierInfo[] = [
+export const TIERS: TierInfo[] = [
   { tier: 1, name: loc('যাচাইকৃত শুরু', 'Verified Starter'), rule: loc('পরিচয় যাচাই সম্পন্ন, বয়স ১৮+', 'Identity verified, age 18+'), projectedPay: { low: 6500, high: 8500 } },
   { tier: 2, name: loc('বিশ্বস্ত প্রো', 'Trusted Pro'), rule: loc('৬০টি শিফটে ৪.৫ বা বেশি রেটিং', '4.5+ rating over 60 shifts'), projectedPay: { low: 9000, high: 13000 } },
   { tier: 3, name: loc('সার্টিফায়েড বিশেষজ্ঞ', 'Certified Specialist'), rule: loc('৪.৮ বা বেশি রেটিং এবং প্রশিক্ষণ সম্পন্ন', '4.8+ rating plus completed training'), projectedPay: { low: 14000, high: 19000 } },

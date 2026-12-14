@@ -1,24 +1,40 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowRight, Baby, Banknote, BriefcaseBusiness, Building2, Cake, Check, Clock, CookingPot, HeartPulse, House,
-  Languages, MapPin, Mic, PhoneCall, Sparkles, UserRound, Zap, type LucideIcon,
+  Languages, LoaderCircle, MapPin, Mic, PhoneCall, Sparkles, UserRound, UsersRound, Zap, type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { DisplayText } from '@/components/brand/DisplayText'
-import { Tag } from '@/components/features/landing/parts'
+import { Tag, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
 import { inputClass } from '@/components/ui/Field'
 import { Progress } from '@/components/ui/Progress'
-import { getAreas, getDemoWorkerId, getServices, getWorker, type AreaId, type ServiceId } from '@/data'
+import { getAreas, getServices, type AreaId, type ServiceId } from '@/data'
+import { toAsciiDigits } from '@/i18n/format'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import { dhakaDay } from '@/lib/time'
+import type { WorkerMe } from '@/types/api'
 import { Choice, Waveform } from './parts'
 import { Col } from '@/components/features/booking/parts'
 import { VoiceFieldButton } from './VoiceFieldButton'
 import { EMPTY, PAINT_STAGGER_MS, heard, shown, typed, useVoice, type Spoken } from './voice'
 
-const WORKER = getWorker(getDemoWorkerId())!
+/** What the simulated voice "hears": one sample answer, the same one the on-screen transcript shows. */
+const SAMPLE = {
+  name: { bn: 'রেহানা আক্তার', en: 'Rehana Akter' },
+  age: 29,
+  area: 'mohammadpur' as AreaId,
+  skills: ['part-time', 'daily-cook', 'elderly-care'] as ServiceId[],
+  experience: 6,
+  languages: ['bangla'] as LangId[],
+  hours: 'morning' as HoursId,
+  wage: 8300,
+}
 const AREAS = getAreas()
 const SERVICES = getServices()
 const SERVICE_ICONS: Record<ServiceId, LucideIcon> = {
@@ -33,22 +49,24 @@ type LangId = 'bangla' | 'english' | 'sylheti'
 type HoursId = 'morning' | 'afternoon' | 'fullDay' | 'liveIn'
 const LANG_IDS: LangId[] = ['bangla', 'english', 'sylheti']
 const HOURS_IDS: HoursId[] = ['morning', 'afternoon', 'fullDay', 'liveIn']
+/** The API's language codes. */
+const API_LANG: Record<LangId, 'bn' | 'en' | 'syl'> = { bangla: 'bn', english: 'en', sylheti: 'syl' }
+/** Each choice of hours, as the working day the API stores. */
+const HOURS: Record<HoursId, [string, string]> = { morning: ['08:00', '12:00'], afternoon: ['14:00', '18:00'], fullDay: ['08:00', '17:00'], liveIn: ['07:00', '21:00'] }
+const hoursOf = (start: string, end: string) => HOURS_IDS.find((id) => HOURS[id][0] === start && HOURS[id][1] === end) ?? null
+type Gender = 'female' | 'male'
 
 type TextKey = 'name' | 'age' | 'experience' | 'wage'
 type FieldKey = TextKey | 'area' | 'skills' | 'languages' | 'hours'
 /** Screen order, and the order the voice paints a whole answer in. */
 const FIELDS: FieldKey[] = ['name', 'age', 'area', 'skills', 'experience', 'languages', 'hours', 'wage']
 
-/** What Rehana says, as the form's own values. */
-const SAID = {
-  area: WORKER.areaId,
-  skills: WORKER.services,
-  languages: WORKER.languages.map((l) => l.en.toLowerCase()) as LangId[],
-  hours: 'morning' as HoursId,
-}
+/** A text answer: heard, typed, or still the one saved in her profile (shown in the current language). */
+type Answer = Spoken & { profile?: boolean }
 
 type State = {
-  text: Record<TextKey, Spoken>
+  text: Record<TextKey, Answer>
+  gender: Gender | null
   area: AreaId | null
   skills: ServiceId[]
   languages: LangId[]
@@ -67,17 +85,30 @@ type Action =
   | { type: 'skill'; id: ServiceId }
   | { type: 'language'; id: LangId }
   | { type: 'hours'; id: HoursId }
+  | { type: 'gender'; id: Gender }
   | { type: 'transcript' }
 
-const INITIAL: State = {
-  text: { name: EMPTY, age: EMPTY, experience: EMPTY, wage: EMPTY },
-  area: null,
-  skills: [],
-  languages: [],
-  hours: null,
-  fromVoice: [],
-  painted: {},
-  transcript: false,
+const SAVED: Answer = { ...EMPTY, profile: true }
+
+/** An empty form, or the answers already in her profile. */
+function initial(existing: WorkerMe | null): State {
+  return {
+    text: existing ? { name: SAVED, age: existing.age ? SAVED : EMPTY, experience: SAVED, wage: SAVED } : { name: EMPTY, age: EMPTY, experience: EMPTY, wage: EMPTY },
+    gender: existing?.gender ?? null,
+    area: existing?.areaId ?? null,
+    skills: existing ? [...existing.services] : [],
+    languages: existing ? LANG_IDS.filter((id) => existing.languages.some((l) => l.en.toLowerCase() === id)) : [],
+    hours: existing ? hoursOf(existing.private.preferredStart, existing.private.preferredEnd) : null,
+    fromVoice: [],
+    painted: {},
+    transcript: false,
+  }
+}
+
+/** A typed number, in either script, or null when there is none. */
+function num(text: string): number | null {
+  const digits = toAsciiDigits(text).replace(/[^0-9]/g, '')
+  return digits ? Number(digits) : null
 }
 
 const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
@@ -87,10 +118,10 @@ function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'heard': {
       const base = { ...s, fromVoice: [...without(a.key), a.key], painted: { ...s.painted, [a.key]: (s.painted[a.key] ?? 0) + 1 } }
-      if (a.key === 'area') return { ...base, area: SAID.area }
-      if (a.key === 'skills') return { ...base, skills: [...SAID.skills] }
-      if (a.key === 'languages') return { ...base, languages: [...SAID.languages] }
-      if (a.key === 'hours') return { ...base, hours: SAID.hours }
+      if (a.key === 'area') return { ...base, area: SAMPLE.area }
+      if (a.key === 'skills') return { ...base, skills: [...SAMPLE.skills] }
+      if (a.key === 'languages') return { ...base, languages: [...SAMPLE.languages] }
+      if (a.key === 'hours') return { ...base, hours: SAMPLE.hours }
       return { ...base, text: { ...s.text, [a.key]: heard } }
     }
     case 'typed':
@@ -103,6 +134,8 @@ function reducer(s: State, a: Action): State {
       return { ...s, fromVoice: without('languages'), languages: toggle(s.languages, a.id) }
     case 'hours':
       return { ...s, fromVoice: without('hours'), hours: a.id }
+    case 'gender':
+      return { ...s, gender: a.id }
     case 'transcript':
       return { ...s, transcript: true }
   }
@@ -111,12 +144,20 @@ function reducer(s: State, a: Action): State {
 const body = 'text-[16px] leading-relaxed [&:lang(bn)]:text-[17px]'
 const textInput = `${inputClass} min-h-12! text-[17px]! font-semibold`
 
-export function JoinForm() {
+/**
+ * Joining (Guide Step 2): her profile, by voice or by typing. Saving creates the
+ * profile, or updates it when she already joined, then verification comes next.
+ */
+export function JoinForm({ existing }: { existing: WorkerMe | null }) {
   const { t, lang, pick, fmt } = useLang()
   const j = t.join
-  const [s, dispatch] = useReducer(reducer, INITIAL)
+  const router = useRouter()
+  const [s, dispatch] = useReducer(reducer, existing, initial)
   const paintTimers = useRef<number[]>([])
   const [announce, setAnnounce] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const verified = Boolean(existing?.verification.nid)
 
   const { listening, listen } = useVoice<FieldKey | 'all'>((key) => {
     if (key !== 'all') {
@@ -132,12 +173,18 @@ export function JoinForm() {
   useEffect(() => () => paintTimers.current.forEach((id) => window.clearTimeout(id)), [])
 
   const voiceText: Record<TextKey, string> = {
-    name: pick(WORKER.name),
-    age: fmt.num(WORKER.age),
-    experience: fmt.num(WORKER.yearsExperience),
-    wage: fmt.num(WORKER.monthlyRate),
+    name: pick(SAMPLE.name),
+    age: fmt.num(SAMPLE.age),
+    experience: fmt.num(SAMPLE.experience),
+    wage: fmt.num(SAMPLE.wage),
   }
-  const value = (k: TextKey) => shown(s.text[k], voiceText[k])
+  const savedText: Record<TextKey, string> = {
+    name: existing ? pick(existing.name) : '',
+    age: existing?.age ? fmt.num(existing.age) : '',
+    experience: existing ? fmt.num(existing.yearsExperience) : '',
+    wage: existing ? fmt.num(existing.monthlyRate) : '',
+  }
+  const value = (k: TextKey) => (s.text[k].profile ? savedText[k] : shown(s.text[k], voiceText[k]))
   const filled = FIELDS.filter((k) => {
     if (k === 'area') return s.area !== null
     if (k === 'hours') return s.hours !== null
@@ -145,6 +192,61 @@ export function JoinForm() {
     if (k === 'languages') return s.languages.length > 0
     return value(k).trim().length > 0
   }).length
+
+  /** Both spellings of her name: heard (the sample has both), kept, or typed in the script on screen. */
+  const names = (): { nameBn: string; nameEn: string } => {
+    const a = s.text.name
+    if (a.heard) return { nameBn: SAMPLE.name.bn, nameEn: SAMPLE.name.en }
+    if (a.profile && existing) return { nameBn: existing.name.bn, nameEn: existing.name.en }
+    const typedName = a.text.trim()
+    if (!existing) return { nameBn: typedName, nameEn: typedName }
+    return lang === 'bn' ? { nameBn: typedName, nameEn: existing.name.en } : { nameBn: existing.name.bn, nameEn: typedName }
+  }
+
+  async function save() {
+    setError(null)
+    const missing = [
+      ...(value('name').trim().length < 2 ? [j.fields.name] : []),
+      ...(s.gender ? [] : [j.fields.gender]),
+      ...(s.area ? [] : [j.fields.area]),
+      ...(s.skills.length ? [] : [j.fields.skills]),
+      ...(value('experience').trim() ? [] : [j.fields.experience]),
+      ...(s.languages.length ? [] : [j.fields.languages]),
+      ...(s.hours ? [] : [j.fields.hours]),
+      ...(value('wage').trim() ? [] : [j.fields.wage]),
+    ]
+    if (missing.length) return setError(fill(j.errors.missing, { fields: missing.join(', ') }))
+    const age = verified ? null : num(value('age'))
+    const years = num(value('experience'))
+    const wage = num(value('wage'))
+    if (age !== null && age < 18) return setError(j.errors.tooYoung)
+    if (years === null || years > 50) return setError(j.errors.badYears)
+    if (wage === null || wage < 1000 || wage > 100_000) return setError(j.errors.badWage)
+    const [preferredStart, preferredEnd] = HOURS[s.hours!]
+    setBusy(true)
+    try {
+      await api.post('/worker/profile', {
+        ...names(),
+        gender: s.gender,
+        area: s.area,
+        services: s.skills,
+        languages: s.languages.map((l) => API_LANG[l]),
+        yearsExperience: years,
+        preferredStart,
+        preferredEnd,
+        expectedWage: wage,
+        ...(age !== null && age <= 80 ? { age } : {}),
+        availableFrom: existing?.availableFrom ?? dhakaDay(new Date().toISOString()),
+        ...(s.fromVoice.length ? { voiceOnboarded: true } : {}),
+      })
+      toast.success(j.saved)
+      router.push(verified ? '/partner' : '/partner/verify')
+      router.refresh()
+    } catch (e) {
+      setError(errorText(e, t, lang))
+      setBusy(false)
+    }
+  }
 
   const label = (k: FieldKey) => j.fields[k]
   const mic = (k: FieldKey) => (
@@ -226,9 +328,18 @@ export function JoinForm() {
         <Question icon={UserRound} {...common('name')}>
           <input type="text" autoComplete="name" className={textInput} {...textProps('name')} />
         </Question>
-        <Question icon={Cake} {...common('age')}>
+        <Question icon={UsersRound} group id="join-gender" label={j.fields.gender} mic={null} voiced={false} paint={0}>
+          <div className="grid grid-cols-2 gap-2">
+            {(['female', 'male'] as const).map((id) => (
+              <Choice key={id} type="radio" name="join-gender" checked={s.gender === id} onChange={() => dispatch({ type: 'gender', id })}>
+                {j.genders[id]}
+              </Choice>
+            ))}
+          </div>
+        </Question>
+        <Question icon={Cake} hint={verified ? j.fields.ageFromId : undefined} {...common('age')}>
           <Unit unit={j.fields.years}>
-            <input type="text" inputMode="numeric" className={`${textInput} tabular w-28!`} {...textProps('age')} />
+            <input type="text" inputMode="numeric" disabled={verified} className={`${textInput} tabular w-28!`} {...textProps('age')} />
           </Unit>
         </Question>
         <Question icon={MapPin} group {...common('area')}>
@@ -302,13 +413,18 @@ export function JoinForm() {
         </Question>
       </Group>
 
-      <section aria-label={j.continue} className="grid gap-3.5 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
-        <Progress value={filled} max={FIELDS.length} label={j.answered} />
-        <Button href="/partner/verify" size="lg" className="w-full">
-          {j.continue}
-          <ArrowRight aria-hidden />
+      <section aria-label={verified ? j.save : j.continue} className="grid gap-3.5 rounded-2xl border border-tin-300 bg-tin-50 p-4 shadow-card">
+        <Progress value={filled + (s.gender ? 1 : 0)} max={FIELDS.length + 1} label={j.answered} />
+        {error ? (
+          <p role="alert" className="text-[15px] leading-snug font-semibold text-alert-700 [&:lang(bn)]:text-[16px]">
+            {error}
+          </p>
+        ) : null}
+        <Button size="lg" className="w-full" disabled={busy || listening !== null} onClick={() => void save()}>
+          {verified ? j.save : j.continue}
+          {busy ? <LoaderCircle aria-hidden className="animate-spin" /> : <ArrowRight aria-hidden />}
         </Button>
-        <p className="text-center text-[15px] leading-snug text-balance text-ink-muted [&:lang(bn)]:text-[16px]">{j.after}</p>
+        {verified ? null : <p className="text-center text-[15px] leading-snug text-balance text-ink-muted [&:lang(bn)]:text-[16px]">{j.after}</p>}
       </section>
 
       <section aria-labelledby="join-other" className="grid gap-3">

@@ -3,14 +3,18 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Compass, LogIn, Shield, UserRound, Wrench } from 'lucide-react'
+import { CalendarCheck, Compass, LogIn, UserRound, Wrench } from 'lucide-react'
 import { useLang } from '@/i18n/LanguageProvider'
 
-/** Floating pill (bottom-left) that jumps between roles and walks the golden path. */
+/** The seeded demo accounts (synthetic people). In demo mode their login code shows on screen. */
+const persona = (phone: string, next: string) => `/login?${new URLSearchParams({ phone, next })}`
+
+/** Floating pill (bottom-left), only in demo mode: logs in as a demo person and walks the golden path. */
 export function DemoSwitcher() {
   const { t, fmt } = useLang()
   // The ops and impact pages have no tab bar: under 768px the pill rests in their bottom dock instead
-  const low = /^\/(admin|impact)(\/|$)/.test(usePathname())
+  const pathname = usePathname()
+  const low = /^\/(admin|impact)(\/|$)/.test(pathname)
   const d = t.demo
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -37,9 +41,9 @@ export function DemoSwitcher() {
   }, [open])
 
   const roles = [
-    { href: '/app', icon: UserRound, label: d.customer, note: d.customerNote },
-    { href: '/partner', icon: Wrench, label: d.worker, note: d.workerNote },
-    { href: '/admin', icon: Shield, label: d.admin, note: d.adminNote },
+    { href: persona('01710000001', '/app/book'), icon: UserRound, label: d.customer, note: d.customerNote },
+    { href: persona('01710000002', '/app/attendance'), icon: CalendarCheck, label: d.attendance, note: d.attendanceNote },
+    { href: persona('01710000010', '/partner'), icon: Wrench, label: d.worker, note: d.workerNote },
     { href: '/login', icon: LogIn, label: d.login, note: d.loginNote },
   ]
   // One entry per spec step; d.steps is a fixed-length tuple, so a missing label fails typecheck.

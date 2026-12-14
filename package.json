@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "next build && playwright test"
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/alegreya": "^5.3.0",

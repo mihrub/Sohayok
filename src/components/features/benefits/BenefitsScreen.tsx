@@ -1,18 +1,27 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { ArrowRight, HeartHandshake, Wallet } from 'lucide-react'
 import { ActionDock, ScreenHeading, SectionTitle, screenRoot, smallText, tierLabel } from '@/components/features/booking/parts'
 import { fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
-import { getBenefits, getDemoWorkerId, getScore, getWorker, type Benefit } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { WorkerMe } from '@/types/api'
+import type { Benefit, TierInfo } from '@/types/domain'
 import { CareerCard, ClaimButton, FeatureCard, ProtectionsCard, StandardCard } from './BenefitCards'
 import type { Status } from './parts'
 
-const worker = getWorker(getDemoWorkerId())!
-const tiers = getScore(worker.id).tiers
-const BENEFITS = getBenefits()
+type Props = {
+  me: WorkerMe
+  benefits: Benefit[]
+  tiers: TierInfo[]
+  /** From her score: the same counts the benefit rules used. */
+  confirmedShifts: number
+}
+
 const GROUPS: Status[] = ['active', 'eligible', 'coming-next']
 /** Kits sit side by side as two smaller cards. */
 const KITS: Benefit['id'][] = ['hygiene', 'medicine']
@@ -21,21 +30,37 @@ const KITS: Benefit['id'][] = ['hygiene', 'medicine']
  * Worker benefits, grouped by status: what is on (given the most room), what
  * she can claim (standard cards, kits as a pair), and what is coming (quiet).
  */
-export function BenefitsScreen() {
-  const { t, pick, fmt } = useLang()
+export function BenefitsScreen({ me, benefits, tiers, confirmedShifts }: Props) {
+  const { t, lang, pick, fmt } = useLang()
   const b = t.benefits
+  const router = useRouter()
   const [claimed, setClaimed] = useState<Benefit['id'][]>([])
-  const claim = (id: Benefit['id']) => setClaimed((c) => (c.includes(id) ? c : [...c, id]))
+  const [claiming, setClaiming] = useState<Benefit['id'] | null>(null)
+  const [failed, setFailed] = useState<{ id: Benefit['id']; text: string } | null>(null)
+
+  const claim = async (id: Benefit['id']) => {
+    setClaiming(id)
+    setFailed(null)
+    try {
+      await api.post(`/worker/benefits/${encodeURIComponent(id)}/claim`)
+      setClaimed((c) => (c.includes(id) ? c : [...c, id]))
+      router.refresh()
+    } catch (err) {
+      setFailed({ id, text: errorText(err, t, lang) })
+    } finally {
+      setClaiming(null)
+    }
+  }
 
   /** Proof from her own record that she meets the rule. */
   const met: Partial<Record<Benefit['id'], string>> = {
-    insurance: fill(b.yours, { n: fmt.num(worker.confirmedShifts) }),
-    education: fill(b.yoursTier, { tier: tierLabel(worker, t, pick, fmt.num) }),
-    loans: fill(b.yoursScore, { n: fmt.num(worker.trustScore) }),
+    insurance: fill(b.yours, { n: fmt.num(confirmedShifts) }),
+    education: fill(b.yoursTier, { tier: tierLabel(me, t, pick, fmt.num) }),
+    loans: fill(b.yoursScore, { n: fmt.num(me.trustScore) }),
   }
 
   const render = (x: Benefit) => {
-    if (x.id === 'career') return <CareerCard key={x.id} benefit={x} tiers={tiers} current={worker.tier} />
+    if (x.id === 'career') return <CareerCard key={x.id} benefit={x} tiers={tiers} current={me.tier} />
     if (x.id === 'protections') return <ProtectionsCard key={x.id} benefit={x} />
     if (x.status === 'active') return <FeatureCard key={x.id} benefit={x} met={met[x.id]} />
     const action =
@@ -45,7 +70,13 @@ export function BenefitsScreen() {
           {b.seeWallet}
         </Button>
       ) : (
-        <ClaimButton label={KITS.includes(x.id) ? b.kit : b.apply} sent={claimed.includes(x.id)} onClaim={() => claim(x.id)} />
+        <ClaimButton
+          label={KITS.includes(x.id) ? b.kit : b.apply}
+          sent={claimed.includes(x.id)}
+          busy={claiming === x.id}
+          error={failed?.id === x.id ? failed.text : null}
+          onClaim={() => void claim(x.id)}
+        />
       )
     return <StandardCard key={x.id} benefit={x} met={met[x.id]} action={action} compact={KITS.includes(x.id)} />
   }
@@ -56,7 +87,7 @@ export function BenefitsScreen() {
 
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:gap-y-8">
       {GROUPS.map((g) => {
-        const items = BENEFITS.filter((x) => x.status === g)
+        const items = benefits.filter((x) => x.status === g)
         if (items.length === 0) return null
         const kits = items.filter((x) => KITS.includes(x.id))
         const rest = items.filter((x) => !KITS.includes(x.id))

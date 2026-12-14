@@ -5,25 +5,25 @@ import type { CSSProperties } from 'react'
 import { ArrowLeft, ArrowRight, Award, CalendarClock, CircleCheck, CircleDashed, Eye, Languages, MapPin, Star } from 'lucide-react'
 import { PanelBorder } from '@/components/brand/PanelBorder'
 import { digits, fill } from '@/components/features/landing/parts'
-import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import { getServices, getWorker } from '@/data'
+import { getServices } from '@/data'
+import type { Worker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import { HireButton } from './HireButton'
 import { ActionDock, Col, screenRoot, SectionTitle, TrustChips, WorkerAvatar, WorkerPlate, dateLabel, smallText } from '@/components/features/booking/parts'
 
 const SERVICES = getServices()
 const CHECKS = ['nid', 'faceMatch', 'police', 'references'] as const
 
-export function WorkerProfile({ id }: { id: string }) {
+/** A verified worker's profile as a household sees it. With a booking, it ends in "choose her". */
+export function WorkerProfile({ worker: w, bookingId }: { worker: Worker; bookingId: string | null }) {
   const { t, lang, pick, fmt } = useLang()
   const p = t.profile
-  const w = getWorker(id)
-  if (!w) return null
   const name = pick(w.name)
   const firstName = name.split(' ').filter((s) => !s.endsWith('.'))[0]
   const checkLabel = { nid: p.verified.nid, faceMatch: p.verified.face, police: p.verified.police, references: p.verified.references }
   const shownLabel = (f: (typeof w.visibleFields)[number]) =>
-    f === 'age' ? fill(p.shown.fields.age, { n: fmt.num(w.age) }) : f === 'address' ? `${p.shown.fields.address}: ${pick(w.area)}` : p.shown.fields[f]
+    f === 'age' ? (w.age === null ? '' : fill(p.shown.fields.age, { n: fmt.num(w.age) })) : f === 'address' ? `${p.shown.fields.address}: ${pick(w.area)}` : p.shown.fields[f]
 
   const stats = [
     {
@@ -43,7 +43,7 @@ export function WorkerProfile({ id }: { id: string }) {
   return (
     <div className={`${screenRoot} gap-6`}>
       <Link
-        href="/app/matches"
+        href={bookingId ? `/app/matches?booking=${encodeURIComponent(bookingId)}` : '/app'}
         className="press -ml-2 inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-lg px-2 text-[15px] font-semibold text-green-700 no-underline hover:bg-green-700/8 [&:lang(bn)]:text-[16px]"
       >
         <ArrowLeft aria-hidden className="size-[18px]" />
@@ -174,8 +174,8 @@ export function WorkerProfile({ id }: { id: string }) {
           <span className={`${smallText} tabular text-ink-muted`}>{fill(p.stats.reviews, { n: fmt.num(w.reviewCount) })}</span>
         </div>
         <ul className="grid gap-2.5">
-          {w.reviews.map((r) => (
-            <li key={r.date} data-testid="review">
+          {w.reviews.map((r, i) => (
+            <li key={`${r.date}-${i}`} data-testid="review">
               <Card className="grid gap-1.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex gap-0.5" role="img" aria-label={`${fmt.num(r.rating)}/${fmt.num(5)}`}>
@@ -195,12 +195,14 @@ export function WorkerProfile({ id }: { id: string }) {
 
       </Col>
 
-      <ActionDock>
-        <Button href={`/app/contract/${w.id}`} size="lg" className="w-full">
-          {fill(p.choose, { name: firstName })}
-          <ArrowRight aria-hidden />
-        </Button>
-      </ActionDock>
+      {bookingId ? (
+        <ActionDock>
+          <HireButton bookingId={bookingId} workerId={w.id} size="lg" className="w-full">
+            {fill(p.choose, { name: firstName })}
+            <ArrowRight aria-hidden />
+          </HireButton>
+        </ActionDock>
+      ) : null}
     </div>
   )
 }

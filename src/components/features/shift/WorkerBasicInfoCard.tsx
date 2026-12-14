@@ -1,107 +1,75 @@
 'use client'
 
-import Image from 'next/image'
-import { CircleCheck, Droplet, Home, IdCard, MapPin, Phone, PhoneCall, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
+import { CircleCheck, Clock, IdCard, MapPin, Phone, PhoneCall, ShieldCheck, Wallet } from 'lucide-react'
 import { SectionTitle } from '@/components/features/booking/parts'
-import { Tag, digits, fill } from '@/components/features/landing/parts'
+import { clock, digits, fill } from '@/components/features/landing/parts'
 import { Panel, smallText } from '@/components/features/verify/parts'
-import { SUBJECT } from '@/components/features/verify/subject'
-import { getDemoWorkerId, getWorker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import { WORKER_PROFILE } from './today'
+import type { WorkerMe } from '@/types/api'
 
-const worker = getWorker(getDemoWorkerId())!
+const CHANNELS = { bkash: 'bKash', nagad: 'Nagad', dbbl: 'DBBL' } as const
 
 /**
- * Worker basic profile card on `/partner`: portrait photo, name, 5-digit worker ID,
- * blood group, phone number, NID info, emergency contact (husband), present address,
- * and permanent address.
+ * The worker's own details on `/partner`: what households see (name, worker ID,
+ * area) and what only she sees, masked (phone, emergency contact, payout account).
  */
-export function WorkerBasicInfoCard() {
+export function WorkerBasicInfoCard({ me }: { me: WorkerMe }) {
   const { t, lang, pick } = useLang()
   const info = t.shift.workerInfo
-  const name = pick(worker.name)
+  const contact = me.private.emergencyContact
+  const payout = me.private.payout
+  const idState = me.verification.nid ? 'done' : me.status === 'PENDING_VERIFICATION' ? 'pending' : 'missing'
 
   const rows = [
-    {
-      icon: Phone,
-      label: info.phone,
-      value: digits(WORKER_PROFILE.phone, lang),
-      extra: null,
-      badge: null,
-    },
+    { icon: Phone, label: info.phone, value: digits(me.phoneMasked, lang), extra: null, ok: false },
     {
       icon: ShieldCheck,
-      label: info.nid,
-      value: pick(SUBJECT.nid),
+      label: info.id,
+      value: idState === 'done' ? info.idDone : idState === 'pending' ? info.idPending : info.idMissing,
       extra: null,
-      badge: info.nidVerified,
+      ok: idState === 'done',
     },
     {
       icon: PhoneCall,
       label: info.emergencyContact,
-      value: pick(WORKER_PROFILE.emergencyContact.name),
-      extra: digits(WORKER_PROFILE.emergencyContact.phone, lang),
-      badge: null,
+      value: contact ? fill(t.shift.sos.contactValue, { name: contact.name, relation: contact.relation }) : info.noContact,
+      extra: contact ? digits(contact.phoneMasked, lang) : null,
+      ok: false,
     },
+    { icon: MapPin, label: info.area, value: pick(me.area), extra: null, ok: false },
     {
-      icon: MapPin,
-      label: info.presentAddress,
-      value: pick(WORKER_PROFILE.presentAddress),
-      extra: null,
-      badge: null,
+      icon: Wallet,
+      label: info.payout,
+      value: payout ? CHANNELS[payout.channel] : info.noContact,
+      extra: payout?.accountMasked ? digits(payout.accountMasked, lang) : null,
+      ok: false,
     },
-    {
-      icon: Home,
-      label: info.permanentAddress,
-      value: pick(WORKER_PROFILE.permanentAddress),
-      extra: null,
-      badge: null,
-    },
+    { icon: Clock, label: info.hours, value: `${clock(me.private.preferredStart, lang)} – ${clock(me.private.preferredEnd, lang)}`, extra: null, ok: false },
   ]
 
   return (
     <section aria-labelledby="worker-info-title" data-testid="worker-basic-info" className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <SectionTitle id="worker-info-title">{info.title}</SectionTitle>
-        <Tag>{t.landing.demoData}</Tag>
-      </div>
-
+      <SectionTitle id="worker-info-title">{info.title}</SectionTitle>
       <Panel className="grid gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="relative size-[72px] shrink-0 overflow-hidden rounded-2xl border-2 border-green-700/25 bg-tin-200 shadow-card">
-            <Image
-              src={WORKER_PROFILE.photo}
-              alt={fill(info.photoAlt, { name })}
-              fill
-              unoptimized
-              sizes="72px"
-              className="object-cover object-[50%_18%]"
-            />
-          </div>
+          <span
+            aria-hidden
+            className="inline-flex size-[64px] shrink-0 items-center justify-center rounded-2xl border-2 border-green-700/25 bg-green-900 text-[22px] font-bold text-marigold shadow-card"
+          >
+            {me.initials}
+          </span>
           <div className="grid min-w-0 gap-1.5">
-            <p className="text-[19px] leading-snug font-bold text-ink [&:lang(bn)]:text-[20px]">{name}</p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="tabular inline-flex min-h-7 items-center gap-1.5 rounded-full border border-green-700/25 bg-green-700/8 px-2.5 text-[13px] font-bold text-green-700 [&:lang(bn)]:text-[14px]">
-                <IdCard aria-hidden className="size-3.5 shrink-0" />
-                {info.workerId}: {pick(worker.plateId)}
-              </span>
-              <span className="inline-flex min-h-7 items-center gap-1 rounded-full border border-alert/30 bg-alert/8 px-2.5 text-[13px] font-bold text-alert-700 [&:lang(bn)]:text-[14px]">
-                <Droplet aria-hidden className="size-3.5 shrink-0" />
-                {info.bloodGroup}: {pick(WORKER_PROFILE.bloodGroup)}
-              </span>
-            </div>
+            <p className="text-[19px] leading-snug font-bold text-ink [&:lang(bn)]:text-[20px]">{pick(me.name)}</p>
+            <span className="tabular inline-flex min-h-7 w-fit items-center gap-1.5 rounded-full border border-green-700/25 bg-green-700/8 px-2.5 text-[13px] font-bold text-green-700 [&:lang(bn)]:text-[14px]">
+              <IdCard aria-hidden className="size-3.5 shrink-0" />
+              {info.workerId}: {pick(me.plateId)}
+            </span>
           </div>
         </div>
-
         <dl className="grid gap-2.5 border-t border-tin-200 pt-3.5 sm:grid-cols-2">
-          {rows.map(({ icon: Icon, label, value, extra, badge }, idx) => (
-            <div
-              key={label}
-              className={`flex items-start gap-2.5 rounded-xl border border-tin-200 bg-tin/45 px-3.5 py-2.5 ${
-                idx === rows.length - 1 ? 'sm:col-span-2' : ''
-              }`}
-            >
+          {rows.map(({ icon: Icon, label, value, extra, ok }) => (
+            <div key={label} className="flex items-start gap-2.5 rounded-xl border border-tin-200 bg-tin/45 px-3.5 py-2.5">
               <Icon aria-hidden className="mt-0.5 size-[18px] shrink-0 text-green-700" />
               <div className="grid min-w-0 flex-1 gap-0.5">
                 <dt className={`${smallText} text-ink-muted`}>{label}</dt>
@@ -110,15 +78,15 @@ export function WorkerBasicInfoCard() {
                   {extra ? <span className="mt-0.5 block font-medium text-ink-muted">{extra}</span> : null}
                 </dd>
               </div>
-              {badge ? (
-                <span className={`${smallText} inline-flex shrink-0 items-center gap-1 pt-0.5 font-semibold text-ok-700`}>
-                  <CircleCheck aria-hidden className="size-4" />
-                  {badge}
-                </span>
-              ) : null}
+              {ok ? <CircleCheck aria-hidden className="mt-0.5 size-[18px] shrink-0 text-ok-700" /> : null}
             </div>
           ))}
         </dl>
+        {idState === 'missing' ? (
+          <Link href="/partner/verify" className={`${smallText} font-semibold text-green-700 underline underline-offset-4`}>
+            {info.verify}
+          </Link>
+        ) : null}
       </Panel>
     </section>
   )

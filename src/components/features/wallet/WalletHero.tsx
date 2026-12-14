@@ -2,16 +2,16 @@
 
 import { PiggyBank, ShieldCheck } from 'lucide-react'
 import { dateLabel, smallText } from '@/components/features/booking/parts'
-import { Tag, fill } from '@/components/features/landing/parts'
-import type { Wallet } from '@/data'
+import { fill } from '@/components/features/landing/parts'
 import { useLang } from '@/i18n/LanguageProvider'
+import type { WorkerWallet } from '@/types/api'
 import { ChannelMark } from './parts'
 
-/** Balance on painted green: what arrived and where, her savings, 0% commission, and who pays it out. */
-export function WalletHero({ wallet }: { wallet: Wallet }) {
+/** What arrived this month on painted green, and where; her savings, 0% commission, and who pays it out. */
+export function WalletHero({ wallet }: { wallet: WorkerWallet }) {
   const { t, lang, fmt } = useLang()
   const w = t.wallet
-  const last = wallet.payouts[0]
+  const last = wallet.payouts.find((p) => p.status === 'paid')
 
   return (
     <section
@@ -22,14 +22,15 @@ export function WalletHero({ wallet }: { wallet: Wallet }) {
         <h2 id="balance-title" className="text-[15px] font-semibold text-tin/85 [&:lang(bn)]:text-[16px]">
           {w.balance}
         </h2>
-        <Tag tone="dark">{t.landing.demoData}</Tag>
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="grid min-w-0 gap-1.5">
           <p className="tabular text-[2.6rem] leading-none font-bold text-tin-50">{fmt.taka(wallet.balance)}</p>
-          <p className="tabular text-[15px] leading-snug text-tin/90 [&:lang(bn)]:text-[16px]">{fill(w.received, { date: dateLabel(last.date, lang) })}</p>
+          <p className="tabular text-[15px] leading-snug text-tin/90 [&:lang(bn)]:text-[16px]">
+            {last ? fill(w.received, { date: dateLabel(last.date, lang) }) : w.none}
+          </p>
         </div>
-        <ChannelMark channel={last.channel} />
+        {last ? <ChannelMark channel={last.channel} /> : null}
       </div>
       <dl className="grid grid-cols-2 gap-3 border-t border-tin/15 pt-3.5">
         <div className="grid gap-0.5">

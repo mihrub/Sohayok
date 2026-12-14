@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "@fontsource-variable/bricolage-grotesque/opsz.css";
 import "@fontsource-variable/anek-bangla";
 import "@fontsource-variable/alegreya";
@@ -9,6 +10,7 @@ import { CircleCheck, Info, TriangleAlert, OctagonAlert } from "lucide-react";
 import { DemoSwitcher } from "@/components/shell/DemoSwitcher";
 import { LanguageProvider } from "@/i18n/LanguageProvider";
 import { LANG_STORAGE_KEY } from "@/i18n/types";
+import { DEMO } from "@/lib/config";
 
 export const metadata: Metadata = {
   title: "Shohayok",
@@ -22,21 +24,23 @@ export const viewport: Viewport = {
 
 const toastIcon = "size-5 shrink-0";
 
-// The static HTML is always Bangla. When English is saved, mark <html> before first paint so the
+// The server HTML is always Bangla. When English is saved, mark <html> before first paint so the
 // Bangla copy and the toggle never flash; LanguageProvider clears the mark once React shows English.
 // The timeout is a safety net in case the app's JS never runs.
 const langBootScript = `(function(){try{if(localStorage.getItem(${JSON.stringify(LANG_STORAGE_KEY)})==="en"){var d=document.documentElement;d.lang="en";d.setAttribute("data-lang-pending","");setTimeout(function(){d.removeAttribute("data-lang-pending")},3000)}}catch(e){}})()`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Set by src/proxy.ts: the Content-Security-Policy only runs inline scripts that carry it.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="bn" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: langBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: langBootScript }} />
       </head>
       <body className="min-h-dvh">
         <LanguageProvider>
           {children}
-          <DemoSwitcher />
+          {DEMO ? <DemoSwitcher /> : null}
         </LanguageProvider>
         <Toaster
           position="top-center"

@@ -1,9 +1,9 @@
 'use client'
 
 import { Wordmark } from '@/components/features/contract/PaymentSheet'
-import type { Wallet } from '@/data'
+import type { PayoutChannel } from '@/types/api'
 
-export type Channel = Wallet['payouts'][number]['channel']
+export type Channel = PayoutChannel
 
 /** Where money lands, as a text wordmark in palette paint: bKash, Nagad, or Dutch-Bangla Bank (DBBL). */
 export function ChannelMark({ channel }: { channel: Channel }) {

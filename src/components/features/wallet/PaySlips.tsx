@@ -2,41 +2,54 @@
 
 import { useState } from 'react'
 import { ReceiptText } from 'lucide-react'
-import { PaySlip, monthLabel, type Slip } from '@/components/features/attendance/PaySlip'
+import { PaySlip, monthLabel, slipCode, type Slip } from '@/components/features/attendance/PaySlip'
 import { SectionTitle, Segmented, smallText } from '@/components/features/booking/parts'
 import { fill } from '@/components/features/landing/parts'
 import { VoicePrompt } from '@/components/features/shift/VoicePrompt'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
-import type { Wallet } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import { dhakaDay } from '@/lib/time'
+import type { WorkerWallet } from '@/types/api'
 
 type Props = {
-  wallet: Wallet
+  slips: WorkerWallet['payslips']
+  /** Her name, as printed on the slip. */
   worker: string
-  household: string
 }
 
+/** One slip per household and month. */
+const keyOf = (s: WorkerWallet['payslips'][number]) => `${s.month}:${s.contract.id}`
+
 /** A month's slip: the three amounts, the voice receipt she can listen to, and the full slip in a sheet. */
-export function PaySlips({ wallet, worker, household }: Props) {
+export function PaySlips({ slips, worker }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const s = t.wallet.slips
-  const [month, setMonth] = useState(wallet.payslips[0].month)
+  const [chosen, setChosen] = useState(() => (slips[0] ? keyOf(slips[0]) : ''))
   const [open, setOpen] = useState(false)
-  const slip = wallet.payslips.find((x) => x.month === month) ?? wallet.payslips[0]
+  const slip = slips.find((x) => keyOf(x) === chosen) ?? slips[0]
 
-  // The slip is paid on the 1st of the next month; the payout of that date says where it went.
-  const [y, m] = slip.month.split('-').map(Number)
-  const paidOn = `${m === 12 ? y + 1 : y}-${String((m % 12) + 1).padStart(2, '0')}-01`
-  const payout = wallet.payouts.find((p) => p.date === paidOn)
+  if (!slip) {
+    return (
+      <Card as="section" aria-labelledby="slips-title" className="grid gap-2">
+        <SectionTitle id="slips-title">{s.title}</SectionTitle>
+        <p className={`${smallText} text-ink-muted`}>{s.empty}</p>
+      </Card>
+    )
+  }
+
+  // With more than one household, each month's tab also says whose slip it is.
+  const several = new Set(slips.map((x) => x.contract.id)).size > 1
+  const household = pick(slip.contract.household)
   const full: Slip = {
     month: slip.month,
     gross: slip.gross,
     deductions: slip.deductions,
     net: slip.net,
-    channel: payout?.channel === 'nagad' ? 'nagad' : 'bkash',
-    date: paidOn,
-    sandbox: false,
+    channel: slip.channel ?? undefined,
+    date: dhakaDay(slip.paidAt),
+    code: slipCode(slip.contract.id, slip.month),
+    sandbox: !slip.synthetic,
   }
 
   const rows = [
@@ -51,9 +64,12 @@ export function PaySlips({ wallet, worker, household }: Props) {
         name="slip-month"
         legend={s.legend}
         hideLegend
-        value={month}
-        onChange={setMonth}
-        options={wallet.payslips.map((x) => ({ value: x.month, label: monthLabel(x.month, lang).split(' ')[0] }))}
+        value={chosen}
+        onChange={setChosen}
+        options={slips.map((x) => {
+          const month = monthLabel(x.month, lang).split(' ')[0]
+          return { value: keyOf(x), label: several ? `${month} · ${pick(x.contract.household).split(' ')[0]}` : month }
+        })}
       />
 
       <dl className="grid">

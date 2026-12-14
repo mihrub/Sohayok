@@ -1,18 +1,17 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Check, CircleCheck, Clock, LoaderCircle, PhoneCall, Send, ShieldAlert, Star, UserX, UsersRound } from 'lucide-react'
 import { Rating, SectionTitle, bodyText, dateLabel, smallText } from '@/components/features/booking/parts'
 import { fill } from '@/components/features/landing/parts'
-import { WaitBar } from '@/components/features/verify/parts'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Sheet } from '@/components/ui/Sheet'
-import type { FlaggedReview, Review, Worker } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-
-const SEND_MS = 900
-const CASE_ID = 'AP-1124'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
+import type { WorkerScore } from '@/types/api'
+import type { Worker } from '@/types/domain'
 
 function Stars({ n }: { n: number }) {
   const { t, fmt } = useLang()
@@ -27,17 +26,18 @@ function Stars({ n }: { n: number }) {
 
 type Props = {
   worker: Worker
-  reviews: Review[]
-  flagged: FlaggedReview
-  appealed: boolean
+  reviews: WorkerScore['reviews']
+  flagged: WorkerScore['flaggedReview']
+  /** Called when she closes the sheet after her appeal went in. */
   onAppealed: () => void
 }
 
 /** Household reviews, and the one the AI flagged: a person checks it, and she can appeal. */
-export function Reviews({ worker, reviews, flagged, appealed, onAppealed }: Props) {
+export function Reviews({ worker, reviews, flagged, onAppealed }: Props) {
   const { t, lang, pick } = useLang()
   const r = t.score.reviews
   const [open, setOpen] = useState(false)
+  const appealed = flagged?.appealed ?? false
 
   return (
     <section aria-labelledby="reviews-title" className="grid gap-3">
@@ -46,6 +46,7 @@ export function Reviews({ worker, reviews, flagged, appealed, onAppealed }: Prop
         <Rating worker={worker} className="text-[15px] [&:lang(bn)]:text-[16px]" />
       </div>
 
+      {flagged ? (
       <article
         data-testid="flagged-review"
         aria-labelledby="flag-title"
@@ -92,10 +93,11 @@ export function Reviews({ worker, reviews, flagged, appealed, onAppealed }: Prop
           )}
         </div>
       </article>
+      ) : null}
 
       <Card pad="none" as="ul" className="grid">
         {reviews.map((rev) => (
-          <li key={rev.date} className="grid gap-1.5 border-t border-tin-200 px-4 py-3.5 first:border-t-0">
+          <li key={rev.id} className="grid gap-1.5 border-t border-tin-200 px-4 py-3.5 first:border-t-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Stars n={rev.rating} />
               <span className={`${smallText} tabular text-ink-muted`}>
@@ -107,7 +109,7 @@ export function Reviews({ worker, reviews, flagged, appealed, onAppealed }: Prop
         ))}
       </Card>
 
-      <AppealSheet open={open} onOpenChange={setOpen} onSent={onAppealed} />
+      {flagged && !appealed ? <AppealSheet reviewId={flagged.id} open={open} onOpenChange={setOpen} onSent={onAppealed} /> : null}
     </section>
   )
 }
@@ -120,22 +122,32 @@ const REASONS: { id: Reason; icon: typeof Clock }[] = [
 ]
 
 /** Appeal: one big choice for the reason, send, then the confirmation with a case number. */
-function AppealSheet({ open, onOpenChange, onSent }: { open: boolean; onOpenChange: (o: boolean) => void; onSent: () => void }) {
+function AppealSheet({ reviewId, open, onOpenChange, onSent }: { reviewId: string; open: boolean; onOpenChange: (o: boolean) => void; onSent: () => void }) {
   const { t, lang } = useLang()
   const a = t.score.appeal
   const [reason, setReason] = useState<Reason | null>(null)
   const [phase, setPhase] = useState<'choose' | 'sending' | 'sent'>('choose')
-
-  useEffect(() => {
-    if (phase !== 'sending') return
-    const id = window.setTimeout(() => setPhase('sent'), SEND_MS)
-    return () => window.clearTimeout(id)
-  }, [phase])
+  const [caseId, setCaseId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   const close = (o: boolean) => {
     if (phase === 'sending') return
     if (!o && phase === 'sent') onSent()
     onOpenChange(o)
+  }
+  // Her chosen reason, in the words on her screen, goes to the person who decides.
+  const send = async () => {
+    if (!reason) return
+    setPhase('sending')
+    setError(null)
+    try {
+      const r = await api.post<{ case: { id: string } }>(`/worker/reviews/${encodeURIComponent(reviewId)}/appeal`, { text: a.reasons[reason] })
+      setCaseId(r.case.id)
+      setPhase('sent')
+    } catch (err) {
+      setPhase('choose')
+      setError(errorText(err, t, lang))
+    }
   }
 
   return (
@@ -154,9 +166,11 @@ function AppealSheet({ open, onOpenChange, onSent }: { open: boolean; onOpenChan
             {a.doneTitle}
           </p>
           <p className={`${bodyText} max-w-[34ch] text-ink`}>{a.doneBody}</p>
-          <p className={`${smallText} tabular font-semibold text-ink-muted`} lang={lang}>
-            {fill(a.caseNo, { id: CASE_ID })}
-          </p>
+          {caseId ? (
+            <p className={`${smallText} tabular font-semibold text-ink-muted`} lang={lang}>
+              {fill(a.caseNo, { id: caseId })}
+            </p>
+          ) : null}
           <Button size="lg" className="mt-2 w-full" onClick={() => close(false)}>
             {a.close}
           </Button>
@@ -199,11 +213,15 @@ function AppealSheet({ open, onOpenChange, onSent }: { open: boolean; onOpenChan
             })}
           </fieldset>
           <div className="grid gap-2">
-            <Button size="lg" className="w-full" disabled={!reason || phase === 'sending'} onClick={() => setPhase('sending')}>
+            {error ? (
+              <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+                {error}
+              </p>
+            ) : null}
+            <Button size="lg" className="w-full" disabled={!reason || phase === 'sending'} onClick={() => void send()}>
               {phase === 'sending' ? <LoaderCircle aria-hidden className="animate-spin" /> : <Send aria-hidden />}
               {phase === 'sending' ? a.sending : a.send}
             </Button>
-            {phase === 'sending' ? <WaitBar ms={SEND_MS} tone="green" /> : null}
           </div>
         </div>
       )}

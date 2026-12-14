@@ -69,7 +69,8 @@ export function ContractTerms({ contract, est, hours, wageText, onWageText }: Pr
               <div className="grid min-w-0">
                 <span className="text-[16px] leading-snug font-semibold [&:lang(bn)]:text-[17px]">{pick(w.name)}</span>
                 <span className={`${smallText} text-ink-muted`}>
-                  {fill(t.verify.badgeName, { badge: t.verify.badges[w.badge] })} · {tierLabel(w, t, pick, fmt.num)}
+                  {w.badge ? `${fill(t.verify.badgeName, { badge: t.verify.badges[w.badge] })} · ` : ''}
+                  {tierLabel(w, t, pick, fmt.num)}
                 </span>
               </div>
             </div>

@@ -78,7 +78,9 @@ npm run dev            # http://localhost:3000
 ```bash
 npm run build          # static export to ./out (deploy on Vercel as a Next.js project)
 npm run typecheck && npm run lint && npm test
-npm run e2e            # builds, then runs the Playwright suite (run `npx playwright install chromium` once)
+npm run e2e            # the whole stack: a throwaway PostgreSQL with the demo seed, the API on :4100,
+                       # the built site on :3100, then the Playwright suite
+                       # (needs `npm install` in backend/ too; run `npx playwright install chromium` once)
 ```
 
 ## Data honesty

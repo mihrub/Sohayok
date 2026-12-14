@@ -57,7 +57,7 @@ export function featuresFor(w: Worker, r: BookingRequest): Record<FeatureKey, nu
   const language = r.language === 'any' ? 0.8 + (speaks('English') ? 0.2 : 0) : speaks(r.language === 'bn' ? 'Bangla' : 'English') ? 1 : 0.4
   return {
     distance: Math.max(0, 1 - km / 15),
-    skill: SKILL_VALUE[w.badge] * 0.8 + (Math.min(w.yearsExperience, 10) / 10) * 0.2,
+    skill: (w.badge ? SKILL_VALUE[w.badge] : 0) * 0.8 + (Math.min(w.yearsExperience, 10) / 10) * 0.2,
     rating: w.rating / 5,
     reliability: w.trustScore / 100,
     language,

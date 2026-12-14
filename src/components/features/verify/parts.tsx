@@ -1,7 +1,7 @@
 'use client'
 
 import type { CSSProperties, ReactNode, Ref } from 'react'
-import { CircleCheck, CircleDashed, ScanLine, UsersRound, type LucideIcon } from 'lucide-react'
+import { CircleAlert, CircleCheck, CircleDashed, ScanLine, UsersRound, type LucideIcon } from 'lucide-react'
 import { useLang } from '@/i18n/LanguageProvider'
 
 /** Body copy on the worker screens: one size up in Bangla, whose letters run small. */
@@ -59,18 +59,25 @@ type ResultProps = {
   ms?: number
   chip?: string
   why?: ReactNode
+  /** Done, but a person has to look at it: an amber alert instead of the green tick. */
+  flagged?: boolean
   /** Extra line under the why, such as the human-in-the-loop note. */
   children?: ReactNode
 }
 
 /**
  * One check, in one of three states: waiting (dashed ring), running (scan icon
- * and a filling bar), done (green tick, a result chip and the reason why).
+ * and a filling bar), done (green tick, a result chip and the reason why). A
+ * flagged result is done too, but marked amber: a person decides.
  */
-export function ResultRow({ state, title, running, ms = 1000, chip, why, children }: ResultProps) {
+export function ResultRow({ state, title, running, ms = 1000, chip, why, flagged = false, children }: ResultProps) {
   const { t } = useLang()
   const icon =
-    state === 'done' ? (
+    state === 'done' && flagged ? (
+      <span className="inline-flex size-9 items-center justify-center rounded-full bg-marigold text-ink">
+        <CircleAlert className="size-5" strokeWidth={2.4} />
+      </span>
+    ) : state === 'done' ? (
       <span className="inline-flex size-9 items-center justify-center rounded-full bg-ok text-tin-50">
         <CircleCheck className="size-5" strokeWidth={2.4} />
       </span>
@@ -96,7 +103,7 @@ export function ResultRow({ state, title, running, ms = 1000, chip, why, childre
           >
             {state === 'running' && running ? running : title}
           </p>
-          {state === 'done' && chip ? <ResultChip>{chip}</ResultChip> : null}
+          {state === 'done' && chip ? flagged ? <FlagChip>{chip}</FlagChip> : <ResultChip>{chip}</ResultChip> : null}
           {state === 'waiting' ? <span className={`${smallText} font-semibold text-ink-muted`}>{t.verify.checks.waiting}</span> : null}
         </div>
         {state === 'running' ? <WaitBar ms={ms} /> : null}
@@ -114,6 +121,15 @@ export function ResultRow({ state, title, running, ms = 1000, chip, why, childre
 export function ResultChip({ children }: { children: ReactNode }) {
   return (
     <span className="tabular inline-flex min-h-8 items-center gap-1.5 rounded-full border border-ok/35 bg-ok/10 px-3 text-[14px] leading-tight font-bold whitespace-nowrap text-ok-700 [&:lang(bn)]:text-[15px]">
+      {children}
+    </span>
+  )
+}
+
+/** A result a person still has to look at. */
+export function FlagChip({ children }: { children: ReactNode }) {
+  return (
+    <span className="tabular inline-flex min-h-8 items-center gap-1.5 rounded-full border border-marigold-600 bg-marigold/25 px-3 text-[14px] leading-tight font-bold whitespace-nowrap text-ink [&:lang(bn)]:text-[15px]">
       {children}
     </span>
   )

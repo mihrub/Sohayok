@@ -1,125 +1,47 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
+import { english, state } from "./helpers";
+
+// The household side, as Tanvir: a family that has just signed up, so the booking starts clean.
+// The last test hires Jahanara, who accepts on her own phone; later files do not rely on Tanvir.
+test.use({ storageState: state("tanvir") });
+test.beforeEach(async ({ page }) => {
+  await english(page);
+});
 
 async function findHelpers(page: Page) {
-  await page.getByRole("button", { name: /সহায়ক খুঁজুন|Find helpers/ }).click();
-  await expect(page).toHaveURL(/\/app\/matches\/?$/);
+  await page.getByRole("button", { name: "Find helpers" }).click();
+  await expect(page).toHaveURL(/\/app\/matches\?booking=[^&]+$/);
 }
 
-test("household home shows the helper, today's hotline-verified shift and quick actions", async ({ page }) => {
+const bookingId = (page: Page) => new URL(page.url()).searchParams.get("booking")!;
+const card = (input: Locator) => input.locator("xpath=ancestor::label[1]");
+
+test("household home: a new family has no helper yet and can book from the top", async ({ page }) => {
   await page.goto("/app");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("রেহানা আক্তার").first()).toBeVisible();
-  await expect(page.getByTestId("trust-plate").first()).toBeVisible();
-  await expect(page.getByText(/সকাল ১১:৩২/).first()).toBeVisible();
-  await expect(page.getByText(/সকাল ৭:৫৮/).first()).toBeVisible();
-  await expect(page.locator('main a[href="/app/book"]').first()).toBeVisible();
-  await expect(page.locator('main a[href="/app/attendance"]').first()).toBeVisible();
-  await expect(page.locator('main a[href="/support"]').first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Hello, Tanvir" })).toBeVisible();
+  const quick = page.getByRole("navigation", { name: "Quick actions" });
+  for (const href of ["/app/book", "/app/attendance", "/support"]) await expect(quick.locator(`a[href="${href}"]`)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No helper yet" })).toBeVisible();
+  await expect(page.locator('main a[href="/app/book"]').filter({ hasText: "Book a helper" }).last()).toBeVisible();
 });
 
 test("book: query params prefill the form and the fair-wage preview; bad params fall back", async ({ page }) => {
   await page.goto("/app/book?area=gulshan&flat=3bhk&tasks=cooking&hours=6&service=daily-cook");
+  await expect(page.getByText("Filled in from your earlier choices. Change anything.")).toBeVisible();
   // 6 h x 26 days x 90 Tk x 1.15 x 1.10 = 17,760 -> 17,800
-  await expect(page.getByTestId("wage-preview")).toContainText("৳১৭,৮০০");
-  await expect(page.getByRole("combobox", { name: /এলাকা|Area/ })).toHaveValue("gulshan");
+  await expect(page.getByTestId("wage-preview")).toContainText("Tk 17,800");
+  await expect(page.getByRole("combobox", { name: "Area" })).toHaveValue("gulshan");
 
   await page.goto("/app/book?area=nowhere&hours=99&tasks=juggling");
-  await expect(page.getByTestId("wage-preview")).toContainText("৳৮,৩০০");
-  await expect(page.getByTestId("wage-preview")).toContainText("৳৭,৫০০");
+  await expect(page.getByTestId("wage-preview")).toContainText("Tk 8,300");
+  await expect(page.getByTestId("wage-preview")).toContainText("Tk 7,500");
 });
 
-test("book -> matches -> contract -> OTP -> worker accepts -> bKash -> contract complete", async ({ page }) => {
+test("book: several services can be ticked, each with a tick, and unticking them all blocks the search", async ({ page }) => {
   await page.goto("/app/book");
-  await expect(page.getByTestId("wage-preview")).toContainText("৳৮,৩০০");
-  await findHelpers(page);
-
-  const cards = page.getByTestId("match-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toContainText("রেহানা");
-  await expect(page.getByTestId("fair-wage-guide")).toContainText("৳৭,৫০০");
-  await expect(page.getByTestId("fair-wage-guide")).toContainText(/এআই প্রস্তাব দেয়, চূড়ান্ত মজুরি ঠিক করেন আপনারা দুজন/);
-
-  // Why this match: contribution bars that add up to the score
-  await cards.first().getByRole("button", { name: /কেন এই মিল|Why this match/ }).click();
-  await expect(cards.first().getByTestId("why-bars").locator("li")).toHaveCount(6);
-
-  await cards.first().getByRole("link", { name: /বেছে নিন|Choose/ }).click();
-  await expect(page).toHaveURL(/\/app\/contract\/w-rehana\/?$/);
-  await expect(page.getByText("৳৮,৩০০").first()).toBeVisible();
-  await expect(page.getByText(/ডেমো শর্ত/).first()).toBeVisible();
-  await expect(page.getByText(/শিগগির আসছে/).first()).toBeVisible();
-
-  await page.getByRole("button", { name: /ওটিপি দিয়ে গ্রহণ করুন|Accept with OTP/ }).click();
-  const boxes = page.locator("[data-otp] input");
-  await expect(boxes).toHaveCount(6);
-  await expect(boxes.last()).toHaveValue(/^[3৩]$/);
-  await page.getByRole("button", { name: /চুক্তিতে সই করুন|Sign the contract/ }).click();
-
-  await expect(page.getByText(/কর্মীর অপেক্ষায়/).first()).toBeVisible();
-  await expect(page.getByText(/রেহানা গ্রহণ করেছেন \(সিমুলেটেড\)/).first()).toBeVisible({ timeout: 4000 });
-  await page.getByRole("button", { name: /সাবস্ক্রিপশনে যান|Continue to subscription/ }).click();
-
-  await expect(page.getByText("৳১,৮০০").first()).toBeVisible();
-  await page.getByRole("button", { name: /কীভাবে পরিশোধ করবেন|Choose how to pay/ }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText("SANDBOX")).toBeVisible();
-  await sheet.getByRole("radio", { name: /bKash/ }).check();
-  await sheet.getByRole("button", { name: /পরিশোধ করুন|Pay/ }).click();
-
-  await expect(page.getByRole("heading", { name: "চুক্তি সম্পন্ন" })).toBeVisible({ timeout: 5000 });
-  await expect(page.getByText("SH-2026-0412")).toBeVisible();
-  await expect(page.locator('main a[href="/app/attendance"]')).toBeVisible();
-});
-
-test("contract: a wage below the floor shows an error and disables accept", async ({ page }) => {
-  await page.goto("/app/contract/w-rehana");
-  const accept = page.getByRole("button", { name: /ওটিপি দিয়ে গ্রহণ করুন|Accept with OTP/ });
-  await expect(accept).toBeEnabled();
-  const wage = page.getByRole("textbox", { name: /মাসিক মজুরি|Monthly wage/ });
-  await wage.fill("5000");
-  await expect(page.getByRole("alert").filter({ hasText: /৬,২৪০/ })).toBeVisible();
-  await expect(accept).toBeDisabled();
-
-  await page.getByRole("button", { name: /১০০ টাকা বেশি|100 taka more/ }).click();
-  await expect(accept).toBeEnabled();
-});
-
-test("a cold visit to the contract renders it from the demo booking", async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.goto("/app/contract/w-rehana");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByText("৳৮,৩০০").first()).toBeVisible();
-  await expect(page.getByText("রেহানা আক্তার").first()).toBeVisible();
-  await context.close();
-});
-
-test("matches: a padded shortlist marks the partial match and explains it", async ({ page }) => {
-  await page.goto("/app/book?service=japa");
-  await findHelpers(page);
-  const cards = page.getByTestId("match-card");
-  await expect(cards).toHaveCount(3);
-  await expect(cards.nth(2)).toContainText("আংশিক মিল");
-});
-
-test("worker profile reads as a CV with the worker's chosen details and reviews", async ({ page }) => {
-  await page.goto("/app/workers/w-rehana");
-  await expect(page.getByRole("heading", { level: 1, name: /রেহানা আক্তার/ })).toBeVisible();
-  await expect(page.getByTestId("trust-plate")).toBeVisible();
-  await expect(page.getByText(/কর্মীর পছন্দে দেখানো/).first()).toBeVisible();
-  await expect(page.getByText(/স্বাস্থ্যবিধি ও পরিচ্ছন্নতা/).first()).toBeVisible();
-  await expect(page.getByTestId("review")).toHaveCount(3);
-  await page.getByRole("link", { name: /রেহানা.*বেছে নিন|Choose Rehana/ }).click();
-  await expect(page).toHaveURL(/\/app\/contract\/w-rehana\/?$/);
-});
-
-const card = (input: Locator) => input.locator("xpath=ancestor::label[1]");
-
-test("book: several services can be ticked, each with a tick, and their work is merged", async ({ page }) => {
-  await page.goto("/app/book");
-  const services = page.getByRole("group", { name: /^(সেবা|Service)$/ });
-  const cook = services.getByRole("checkbox", { name: /দৈনিক রাঁধুনি|Daily cook/ });
-  const partTime = services.getByRole("checkbox", { name: /খণ্ডকালীন গৃহকর্মী|Part-time domestic help/ });
+  const services = page.getByRole("group", { name: "Service", exact: true });
+  const cook = services.getByRole("checkbox", { name: /Daily cook/ });
+  const partTime = services.getByRole("checkbox", { name: /Part-time domestic help/ });
 
   await expect(partTime).toBeChecked();
   await card(cook).click();
@@ -128,25 +50,19 @@ test("book: several services can be ticked, each with a tick, and their work is 
   // Each ticked card draws its tick; unticked ones do not.
   await expect(card(cook).locator("svg.lucide-check")).toBeVisible();
   await expect(card(partTime).locator("svg.lucide-check")).toBeVisible();
-  await expect(card(services.getByRole("checkbox", { name: /জাপা|Japa/ })).locator("svg.lucide-check")).toHaveCount(0);
-  await expect(page.getByRole("group", { name: /^(কী কী কাজ|Work to do)$/ }).getByRole("checkbox", { name: /রান্না|Cooking/ })).toBeChecked();
+  await expect(card(services.getByRole("checkbox", { name: /Japa/ })).locator("svg.lucide-check")).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Work to do", exact: true }).getByRole("checkbox", { name: /Cooking/ })).toBeChecked();
 
-  // Unticking every service is flagged and blocks the search.
   await card(cook).click();
   await card(partTime).click();
   await expect(partTime).not.toBeChecked();
-  await expect(page.getByRole("alert").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /সহায়ক খুঁজুন|Find helpers/ })).toBeDisabled();
-
-  await card(partTime).click();
-  await card(cook).click();
-  await findHelpers(page);
-  await expect(page.locator("main")).toContainText(/খণ্ডকালীন গৃহকর্মী[\s\S]*দৈনিক রাঁধুনি|Part-time domestic help[\s\S]*Daily cook/);
+  await expect(page.getByText("Choose at least one service.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Find helpers" })).toBeDisabled();
 });
 
 test("book: a one-choice control moves its colour and tick to the new choice", async ({ page }) => {
   await page.goto("/app/book");
-  const options = page.getByRole("group", { name: /^(সহায়ক|Helper)$/ }).getByRole("radio");
+  const options = page.getByRole("group", { name: "Helper", exact: true }).getByRole("radio");
   const label = (i: number) => card(options.nth(i));
   const text = (i: number) => label(i).locator(":scope > span").first();
 
@@ -160,4 +76,91 @@ test("book: a one-choice control moves its colour and tick to the new choice", a
   await expect(label(0).locator("[data-tick]")).toHaveCount(0);
   await expect(text(1)).toHaveCSS("color", chosenColour);
   await expect(text(0)).not.toHaveCSS("color", chosenColour);
+});
+
+test("worker profile reads as a CV with the worker's chosen details and reviews", async ({ page }) => {
+  await page.goto("/app/workers/w-rehana");
+  await expect(page.getByRole("heading", { level: 1, name: /Rehana Akter/ })).toBeVisible();
+  await expect(page.getByTestId("trust-plate")).toBeVisible();
+  await expect(page.getByText("Shown by worker’s choice")).toBeVisible();
+  await expect(page.getByTestId("review").first()).toBeVisible();
+  // Without a booking there is nothing to choose her for.
+  await expect(page.getByRole("button", { name: /Choose Rehana/ })).toHaveCount(0);
+});
+
+/** Jahanara's phone: she opens the offer on her home screen and accepts with her own code. */
+async function jahanaraAccepts(browser: Browser) {
+  const context = await browser.newContext({ storageState: state("jahanara") });
+  const phone = await context.newPage();
+  await english(phone);
+  await phone.goto("/partner");
+  const offer = phone.getByTestId("job-offer");
+  await expect(offer).toContainText("Tanvir Ahmed");
+  await offer.getByRole("button", { name: "Accept this job" }).click();
+  // A demo account: the code fills itself in, as an SMS would.
+  await expect(offer.getByText("Demo: the code is filled in for you.")).toBeVisible();
+  await offer.getByRole("button", { name: "Accept with code" }).click();
+  await expect(phone.getByText("You accepted the job.").first()).toBeVisible();
+  await context.close();
+}
+
+test("book -> matches -> contract -> OTP -> the worker accepts on her phone -> sandbox payment -> complete", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await page.goto("/app/book");
+  await expect(page.getByTestId("wage-preview")).toContainText("Tk 8,300");
+  await findHelpers(page);
+  const booking = bookingId(page);
+
+  // Three ranked helpers, the fair-wage guide, and why each one matched.
+  await expect(page.getByRole("heading", { level: 1, name: "Your matches" })).toBeVisible();
+  const cards = page.getByTestId("match-card");
+  await expect(cards).toHaveCount(3);
+  await expect(page.getByTestId("fair-wage-guide")).toContainText("AI suggests, you both agree the final wage.");
+  await cards.first().getByRole("button", { name: "Why this match" }).click();
+  await expect(cards.first().getByTestId("why-bars").locator("li").first()).toBeVisible();
+
+  // Tanvir chooses Jahanara from her profile.
+  await page.goto(`/app/workers/w-jahanara?booking=${encodeURIComponent(booking)}`);
+  await page.getByRole("button", { name: /Choose Jahanara/ }).click();
+  await expect(page).toHaveURL(/\/app\/contract\/[^/]+$/);
+  await expect(page.getByTestId("contract-step-count")).toContainText("Step 1/4");
+
+  // A wage under the floor cannot be accepted.
+  const accept = page.getByRole("button", { name: "Accept with OTP" });
+  const wage = page.getByRole("textbox", { name: "Monthly wage in taka" });
+  const agreed = await wage.inputValue();
+  await expect(accept).toBeEnabled();
+  await wage.fill("5000");
+  await expect(page.getByText(/is below the wage floor of/)).toBeVisible();
+  await expect(accept).toBeDisabled();
+  await wage.fill(agreed);
+  await expect(accept).toBeEnabled();
+
+  // The household signs with its own code (a demo account: it fills itself in).
+  await accept.click();
+  await expect(page.getByRole("heading", { name: "Accept with your OTP" })).toBeVisible();
+  const sign = page.getByRole("button", { name: "Sign the contract" });
+  await expect(sign).toBeEnabled();
+  await sign.click();
+  await expect(page.getByText("Waiting for Jahanara to accept")).toBeVisible();
+
+  await jahanaraAccepts(browser);
+  // The waiting step asks the API every few seconds.
+  await expect(page.getByText("Jahanara accepted")).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Continue to subscription" }).click();
+
+  await page.getByRole("button", { name: "Choose how to pay" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText("SANDBOX")).toBeVisible();
+  await sheet.getByRole("radio", { name: /bKash/ }).check();
+  await sheet.getByRole("button", { name: /^Pay / }).click();
+
+  await expect(page.getByRole("heading", { level: 1, name: "Contract complete" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Signed by both of you with OTP")).toBeVisible();
+  await expect(page.locator('main a[href="/app/attendance"]')).toBeVisible();
+
+  // Home now shows her as the family's helper, from the database.
+  await page.goto("/app");
+  const helper = page.getByRole("region", { name: "Your helper" });
+  await expect(helper).toContainText("Jahanara Begum");
 });

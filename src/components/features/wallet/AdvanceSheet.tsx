@@ -1,43 +1,50 @@
 'use client'
 
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { Check, LoaderCircle, Minus, Plus, Send } from 'lucide-react'
 import { bodyText, smallText } from '@/components/features/booking/parts'
 import { RollingNumber, fill } from '@/components/features/landing/parts'
-import { WaitBar } from '@/components/features/verify/parts'
 import { Button } from '@/components/ui/Button'
 import { Sheet } from '@/components/ui/Sheet'
 import { useLang } from '@/i18n/LanguageProvider'
+import { api } from '@/lib/api'
+import { errorText } from '@/lib/errors'
 
-const STEP = 500
+/** The API takes advances from ৳500, in whole taka; the sheet moves in ৳500 steps. */
+export const STEP = 500
 const START = 1000
-const SEND_MS = 900
 
 type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   limit: number
   /** Called when she closes the sheet after the request went through. */
-  onSent: (amount: number) => void
+  onSent: () => void
 }
 
 /** The advance: a big amount with − and + in ৳500 steps up to her limit, then send for a person's approval. */
 export function AdvanceSheet({ open, onOpenChange, limit, onSent }: Props) {
   const { t, lang, fmt } = useLang()
   const a = t.wallet.sheet
-  const [amount, setAmount] = useState(START)
+  const [amount, setAmount] = useState(() => Math.max(STEP, Math.min(START, Math.floor(limit / STEP) * STEP)))
   const [phase, setPhase] = useState<'choose' | 'sending' | 'sent'>('choose')
-
-  useEffect(() => {
-    if (phase !== 'sending') return
-    const id = window.setTimeout(() => setPhase('sent'), SEND_MS)
-    return () => window.clearTimeout(id)
-  }, [phase])
+  const [error, setError] = useState<string | null>(null)
 
   const close = (o: boolean) => {
     if (phase === 'sending') return
-    if (!o && phase === 'sent') onSent(amount)
+    if (!o && phase === 'sent') onSent()
     onOpenChange(o)
+  }
+  const send = async () => {
+    setPhase('sending')
+    setError(null)
+    try {
+      await api.post('/worker/finance', { kind: 'advance', amount, consentToDeduct: true })
+      setPhase('sent')
+    } catch (err) {
+      setPhase('choose')
+      setError(errorText(err, t, lang))
+    }
   }
   const step = (d: number) => setAmount((n) => Math.min(limit, Math.max(STEP, n + d)))
   const stepper =
@@ -89,11 +96,15 @@ export function AdvanceSheet({ open, onOpenChange, limit, onSent }: Props) {
           </div>
           <p className={`${smallText} text-ink`}>{t.wallet.help.advance.repay}</p>
           <div className="grid gap-2">
-            <Button size="lg" className="w-full" disabled={phase === 'sending'} onClick={() => setPhase('sending')}>
+            {error ? (
+              <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+                {error}
+              </p>
+            ) : null}
+            <Button size="lg" className="w-full" disabled={phase === 'sending'} onClick={() => void send()}>
               {phase === 'sending' ? <LoaderCircle aria-hidden className="animate-spin" /> : <Send aria-hidden />}
               {phase === 'sending' ? a.sending : a.send}
             </Button>
-            {phase === 'sending' ? <WaitBar ms={SEND_MS} tone="green" /> : null}
           </div>
         </div>
       )}

@@ -7,11 +7,12 @@ import { Logo } from '@/components/brand/Logo'
 import { PhoneColumnContext } from '@/components/ui/PhoneColumn'
 import { useLang } from '@/i18n/LanguageProvider'
 import { LanguageToggle } from './LanguageToggle'
+import { LogoutButton } from './LogoutButton'
 import { isActive, type NavItem } from './NavLinks'
 import { SyntheticNote } from './SyntheticNote'
 
 type PhoneShellProps = {
-  area: 'customerArea' | 'partnerArea' | 'supportArea'
+  area: 'customerArea' | 'partnerArea' | 'supportArea' | 'passArea'
   tabs: NavItem[]
   children: React.ReactNode
 }
@@ -81,8 +82,9 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
             <CircleHelp aria-hidden className="size-5 shrink-0" />
             {t.common.nav.help}
           </Link>
+          <LogoutButton className="press flex min-h-12 items-center gap-3 rounded-full px-4 text-[16px] font-medium text-paper/80 hover:bg-paper/8 hover:text-paper [&:lang(bn)]:text-[17px]" />
           <div className="px-1">
-            <LanguageToggle />
+            <LanguageToggle persist />
           </div>
         </div>
       </aside>
@@ -105,7 +107,8 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
               <CircleHelp aria-hidden className="size-[18px]" />
               <span className="sr-only sm:not-sr-only">{t.common.nav.help}</span>
             </Link>
-            <LanguageToggle />
+            <LogoutButton compact className="press inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-paper/10" />
+            <LanguageToggle persist />
           </div>
         </header>
 

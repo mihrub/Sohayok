@@ -6,6 +6,7 @@ import { ChartColumn, CircleHelp, LayoutDashboard, PhoneCall, ScanFace } from 'l
 import { Logo } from '@/components/brand/Logo'
 import { useLang } from '@/i18n/LanguageProvider'
 import { LanguageToggle } from './LanguageToggle'
+import { LogoutButton } from './LogoutButton'
 import { isActive, type NavItem } from './NavLinks'
 import { SyntheticNote } from './SyntheticNote'
 
@@ -38,7 +39,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <CircleHelp aria-hidden className="size-[18px]" />
             <span className="sr-only sm:not-sr-only">{t.common.nav.help}</span>
           </Link>
-          <LanguageToggle />
+          <LogoutButton compact className="press inline-flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-tin/10" />
+          <LanguageToggle persist />
         </div>
         <nav
           aria-label={t.shell.tabs}

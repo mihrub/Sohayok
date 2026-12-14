@@ -2,7 +2,7 @@
 
 import { CircleCheck, ReceiptText, ShieldCheck } from 'lucide-react'
 import { dateLabel, smallText } from '@/components/features/booking/parts'
-import { Wordmark } from '@/components/features/contract/PaymentSheet'
+import { ChannelMark, type Channel } from '@/components/features/wallet/parts'
 import { fill } from '@/components/features/landing/parts'
 import { Sheet } from '@/components/ui/Sheet'
 import { useLang } from '@/i18n/LanguageProvider'
@@ -13,12 +13,18 @@ export type Slip = {
   gross: number
   deductions: number
   net: number
-  channel: 'bkash' | 'nagad'
+  /** Where the pay landed: shown to the worker, never to the household. */
+  channel?: Channel
   /** ISO date paid */
   date: string
-  /** Paid just now in the sandbox. */
+  /** The printed slip number. */
+  code: string
+  /** Paid through the sandbox checkout: no real money moved. */
   sandbox: boolean
 }
+
+/** "SH-2026-0412" and "2026-12" -> "PS-202612-0412". */
+export const slipCode = (contractCode: string, month: string) => `PS-${month.replace('-', '')}-${contractCode.slice(-4)}`
 
 /** "2026-12" -> "December 2026" / "ডিসেম্বর ২০২৬". */
 export function monthLabel(month: string, lang: 'bn' | 'en') {
@@ -59,7 +65,7 @@ export function PaySlip({ slip, open, onOpenChange, worker, household, descripti
             <div className="grid gap-0.5">
               <p className={`${smallText} font-semibold text-ink-muted`}>{p.no}</p>
               <p lang="en" className="tabular text-[1.25rem] leading-tight font-bold tracking-[0.02em] text-green-700">
-                PS-{slip.month.replace('-', '')}-0412
+                {slip.code}
               </p>
             </div>
             <ReceiptText aria-hidden className="size-8 text-green-700/70" />
@@ -71,12 +77,14 @@ export function PaySlip({ slip, open, onOpenChange, worker, household, descripti
                 <dd className="tabular text-[16px] font-semibold [&:lang(bn)]:text-[17px]">{r.v}</dd>
               </div>
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-tin-200 py-2.5">
-              <dt className={`${smallText} text-ink-muted`}>{p.rows.channel}</dt>
-              <dd>
-                <Wordmark method={slip.channel} />
-              </dd>
-            </div>
+            {slip.channel ? (
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-tin-200 py-2.5">
+                <dt className={`${smallText} text-ink-muted`}>{p.rows.channel}</dt>
+                <dd>
+                  <ChannelMark channel={slip.channel} />
+                </dd>
+              </div>
+            ) : null}
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-t-2 border-ink/15 py-3">
               <dt className="text-[16px] font-bold [&:lang(bn)]:text-[17px]">{p.rows.net}</dt>
               <dd className="tabular text-[1.6rem] leading-none font-bold text-green-700">{fmt.taka(slip.net)}</dd>

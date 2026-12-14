@@ -1,13 +1,11 @@
 import { WorkerProfile } from '@/components/features/match/WorkerProfile'
-import { getWorkers } from '@/data'
+import type { Worker } from '@/data'
+import { apiGet } from '@/lib/server-api'
 
-export const dynamicParams = false
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ booking?: string | string[] }> }
 
-export function generateStaticParams() {
-  return getWorkers().map((w) => ({ id: w.id }))
-}
-
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  return <WorkerProfile id={id} />
+export default async function Page({ params, searchParams }: Props) {
+  const [{ id }, { booking }] = await Promise.all([params, searchParams])
+  const worker = await apiGet<Worker>(`/workers/${encodeURIComponent(id)}`)
+  return <WorkerProfile worker={worker} bookingId={typeof booking === 'string' ? booking : null} />
 }

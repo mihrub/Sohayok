@@ -212,10 +212,12 @@ export function StandardCard({ benefit, met, action, compact = false }: Standard
 }
 
 /** A claim button that turns into its "request sent (demo)" status. */
-export function ClaimButton({ label, sent, onClaim }: { label: string; sent: boolean; onClaim: () => void }) {
+type ClaimProps = { label: string; sent: boolean; busy?: boolean; error?: string | null; onClaim: () => void }
+
+export function ClaimButton({ label, sent, busy = false, error = null, onClaim }: ClaimProps) {
   const { t } = useLang()
   return (
-    <div className="grid">
+    <div className="grid gap-2">
       <div role="status" className="empty:hidden">
         {sent ? (
           <p className={`${smallText} flex min-h-11 items-center gap-2 rounded-[10px] border border-ok/30 bg-ok/10 px-3 font-semibold text-ok-700`}>
@@ -224,8 +226,13 @@ export function ClaimButton({ label, sent, onClaim }: { label: string; sent: boo
           </p>
         ) : null}
       </div>
+      {error ? (
+        <p role="alert" className={`${smallText} font-semibold text-alert-700`}>
+          {error}
+        </p>
+      ) : null}
       {sent ? null : (
-        <Button variant="secondary" className="w-full whitespace-normal" onClick={onClaim}>
+        <Button variant="secondary" className="w-full whitespace-normal" disabled={busy} onClick={onClaim}>
           {label}
         </Button>
       )}

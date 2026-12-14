@@ -2,13 +2,42 @@
 
 import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Mic, PhoneMissed, UsersRound } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { ArrowRight, Mic, PhoneCall, PhoneMissed, UsersRound } from 'lucide-react'
 import { Tag, digits } from '@/components/features/landing/parts'
-import type { HotlineLog } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
+import { errorText } from '@/lib/errors'
+import type { AdminCall } from '@/types/api'
 
-/** The demo clock on the ops screens: Wednesday 2 December 2026, just after the last call. */
-export const OPS_NOW = '13:00'
+/**
+ * Runs one console action at a time: while it is out, `busy` names it so its
+ * buttons can wait. A success shows `done` and reloads the page's data; a
+ * failure shows why.
+ */
+export function useAction() {
+  const { t, lang } = useLang()
+  const router = useRouter()
+  const [busy, setBusy] = useState<string | null>(null)
+  const run = async (key: string, call: () => Promise<unknown>, done?: string) => {
+    setBusy(key)
+    try {
+      await call()
+      if (done) toast.success(done)
+      router.refresh()
+    } catch (err) {
+      toast.error(errorText(err, t, lang))
+    } finally {
+      setBusy(null)
+    }
+  }
+  return { busy, run }
+}
+
+/** A panel with nothing in it. */
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="px-4 py-6 text-center text-[14.5px] leading-snug text-ink-muted md:px-5 [&:lang(bn)]:text-[15.5px]">{children}</p>
+}
 
 /** Page title row: h1, one plain line, and the demo-data chip on the right. */
 export function AdminHeader({ title, lede }: { title: string; lede?: ReactNode }) {
@@ -101,12 +130,12 @@ export function Count({ n, tone = 'muted' }: { n: number; tone?: 'muted' | 'aler
   )
 }
 
-/** What the caller did, drawn as a keycap (1, 2, 9) or a small icon label (voice, missed call). */
-export function KeyChip({ k }: { k: HotlineLog['key'] }) {
+/** What the caller did, drawn as a keycap (1, 2, 9) or a small icon label (voice, missed call, a call still going). */
+export function KeyChip({ k }: { k: AdminCall['key'] }) {
   const { t, lang } = useLang()
   const label = t.admin.hotline.keys[k]
-  if (k === 'voice' || k === 'missed') {
-    const Icon = k === 'voice' ? Mic : PhoneMissed
+  if (k === 'voice' || k === 'missed' || k === 'pending') {
+    const Icon = k === 'voice' ? Mic : k === 'missed' ? PhoneMissed : PhoneCall
     return (
       <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold whitespace-nowrap text-ink [&:lang(bn)]:text-[15px]">
         <Icon aria-hidden className="size-4 text-ink-muted" />
