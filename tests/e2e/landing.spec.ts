@@ -26,16 +26,20 @@ test("calculator shows the demo defaults and reacts to baby care", async ({ page
   );
 });
 
-test("call me back confirms inline and never claims a real call", async ({ page }) => {
+test("call me back: a bad number is refused, a good one (typed in Bangla digits) reaches the API", async ({ page }) => {
   await page.goto("/how-it-works");
   const form = page.getByTestId("callback-form");
   await form.getByLabel(/মোবাইল নম্বর/).fill("১২৩");
   await form.getByRole("button", { name: /কল ব্যাক চাই/ }).click();
   await expect(form.getByRole("alert")).toBeVisible();
 
-  await form.getByLabel(/মোবাইল নম্বর/).fill("০১৭১১০০০০০০");
+  await form.getByLabel(/মোবাইল নম্বর/).fill("০১৭১১০০০৪৪৪");
+  const sent = page.waitForResponse((r) => r.url().endsWith("/api/callbacks") && r.request().method() === "POST");
   await form.getByRole("button", { name: /কল ব্যাক চাই/ }).click();
-  await expect(page.getByRole("status").filter({ hasText: /৩০ মিনিটের মধ্যে/ })).toContainText("ডেমো");
+  expect((await sent).status()).toBe(202);
+  // The confirmation repeats the number, in Bangla digits; a person sees it in the ops console.
+  await expect(page.getByRole("status").filter({ hasText: "০১৭১১০০০৪৪৪" })).toBeVisible();
+  await expect(form).toHaveCount(0);
 });
 
 test("EN toggle makes the hero English", async ({ page }) => {
