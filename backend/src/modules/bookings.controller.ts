@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common'
+import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common'
 import { z } from 'zod'
 import { CurrentAuth, Roles } from '../auth/access.js'
 import { Clock } from '../common/clock.js'
@@ -12,7 +12,8 @@ import { dhakaDate, fromMinutes, isoDate, toMinutes } from '../common/time.js'
 import { IdPipe, IdSchema, ZodPipe } from '../common/zod.pipe.js'
 import { AREA_IDS, AREA_NAMES, FLATS, SCHEDULES, SERVICE_IDS, TASK_IDS, type AreaId, type FlatSize, type TaskId } from '../domain/catalog.js'
 import { fairWage } from '../domain/fair-wage.js'
-import { rank, type Candidate } from '../domain/ranker.js'
+import { CallsService } from './calls.service.js'
+import { MatchingService } from './matching.service.js'
 import { Parties } from './parties.js'
 import { WorkersService } from './workers.service.js'
 
@@ -77,6 +78,8 @@ export class BookingsController {
     private readonly workers: WorkersService,
     private readonly clock: Clock,
     private readonly crypto: CryptoService,
+    private readonly matching: MatchingService,
+    private readonly calls: CallsService,
   ) {}
 
   @Get('household/me')
@@ -149,40 +152,27 @@ export class BookingsController {
   async matches(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Query(new ZodPipe(ExcludeQuery)) q: z.infer<typeof ExcludeQuery>) {
     const b = await this.ownBooking(auth, id)
     const exclude = (q.exclude ?? '').split(',').filter((x) => IdSchema.safeParse(x).success).slice(0, 20)
-    // Narrowed in SQL to people who offer at least one of the services (and match a gender
-    // preference), so the shortlist stays fast as the pool grows.
-    const pool = await this.prisma.worker.findMany({
-      where: { status: 'ACTIVE', badge: { not: null }, services: { hasSome: b.services }, ...(b.genderPreference === 'female' || b.genderPreference === 'male' ? { gender: b.genderPreference } : {}) },
-      include: { contracts: { where: { status: { in: ['active', 'signed'] } }, select: { startTime: true, endTime: true, householdId: true } } },
-    })
-    const stats = await this.workers.stats(pool.map((w) => w.id))
-    const candidates: Candidate[] = pool.map((w) => {
-      const st = stats.get(w.id)!
-      return {
-        id: w.id,
-        gender: w.gender,
-        areaId: w.areaId as AreaId,
-        services: w.services,
-        badge: w.badge,
-        yearsExperience: w.yearsExperience,
-        rating: st.ratings.length ? (4 * 5 + st.ratings.reduce((a, c) => a + c, 0)) / (5 + st.ratings.length) : 4,
-        trustScore: w.trustScore,
-        languages: w.languages,
-        availableFrom: isoDate(w.availableFrom),
-        preferredStart: w.preferredStart,
-        preferredEnd: w.preferredEnd,
-        busy: w.contracts.map((c) => ({ start: c.startTime, end: c.endTime })),
-      }
-    })
-    const ranked = rank(
-      candidates,
-      { services: b.services, area: b.areaId as AreaId, language: b.language as 'bn' | 'en' | 'any', genderPreference: b.genderPreference as 'female' | 'male' | 'any', startTime: b.startTime, hoursPerDay: b.hoursPerDay },
-      dhakaDate(this.clock.now()),
-      3,
-      exclude,
-    )
+    const ranked = await this.matching.shortlist(b, exclude)
     const views = await this.workers.views(ranked.map((r) => r.id), 'household')
     return ranked.map((r) => ({ worker: views.get(r.id)!, score: r.score, distanceKm: r.distanceKm, expectedWage: views.get(r.id)!.monthlyRate, eligible: r.eligible, reasons: r.reasons }))
+  }
+
+  /** Asks the shortlisted helpers by phone who is free. The list is ranked again here: the browser cannot name who is called. */
+  @Post('bookings/:id/calls')
+  @HttpCode(200)
+  @RateLimit({ name: 'calls-ask', limit: 10, windowSec: 3600, by: 'user' })
+  async askByPhone(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string) {
+    const b = await this.ownBooking(auth, id)
+    const ranked = await this.matching.shortlist(b)
+    return this.calls.ask(b, ranked.filter((r) => r.eligible).map((r) => r.id))
+  }
+
+  /** How those calls went. The page asks every few seconds while a call is open. */
+  @Get('bookings/:id/calls')
+  @RateLimit({ name: 'calls-view', limit: 300, windowSec: 600, by: 'user' })
+  async callStatus(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string) {
+    const b = await this.ownBooking(auth, id)
+    return this.calls.view(b.id)
   }
 
   /** A worker profile, as a household sees it. Only verified, active workers are visible. */

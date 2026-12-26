@@ -78,6 +78,10 @@ export type PaymentView = {
 /** Starting the quarterly subscription. Salary checkout returns a PaymentView directly. */
 export type CheckoutResult = { status: 'pending' | 'already_active'; subscriptionId: string; payment: PaymentView | null }
 
+/** How one automatic call to a helper stands. `skipped`: she was not called (she did not agree to calls, or has had enough today). */
+export type CallStatus = 'queued' | 'calling' | 'available' | 'unavailable' | 'no_answer' | 'failed' | 'skipped'
+export type CallsView = { enabled: boolean; simulated: boolean; calls: { workerId: string; status: CallStatus; askedAt: string }[] }
+
 export type MatchList = Match[]
 
 /** The worker's own profile: what households see, plus what only she sees (masked). */
@@ -89,6 +93,8 @@ export type WorkerMe = Worker & {
     payout: { channel: 'bkash' | 'nagad' | 'dbbl'; accountMasked: string | null } | null
     preferredStart: string
     preferredEnd: string
+    /** She agreed to automatic calls about new work. */
+    acceptsCalls: boolean
   }
 }
 
@@ -235,6 +241,8 @@ export type AdminReview = { id: string; worker: Localized; rating: number; text:
 /** An advance or loan waiting for a person. */
 export type AdminFinanceRequest = { id: string; kind: 'advance' | 'loan'; amount: number; worker: Localized; trustScore: number; createdAt: string; interest: 0 }
 
+/** A payment outside any gateway, waiting for a person to see the money. */
+export type AdminPayment = { id: string; kind: 'subscription' | 'salary'; method: 'bkash' | 'nagad' | 'card'; amount: number; household: Localized; phone: string; contract: string | null; createdAt: string }
 /** A "call me back" request from the public site, waiting for a person to call. */
 export type AdminCallback = { id: string; phone: string; preferredTime: 'morning' | 'afternoon' | 'evening'; createdAt: string }
 

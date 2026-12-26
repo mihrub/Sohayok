@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { ReceiptText, ShieldCheck, Wallet } from 'lucide-react'
 import { ActionDock, Col, ScreenHeading, SectionTitle, screenRoot, smallText } from '@/components/features/booking/parts'
 import { PaymentSheet, type PayMethod } from '@/components/features/contract/PaymentSheet'
@@ -21,6 +22,8 @@ import { SalaryCard } from './SalaryCard'
 import { ShiftTable } from './ShiftTable'
 
 type Props = {
+  /** Demo payments settle themselves; without it a person confirms the money. */
+  sandbox: boolean
   contract: ContractView
   week: NonNullable<HouseholdAttendance['week']>
   today: ShiftView | null
@@ -30,7 +33,7 @@ type Props = {
 }
 
 /** Household attendance: today's shift and rating, the door pass, the week, salary with pay slips, and the monthly review. */
-export function AttendanceScreen({ contract, week, today, door, salary, review }: Props) {
+export function AttendanceScreen({ sandbox, contract, week, today, door, salary, review }: Props) {
   const { t, lang, pick } = useLang()
   const a = t.attendance
   const router = useRouter()
@@ -68,6 +71,12 @@ export function AttendanceScreen({ contract, week, today, door, salary, review }
     setError(null)
     try {
       const started = await api.post<PaymentView>(`/contracts/${encodeURIComponent(contract.key)}/salary`, { method }, { 'Idempotency-Key': payKey })
+      if (started.status === 'initiated' && !started.sandbox) {
+        setSheet(false)
+        setPayKey(null)
+        toast.info(t.contract.pay.salaryWaiting, { duration: 10_000 })
+        return
+      }
       const p = started.status === 'initiated' ? await api.post<PaymentView>(`/payments/${encodeURIComponent(started.id)}/sandbox`, { outcome: 'succeeded' }) : started
       if (p.status !== 'succeeded') {
         setError(t.contract.payFailed)
@@ -161,6 +170,9 @@ export function AttendanceScreen({ contract, week, today, door, salary, review }
         paying={paying}
         error={error}
         onPay={pay}
+        sandbox={sandbox}
+        manualNote={t.contract.pay.salaryNote}
+        manualAction={t.contract.pay.salaryPaid}
       />
 
       <PaySlip slip={slip} open={open} onOpenChange={setOpen} worker={worker} household={household} />

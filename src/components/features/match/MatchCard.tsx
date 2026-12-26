@@ -6,16 +6,17 @@ import { Button } from '@/components/ui/Button'
 import { getServices } from '@/data'
 import type { HouseholdEstimate, Match } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import type { BookingView } from '@/types/api'
+import type { BookingView, CallStatus } from '@/types/api'
 import { Rating, TrustChips, WorkerAvatar, WorkerPlate, smallText } from '@/components/features/booking/parts'
+import { CallAnswer } from './AskByPhone'
 import { HireButton } from './HireButton'
 import { WhyMatch } from './WhyMatch'
 
 const SERVICES = getServices()
 
-type Props = { match: Match; rank: number; booking: BookingView; est: HouseholdEstimate }
+type Props = { match: Match; rank: number; booking: BookingView; est: HouseholdEstimate; call: CallStatus | null }
 
-export function MatchCard({ match, rank, booking, est }: Props) {
+export function MatchCard({ match, rank, booking, est, call }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const m = t.matches
   const w = match.worker
@@ -55,6 +56,8 @@ export function MatchCard({ match, rank, booking, est }: Props) {
             <span aria-hidden className="mt-1 text-[13px] font-semibold text-ink-muted [&:lang(bn)]:text-[14px]">{m.score}</span>
           </p>
         </div>
+
+        {call ? <CallAnswer status={call} /> : null}
 
         {!match.eligible ? (
           <div className="grid gap-1.5 rounded-xl border border-marigold-600/60 bg-marigold/14 px-3 py-2.5">

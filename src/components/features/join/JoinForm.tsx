@@ -148,7 +148,7 @@ const textInput = `${inputClass} min-h-12! text-[17px]! font-semibold`
  * Joining (Guide Step 2): her profile, by voice or by typing. Saving creates the
  * profile, or updates it when she already joined, then verification comes next.
  */
-export function JoinForm({ existing }: { existing: WorkerMe | null }) {
+export function JoinForm({ existing, demo }: { existing: WorkerMe | null; demo: boolean }) {
   const { t, lang, pick, fmt } = useLang()
   const j = t.join
   const router = useRouter()
@@ -156,6 +156,8 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
   const paintTimers = useRef<number[]>([])
   const [announce, setAnnounce] = useState('')
   const [busy, setBusy] = useState(false)
+  // Agreeing to calls is her choice: never ticked for her.
+  const [acceptsCalls, setAcceptsCalls] = useState(existing?.private.acceptsCalls ?? false)
   const [error, setError] = useState<string | null>(null)
   const verified = Boolean(existing?.verification.nid)
 
@@ -237,6 +239,7 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
         expectedWage: wage,
         ...(age !== null && age <= 80 ? { age } : {}),
         availableFrom: existing?.availableFrom ?? dhakaDay(new Date().toISOString()),
+        acceptsCalls,
         ...(s.fromVoice.length ? { voiceOnboarded: true } : {}),
       })
       toast.success(j.saved)
@@ -263,7 +266,7 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
   const common = (k: FieldKey) => ({
     id: `join-${k}`,
     label: label(k),
-    mic: mic(k),
+    mic: demo ? mic(k) : null,
     voiced: s.fromVoice.includes(k),
     paint: s.painted[k] ?? 0,
   })
@@ -283,6 +286,7 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
         <p className={`${body} max-w-[40ch] text-ink-muted`}>{j.lede}</p>
       </header>
 
+      {demo ? (
       <Col side sticky>
       <section aria-labelledby="join-voice-title" className="surface-dark rounded-2xl bg-green-900 px-4 pt-3.5 pb-3 shadow-raised">
         <div className="flex items-start gap-3.5">
@@ -318,6 +322,7 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
       </section>
 
       </Col>
+      ) : null}
 
       <p role="status" className="sr-only">
         {announce}
@@ -410,6 +415,11 @@ export function JoinForm({ existing }: { existing: WorkerMe | null }) {
               />
             </div>
           </Unit>
+        </Question>
+        <Question icon={PhoneCall} group id="join-calls" label={j.fields.calls} hint={j.fields.callsHint} mic={null} voiced={false} paint={0}>
+          <Choice type="checkbox" checked={acceptsCalls} onChange={() => setAcceptsCalls((x) => !x)}>
+            {j.fields.callsYes}
+          </Choice>
         </Question>
       </Group>
 

@@ -22,7 +22,7 @@ export class SosService {
 
   async raise(i: { workerId: string; source: 'app' | 'ivr'; shiftId: string | null; location: { lat: number; lng: number } | null; actorUserId: string | null }) {
     const now = this.clock.now()
-    const w = await this.prisma.worker.findUniqueOrThrow({ where: { id: i.workerId }, select: { id: true, nameEn: true, areaId: true, emergencyContactEnc: true } })
+    const w = await this.prisma.worker.findUniqueOrThrow({ where: { id: i.workerId }, select: { id: true, nameEn: true, areaId: true, emergencyContactEnc: true, synthetic: true } })
     const { alert, opened } = await this.prisma.$transaction(async (tx) => {
       const n = await nextNumber(tx, 'sos', 15)
       const alert = await tx.sosAlert.create({ data: { code: `sos-${n}`, workerId: w.id, source: i.source, shiftId: i.shiftId, areaId: w.areaId, lat: i.location?.lat ?? null, lng: i.location?.lng ?? null, createdAt: now } })
@@ -30,14 +30,17 @@ export class SosService {
       await this.audit.record({ actorId: i.actorUserId, action: 'sos.raised', targetType: 'sos', targetId: alert.id, meta: { source: i.source } }, tx)
       return { alert, opened }
     })
-    if (w.emergencyContactEnc) {
+    let contactNotified = false
+    // A made-up person's contact is a made-up number, which may belong to someone.
+    if (w.emergencyContactEnc && !(this.sms.live && w.synthetic)) {
       const contact = this.crypto.decryptJson<{ phone?: string }>(w.emergencyContactEnc, 'worker.emergencyContact')
       if (contact.phone) {
-        await this.sms.send(contact.phone, `Shohayok SOS: ${w.nameEn} asked for help. Our safety desk is calling her now. / শোহায়ক: জরুরি সাহায্য চাওয়া হয়েছে।`)
-        await this.prisma.sosAlert.update({ where: { id: alert.id }, data: { emergencyContactNotifiedAt: this.clock.now() } })
+        // The alert is already with the safety desk: a failed text must not turn her SOS into an error.
+        contactNotified = await this.sms.send(contact.phone, `Shohayok SOS: ${w.nameEn} asked for help. Our safety desk is calling her now. / শোহায়ক: জরুরি সাহায্য চাওয়া হয়েছে।`).then(() => true, () => false)
+        if (contactNotified) await this.prisma.sosAlert.update({ where: { id: alert.id }, data: { emergencyContactNotifiedAt: this.clock.now() } })
       }
     }
     this.log.warn(`SOS ${alert.code} raised (${i.source})`)
-    return { id: alert.code, status: 'open', case: opened, contactNotified: !!w.emergencyContactEnc }
+    return { id: alert.code, status: 'open', case: opened, contactNotified }
   }
 }

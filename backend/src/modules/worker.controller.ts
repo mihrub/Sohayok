@@ -59,13 +59,15 @@ const Join = z
     // wallet, so joining works without them; PATCH /worker/me sets them later.
     emergencyContact: Contact.optional(),
     payout: Payout.optional(),
+    /** She agrees to automatic calls about new work. Left out: her last choice stands. */
+    acceptsCalls: z.boolean().optional(),
     isMother: z.boolean().optional(),
     childrenInSchool: z.number().int().min(0).max(10).optional(),
   })
   .strict()
 
 const Prefs = z
-  .object({ visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length), availableFrom: ISODATE, preferredStart: HHMM, preferredEnd: HHMM, expectedWage: z.number().int().min(1000).max(100_000), emergencyContact: Contact, payout: Payout })
+  .object({ visibleFields: z.array(z.enum(VISIBLE_FIELDS)).max(VISIBLE_FIELDS.length), availableFrom: ISODATE, preferredStart: HHMM, preferredEnd: HHMM, expectedWage: z.number().int().min(1000).max(100_000), emergencyContact: Contact, payout: Payout, acceptsCalls: z.boolean() })
   .partial()
   .strict()
 const VerifyFields = z.object({ documentType: z.enum(['smart', 'legacy', 'birth', 'passport']), name: Name, nid: z.string().max(30), dob: ISODATE, fatherName: Name }).strict()
@@ -108,7 +110,15 @@ export class WorkerController {
    */
   private async payoutChanged(auth: AuthContext, workerId: string, before: string | null, channel: string) {
     await this.audit.record({ actorId: auth.userId, actorRole: auth.role, action: before ? 'worker.payout.changed' : 'worker.payout.set', targetType: 'worker', targetId: workerId, meta: { channel } })
-    if (before) await this.sms.send(auth.phone, `Shohayok: your wage account was changed to ${channel}. Not you? Call 16XXX now. / শোহায়ক: আপনার মজুরির অ্যাকাউন্ট বদলানো হয়েছে। আপনি না করলে এখনই ১৬XXX-এ ফোন করুন।`)
+    if (!before) return
+    const synthetic = (await this.prisma.user.findUnique({ where: { id: auth.userId }, select: { synthetic: true } }))?.synthetic
+    // The change is saved and audited; a text that fails is logged by the SMS provider.
+    if (!(this.sms.live && synthetic)) await this.sms.send(auth.phone, `Shohayok: your wage account was changed to ${channel}. Not you? Call 16XXX now. / শোহায়ক: আপনার মজুরির অ্যাকাউন্ট বদলানো হয়েছে। আপনি না করলে এখনই ১৬XXX-এ ফোন করুন।`).catch(() => undefined)
+  }
+
+  /** The time she agreed is kept. Saying yes again does not move it; saying no clears it. */
+  private callsAllowed(accepts: boolean | undefined, before: Date | null | undefined) {
+    return accepts === undefined ? undefined : accepts ? (before ?? this.clock.now()) : null
   }
 
   /** Joining (Guide Step 2): the profile she builds, by app or by voice with an agent. */
@@ -138,6 +148,7 @@ export class WorkerController {
       onboardingChannel: j.onboardingChannel,
       voiceOnboarded: j.voiceOnboarded,
       ...this.privateData(j),
+      callsAllowedAt: this.callsAllowed(j.acceptsCalls, existing?.callsAllowedAt),
       isMother: j.isMother,
       childrenInSchool: j.childrenInSchool,
     }
@@ -166,6 +177,7 @@ export class WorkerController {
         payout: w.payoutChannel ? { channel: w.payoutChannel, accountMasked: account ? `${'•'.repeat(Math.max(0, account.length - 3))}${account.slice(-3)}` : null } : null,
         preferredStart: w.preferredStart,
         preferredEnd: w.preferredEnd,
+        acceptsCalls: w.callsAllowedAt !== null,
       },
     }
   }
@@ -176,7 +188,7 @@ export class WorkerController {
     if (p.preferredStart && p.preferredEnd && p.preferredStart >= p.preferredEnd) throw badRequest('bad_hours', 'The day must end after it starts.')
     await this.prisma.worker.update({
       where: { id: w.id },
-      data: { visibleFields: p.visibleFields, availableFrom: p.availableFrom ? dateOnly(p.availableFrom) : undefined, preferredStart: p.preferredStart, preferredEnd: p.preferredEnd, expectedWage: p.expectedWage, ...this.privateData(p) },
+      data: { visibleFields: p.visibleFields, availableFrom: p.availableFrom ? dateOnly(p.availableFrom) : undefined, preferredStart: p.preferredStart, preferredEnd: p.preferredEnd, expectedWage: p.expectedWage, callsAllowedAt: this.callsAllowed(p.acceptsCalls, w.callsAllowedAt), ...this.privateData(p) },
     })
     if (p.emergencyContact) await this.audit.record({ actorId: auth.userId, actorRole: auth.role, action: 'worker.contact.set', targetType: 'worker', targetId: w.id })
     if (p.payout) await this.payoutChanged(auth, w.id, w.payoutAccountEnc, p.payout.channel)

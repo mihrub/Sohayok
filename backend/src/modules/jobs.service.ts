@@ -4,12 +4,13 @@ import { Clock } from '../common/clock.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { addDays, dateOnly, dhakaDate, dhakaInstant, isoDate } from '../common/time.js'
 import { OVERTIME_GRACE_MIN } from '../ai/attendance.js'
+import { CallsService } from './calls.service.js'
 import { ContractsService } from './contracts.service.js'
 import { ShiftsService } from './shifts.service.js'
 
 /**
  * Background checks: overtime past the contract (Guide Step 6) every five minutes,
- * and the rolling shift schedule. Each run is safe to repeat.
+ * the rolling shift schedule, and phone calls nobody is watching. Each run is safe to repeat.
  */
 @Injectable()
 export class JobsService implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -20,6 +21,7 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     private readonly prisma: PrismaService,
     private readonly shifts: ShiftsService,
     private readonly contracts: ContractsService,
+    private readonly calls: CallsService,
     private readonly clock: Clock,
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
@@ -35,8 +37,8 @@ export class JobsService implements OnApplicationBootstrap, OnApplicationShutdow
     if (this.timer) clearInterval(this.timer)
   }
 
-  async tick(): Promise<{ overtime: number; scheduled: number }> {
-    return { overtime: await this.overtimeSweep(), scheduled: await this.extendSchedules() }
+  async tick(): Promise<{ overtime: number; scheduled: number; calls: number }> {
+    return { overtime: await this.overtimeSweep(), scheduled: await this.extendSchedules(), calls: await this.calls.sweep() }
   }
 
   /** Shifts still open 20 minutes past their end raise an overtime alert, once. */

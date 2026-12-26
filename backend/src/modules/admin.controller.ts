@@ -13,6 +13,7 @@ import { IdPipe, ZodPipe } from '../common/zod.pipe.js'
 import { AREA_NAMES, PLAN, type AreaId } from '../domain/catalog.js'
 import { CASE_TYPES, type CaseTypeId } from '../domain/roster.js'
 import { ImpactService } from './impact.service.js'
+import { PaymentsService } from './payments.service.js'
 import { ReputationService } from './reputation.service.js'
 import { caseView } from './support.service.js'
 import { VerificationService } from './verification.service.js'
@@ -22,6 +23,7 @@ const VDecision = z.object({ decision: z.enum(['approve', 'reject', 'resubmit'])
 const CaseUpdate = z.object({ status: z.enum(['open', 'in-progress', 'resolved']) }).strict()
 const ReviewDecision = z.object({ decision: z.enum(['publish', 'remove']), note: z.string().trim().max(500).default('') }).strict()
 const FinanceDecision = z.object({ decision: z.enum(['approve', 'reject']), note: z.string().trim().max(500).default('') }).strict()
+const PaymentConfirm = z.object({ reference: z.string().trim().min(4).max(60) }).strict()
 
 /** The operations console API. Every route answers 404 unless the caller is an admin who passed TOTP. */
 @Controller('admin')
@@ -32,6 +34,7 @@ export class AdminController {
     private readonly impact: ImpactService,
     private readonly verification: VerificationService,
     private readonly reputation: ReputationService,
+    private readonly payments: PaymentsService,
     private readonly crypto: CryptoService,
     private readonly audit: AuditService,
     private readonly clock: Clock,
@@ -189,6 +192,23 @@ export class AdminController {
     await this.reputation.recompute(r.workerId)
     await this.audit.record({ actorId: auth.userId, actorRole: 'ADMIN', action: `review.${body.decision}`, targetType: 'review', targetId: id, meta: { note: body.note } })
     return { id, status: r.status }
+  }
+
+  /** Payments made outside a gateway (bKash to our number, cash) that wait for a person to see the money. */
+  @Get('payments')
+  async openPayments() {
+    const rows = await this.prisma.payment.findMany({ where: { status: 'initiated', provider: 'manual' }, orderBy: { createdAt: 'asc' }, take: 50, include: { household: { select: { nameBn: true, nameEn: true, user: { select: { phone: true } } } }, contract: { select: { code: true } } } })
+    return rows.map((p) => ({ id: p.id, kind: p.kind, method: p.method, amount: p.amount, household: L(p.household.nameBn || 'একটি পরিবার', p.household.nameEn || 'A household'), phone: p.household.user.phone, contract: p.contract?.code ?? null, createdAt: p.createdAt.toISOString() }))
+  }
+
+  /** The money is here. The reference (bKash transaction id or receipt number) goes into the audit log. */
+  @Post('payments/:id/confirm')
+  @HttpCode(200)
+  async confirmPayment(@CurrentAuth() auth: AuthContext, @Param('id', IdPipe) id: string, @Body(new ZodPipe(PaymentConfirm)) body: z.infer<typeof PaymentConfirm>) {
+    const p = await this.prisma.payment.findUnique({ where: { id } })
+    if (!p || p.provider !== 'manual') throw notFound()
+    if (p.status !== 'initiated') throw conflict('already_decided', 'This payment is already settled.')
+    return this.payments.settle(p.providerRef, 'succeeded', p.amount, { source: 'manual', userId: auth.userId, reference: body.reference })
   }
 
   /** "Call me back" requests from the public site, oldest first. The number is shown only here, to the person who calls. */

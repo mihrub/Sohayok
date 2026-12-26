@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, HttpCode, Inject, Post, Req } from '@nestjs/common'
+import { Body, Controller, Headers, HttpCode, Inject, Param, Post, Req } from '@nestjs/common'
 import { z } from 'zod'
 import { CONFIG, type AppConfig } from '../config/env.js'
 import { CurrentAuth, Public, Roles } from '../auth/access.js'
@@ -10,6 +10,7 @@ import { isValidPhone, normalizePhone } from '../common/phone.js'
 import { PrismaService } from '../common/prisma.service.js'
 import { RateLimit } from '../common/rate-limit.js'
 import { ZodPipe } from '../common/zod.pipe.js'
+import { CallsService } from './calls.service.js'
 import { IvrService } from './ivr.service.js'
 import { Parties } from './parties.js'
 import { verifySignature } from './payments.service.js'
@@ -24,6 +25,7 @@ const Webhook = z
 export class IvrController {
   constructor(
     private readonly ivr: IvrService,
+    private readonly calls: CallsService,
     private readonly parties: Parties,
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
@@ -64,5 +66,20 @@ export class IvrController {
       if (err instanceof ApiError && err.getStatus() < 500) return { received: true, matched: true, result: 'refused', reason: err.code }
       throw err
     }
+  }
+  /**
+   * Awaj's "this call ended" message. Awaj documents no signature, so nothing in it is believed:
+   * the token in the address finds our call, and the answer is fetched from Awaj with our own key.
+   * Every caller gets the same reply, so the address cannot be used to test tokens.
+   */
+  @Public()
+  @SignedWebhook()
+  @Post('webhooks/awaj/:token')
+  @HttpCode(200)
+  @RateLimit({ name: 'webhook-awaj', limit: 300, windowSec: 60 })
+  async awaj(@Param('token') token: string, @Body() body: unknown) {
+    const id = (body as { survey_id?: unknown } | null | undefined)?.survey_id
+    if (/^[A-Za-z0-9_-]{40,50}$/.test(token)) await this.calls.nudge(token, Number.isSafeInteger(id) && (id as number) > 0 ? (id as number) : null)
+    return { received: true }
   }
 }

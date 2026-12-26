@@ -175,13 +175,14 @@ export function PlanStep() {
 
 type DoneProps = {
   contract: ContractView
-  /** How the quarter was paid now; null when an earlier quarter covers it. */
+  /** How the quarter was paid now; null when an earlier quarter covers it, or a person took the money. */
   method: PayMethod | null
+  byHand?: boolean
   headingRef: React.Ref<HTMLHeadingElement>
 }
 
 /** The contract is signed and paid: the ID, the terms in one glance, and what happens next. */
-export function Confirmed({ contract, method, headingRef }: DoneProps) {
+export function Confirmed({ contract, method, byHand = false, headingRef }: DoneProps) {
   const { t, lang, pick, fmt } = useLang()
   const d = t.contract.done
   const w = contract.worker
@@ -239,7 +240,7 @@ export function Confirmed({ contract, method, headingRef }: DoneProps) {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t border-tin-200 py-2.5">
             <dt className={`${smallText} text-ink-muted`}>{d.rows.sub}</dt>
             <dd className="flex items-center gap-2">
-              {method ? <Wordmark method={method} /> : <span className={`${smallText} font-semibold`}>{d.carried}</span>}
+              {method ? <Wordmark method={method} /> : <span className={`${smallText} font-semibold`}>{byHand ? d.byHand : d.carried}</span>}
             </dd>
           </div>
         </dl>

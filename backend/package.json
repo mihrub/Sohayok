@@ -17,6 +17,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "demo:reset": "tsx prisma/seed.ts --reset",
+    "calls:clips": "tsx scripts/call-clips.ts",
     "admin:create": "tsx scripts/admin-create.ts"
   },
   "dependencies": {

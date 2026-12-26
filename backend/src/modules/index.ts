@@ -1,5 +1,6 @@
 import { AdminController } from './admin.controller.js'
 import { BookingsController } from './bookings.controller.js'
+import { CallsService } from './calls.service.js'
 import { ContractsController } from './contracts.controller.js'
 import { ContractsService } from './contracts.service.js'
 import { GatePassService } from './gate-pass.service.js'
@@ -7,6 +8,7 @@ import { ImpactService } from './impact.service.js'
 import { IvrController } from './ivr.controller.js'
 import { IvrService } from './ivr.service.js'
 import { JobsService } from './jobs.service.js'
+import { MatchingService } from './matching.service.js'
 import { Parties } from './parties.js'
 import { PaymentsController } from './payments.controller.js'
 import { PaymentsService } from './payments.service.js'
@@ -22,4 +24,4 @@ import { WorkerController } from './worker.controller.js'
 import { WorkersService } from './workers.service.js'
 
 export const CONTROLLERS = [PublicController, BookingsController, ContractsController, PaymentsController, ShiftsController, WorkerController, IvrController, SupportController, AdminController]
-export const PROVIDERS = [Parties, WorkersService, ReputationService, ContractsService, PaymentsService, ShiftsService, SupportService, SosService, VerificationService, GatePassService, ImpactService, IvrService, JobsService]
+export const PROVIDERS = [Parties, WorkersService, MatchingService, CallsService, ReputationService, ContractsService, PaymentsService, ShiftsService, SupportService, SosService, VerificationService, GatePassService, ImpactService, IvrService, JobsService]

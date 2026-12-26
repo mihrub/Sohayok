@@ -7,22 +7,28 @@ import { Tag, fill } from '@/components/features/landing/parts'
 import { getAreas, getServices } from '@/data'
 import type { Match } from '@/data'
 import { useLang } from '@/i18n/LanguageProvider'
-import type { BookingView } from '@/types/api'
+import type { BookingView, CallsView } from '@/types/api'
 import { bookingToParams } from '@/components/features/booking/booking'
 import { ActionDock, Col, ScreenHeading, SectionTitle, screenRoot } from '@/components/features/booking/parts'
+import { AskByPhone } from './AskByPhone'
 import { HireButton } from './HireButton'
 import { MatchCard } from './MatchCard'
+import { useCalls } from './useCalls'
 
 const SERVICES = getServices()
 const AREAS = getAreas()
 
 /** The AI shortlist the API ranked for this booking, with the fair-wage band it stored. */
-export function MatchesScreen({ booking, matches }: { booking: BookingView; matches: Match[] }) {
+export function MatchesScreen({ booking, matches, calls }: { booking: BookingView; matches: Match[]; calls: CallsView }) {
   const { t, pick, fmt } = useLang()
   const m = t.matches
   const est = booking.fairWage
   const editHref = `/app/book?${bookingToParams(booking)}`
-  const best = matches.find((x) => x.eligible)
+  const { view, waiting, ask, statusOf } = useCalls(booking.id, calls)
+  const eligible = matches.filter((x) => x.eligible)
+  // Someone who said she is free comes first; someone who said she is not is no longer suggested.
+  const free = eligible.find((x) => statusOf(x.worker.id) === 'available')
+  const best = free ?? eligible.find((x) => statusOf(x.worker.id) !== 'unavailable')
 
   const summary = [
     ...booking.services.map((id) => pick(SERVICES.find((s) => s.id === id)!.name)),
@@ -88,10 +94,11 @@ export function MatchesScreen({ booking, matches }: { booking: BookingView; matc
       </Col>
 
       <Col>
+      {view.enabled && booking.status === 'open' && eligible.length > 0 ? <AskByPhone view={view} waiting={waiting} onAsk={ask} /> : null}
       <ol className="grid gap-4" aria-label={m.title}>
         {matches.map((match, i) => (
           <li key={match.worker.id}>
-            <MatchCard match={match} rank={i + 1} booking={booking} est={est} />
+            <MatchCard match={match} rank={i + 1} booking={booking} est={est} call={statusOf(match.worker.id)} />
           </li>
         ))}
       </ol>
@@ -101,7 +108,7 @@ export function MatchesScreen({ booking, matches }: { booking: BookingView; matc
       {best ? (
         <ActionDock>
           <HireButton bookingId={booking.id} workerId={best.worker.id} size="lg" className="w-full">
-            {fill(m.chooseBest, { name: pick(best.worker.name).split(' ').filter((x) => !x.endsWith('.'))[0] })}
+            {fill(free ? m.chooseFree : m.chooseBest, { name: pick(best.worker.name).split(' ').filter((x) => !x.endsWith('.'))[0] })}
             <ArrowRight aria-hidden />
           </HireButton>
         </ActionDock>

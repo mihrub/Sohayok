@@ -143,7 +143,8 @@ test.describe("Farhana's view of the day", () => {
     await page.getByRole("button", { name: /^Open the pay slip for / }).first().click();
     const slip = page.getByRole("dialog");
     await expect(slip.getByText(/^Pay slip · /).first()).toBeVisible();
-    await expect(slip).toContainText("Tk 8,300");
+    // The month's own wage (a short month is paid by the day), with nothing taken from it.
+    await expect(slip).toContainText(/Agreed wage(Tk\s[\d,]+)Deductions\s*Tk\s0.*Paid to the helper\1/);
     await expect(slip).toContainText("Full wage paid. Shohayok takes no commission.");
   });
 

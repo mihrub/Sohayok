@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { inspectImage, MAX_IMAGE_BYTES, type ImageInfo } from '../ai/image.js'
 import { decide, isValidNid, normalizeNid, registryCheck, type OcrRead } from '../ai/verification.js'
+import { CONFIG, type AppConfig } from '../config/env.js'
 import { Clock } from '../common/clock.js'
 import { nextNumber } from '../common/counters.js'
 import { sha256 } from '../common/crypto.js'
@@ -37,6 +38,8 @@ export const SimulatedProviders = {
   },
 }
 
+const NOT_CHECKED = L('স্বয়ংক্রিয় যাচাই এখনো চালু নয়। কার্ড ও মুখ একজন মানুষকে মিলিয়ে দেখতে হবে', 'No automatic check is connected yet. A person must compare the card and the face')
+
 type OcrKey = 'name' | 'nid' | 'dob' | 'father'
 const OCR_LABELS: Record<OcrKey, Localized> = {
   name: L('নাম', 'Name'),
@@ -69,6 +72,7 @@ export class VerificationService {
     private readonly crypto: CryptoService,
     private readonly reputation: ReputationService,
     private readonly clock: Clock,
+    @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
   inspect(file: Upload | undefined, label: string): ImageInfo {
@@ -111,7 +115,10 @@ export class VerificationService {
     const tamper = doc.editedWith ? 'suspicious' : 'clear'
     const registry = registryCheck(nid, input.dob)
     const duplicate = !!other || !!reused
-    const decision = decide({ ocr: reads, faceMatch, liveness, tamper, registry, age, duplicate })
+    const ai = decide({ ocr: reads, faceMatch, liveness, tamper, registry, age, duplicate })
+
+    // The checks above are simulated, so outside the demo they can hold a person back but never clear one.
+    const decision = ai.status === 'auto_approved' && !this.config.DEMO_MODE ? { status: 'needs_review' as const, flags: [NOT_CHECKED] } : ai
 
     const now = this.clock.now()
     const vc = await this.prisma.$transaction(async (tx) => {

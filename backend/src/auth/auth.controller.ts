@@ -170,6 +170,17 @@ export class AuthController {
     return { ok: true }
   }
 
+  /** For a lost or shared phone: ends every session of this person, this one included. */
+  @SignedIn({ noRole: true, noConsent: true })
+  @Post('logout-all')
+  @HttpCode(200)
+  async logoutAll(@CurrentAuth() auth: AuthContext, @Res({ passthrough: true }) res: Response) {
+    await this.sessions.revokeAllForUser(auth.userId)
+    this.sessions.clearCookie(res)
+    await this.audit.record({ actorId: auth.userId, actorRole: auth.role, action: 'auth.logout_all' })
+    return { ok: true }
+  }
+
   @SignedIn({ noConsent: true })
   @Patch('language')
   async language(@CurrentAuth() auth: AuthContext, @Body(new ZodPipe(Language)) body: z.infer<typeof Language>) {

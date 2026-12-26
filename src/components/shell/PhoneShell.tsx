@@ -120,6 +120,7 @@ export function PhoneShell({ area, tabs, children }: PhoneShellProps) {
 
         <footer className={`border-t border-rule px-4 pt-4 md:px-8 lg:px-12 lg:pb-5 ${tabs.length > 0 ? 'pb-24' : 'pb-32'}`}>
           <div className="mx-auto w-full max-w-2xl lg:max-w-[1180px]">
+            <LogoutButton everywhere className="press -ml-2 mb-3 inline-flex min-h-11 items-center gap-2 rounded-full px-2 text-[15px] font-semibold text-green-700 hover:bg-green-700/8 [&:lang(bn)]:text-[16px]" />
             <SyntheticNote />
           </div>
         </footer>

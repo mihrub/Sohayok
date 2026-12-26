@@ -1,13 +1,15 @@
 'use client'
 
-import { Check, Flag, HandCoins, MessageSquareQuote, PhoneCall, X } from 'lucide-react'
+import { useState } from 'react'
+import { BadgeCheck, Check, Flag, HandCoins, MessageSquareQuote, PhoneCall, X } from 'lucide-react'
 import { dateLabel } from '@/components/features/booking/parts'
 import { digits, fill } from '@/components/features/landing/parts'
 import { Button } from '@/components/ui/Button'
+import { inputClass } from '@/components/ui/Field'
 import { useLang } from '@/i18n/LanguageProvider'
 import { api } from '@/lib/api'
 import { dhakaDay } from '@/lib/time'
-import type { AdminCallback, AdminFinanceRequest, AdminReview } from '@/types/api'
+import type { AdminCallback, AdminFinanceRequest, AdminPayment, AdminReview } from '@/types/api'
 import { Count, Empty, Panel, useAction } from './parts'
 import { whenLabel } from './queue'
 
@@ -148,5 +150,66 @@ export function CallbacksPanel({ callbacks }: { callbacks: AdminCallback[] }) {
         </ul>
       )}
     </Panel>
+  )
+}
+
+/** Money that came outside a gateway. A person confirms each payment, with its reference, once it has arrived. */
+export function PaymentsPanel({ payments }: { payments: AdminPayment[] }) {
+  const { t } = useLang()
+  const p = t.admin.overview.payments
+  return (
+    <Panel id="payments-title" title={p.title} icon={<BadgeCheck className="text-green-700" />} aside={<Count n={payments.length} />}>
+      {payments.length === 0 ? (
+        <Empty>{p.none}</Empty>
+      ) : (
+        <>
+          <p className={`${small} border-b border-tin-300 px-4 py-2.5 text-ink-muted md:px-5`}>{p.lede}</p>
+          <ul className="divide-y divide-tin-300">
+            {payments.map((x) => (
+              <PaymentRow key={x.id} payment={x} />
+            ))}
+          </ul>
+        </>
+      )}
+    </Panel>
+  )
+}
+
+function PaymentRow({ payment: x }: { payment: AdminPayment }) {
+  const { t, lang, pick, fmt } = useLang()
+  const p = t.admin.overview.payments
+  const { busy, run } = useAction()
+  const [reference, setReference] = useState('')
+  const ok = reference.trim().length >= 4
+  return (
+    <li data-testid="payment-row" className="grid gap-2 px-4 py-3.5 md:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="text-[15px] leading-snug font-bold [&:lang(bn)]:text-[16px]">{pick(x.household)}</p>
+        <span className="tabular text-[16px] font-bold [&:lang(bn)]:text-[17px]">{fmt.taka(x.amount)}</span>
+      </div>
+      <p className={`${small} tabular text-ink-muted`}>
+        {p.kinds[x.kind]}
+        {x.contract ? ` · ${x.contract}` : ''} · {whenLabel(x.createdAt, lang)} ·{' '}
+        <a href={`tel:${x.phone}`} className="font-bold text-green-700 underline-offset-4 hover:underline">
+          {digits(x.phone, lang)}
+        </a>
+      </p>
+      <form
+        className="flex flex-wrap items-end gap-2 pt-1"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (ok) void run(`payment:${x.id}`, () => api.post(`/admin/payments/${encodeURIComponent(x.id)}/confirm`, { reference: reference.trim() }), fill(p.confirmed, { amount: fmt.taka(x.amount) }))
+        }}
+      >
+        <label className="grid min-w-0 flex-1 basis-48 gap-1">
+          <span className={`${small} font-semibold`}>{p.reference}</span>
+          <input value={reference} onChange={(e) => setReference(e.target.value)} maxLength={60} autoComplete="off" className={inputClass} />
+        </label>
+        <Button type="submit" variant="secondary" disabled={!ok || busy !== null}>
+          <Check aria-hidden />
+          {p.confirm}
+        </Button>
+      </form>
+    </li>
   )
 }

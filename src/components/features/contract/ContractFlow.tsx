@@ -47,6 +47,10 @@ type State = {
   sent: number
   otpStatus: 'waiting' | 'filled' | 'idle'
   notice: string | null
+  /** The household asked to pay; a person has not confirmed the money yet. */
+  payWaiting: boolean
+  /** This visit ended with a person confirming the money. */
+  paidByHand: boolean
   error: string | null
   busy: boolean
   sheet: boolean
@@ -69,6 +73,7 @@ type Action =
   | { type: 'sheet'; open: boolean }
   | { type: 'method'; method: PayMethod }
   | { type: 'paid'; contract: ContractView; method: PayMethod | null }
+  | { type: 'payWaiting' }
   | { type: 'back' }
 
 function init(contract: ContractView): State {
@@ -88,6 +93,8 @@ function init(contract: ContractView): State {
     method: null,
     payKey: null,
     paidWith: null,
+    payWaiting: false,
+    paidByHand: false,
   }
 }
 
@@ -120,7 +127,9 @@ function reducer(s: State, a: Action): State {
     case 'signed':
       return { ...s, contract: a.contract, step: stepOf(a.contract), dir: 1, busy: false, error: null }
     case 'refreshed':
-      return { ...s, contract: a.contract }
+      return { ...s, contract: a.contract, ...(s.payWaiting && a.contract.status === 'active' ? { step: 'done' as const, dir: 1 as const, payWaiting: false, paidByHand: true } : {}) }
+    case 'payWaiting':
+      return { ...s, busy: false, sheet: false, payKey: null, payWaiting: true }
     case 'toPay':
       return { ...s, step: 'pay', dir: 1, error: null }
     case 'sheet':
@@ -136,7 +145,7 @@ function reducer(s: State, a: Action): State {
   }
 }
 
-export function ContractFlow({ initial }: { initial: ContractView }) {
+export function ContractFlow({ initial, sandbox }: { initial: ContractView; /** Demo payments settle themselves; without it a person confirms the money. */ sandbox: boolean }) {
   const { t, lang, pick, fmt } = useLang()
   const c = t.contract
   const [s, dispatch] = useReducer(reducer, initial, init)
@@ -162,9 +171,9 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
   const index = s.step === 'done' || s.step === 'closed' ? STEPS.length : STEPS.indexOf(s.step)
   const fail = (err: unknown) => dispatch({ type: 'failed', error: errorText(err, t, lang) })
 
-  // While the household waits, ask now and then whether the worker has accepted.
+  // While the household waits, ask now and then whether the worker has accepted, or the payment is confirmed.
   useEffect(() => {
-    if (s.step !== 'worker' || contract.acceptance.worker) return
+    if (!(s.step === 'worker' && !contract.acceptance.worker) && !s.payWaiting) return
     const id = window.setInterval(async () => {
       if (document.hidden) return
       try {
@@ -174,7 +183,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
       }
     }, POLL_MS)
     return () => window.clearInterval(id)
-  }, [s.step, contract.acceptance.worker, path])
+  }, [s.step, s.payWaiting, contract.acceptance.worker, path])
 
   // A new step starts at the top, with focus on its heading (not on first load).
   useEffect(() => {
@@ -227,6 +236,10 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
     try {
       const r = await api.post<CheckoutResult>(`${path}/checkout`, { method }, { 'Idempotency-Key': s.payKey })
       if (r.status === 'pending' && r.payment) {
+        if (r.payment.status === 'initiated' && !r.payment.sandbox) {
+          dispatch({ type: 'payWaiting' })
+          return
+        }
         const p = r.payment.status === 'initiated' ? await api.post<PaymentView>(`/payments/${encodeURIComponent(r.payment.id)}/sandbox`, { outcome: 'succeeded' }) : r.payment
         if (p.status !== 'succeeded') {
           dispatch({ type: 'failed', error: c.payFailed })
@@ -256,6 +269,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
       case 'worker':
         return { label: c.worker.continue, icon: ArrowRight, trailing: true, onClick: () => dispatch({ type: 'toPay' }) }
       case 'pay':
+        if (s.payWaiting) return null
         return { label: c.pay.choose, icon: Wallet, onClick: () => dispatch({ type: 'sheet', open: true }) }
       default:
         return null
@@ -285,7 +299,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
     return (
       <div className={`${screenRoot} app-single gap-5`}>
         <div data-reveal className="step-in grid gap-3" style={{ '--step-dir': 1 } as CSSProperties}>
-          <Confirmed contract={contract} method={s.paidWith} headingRef={headingRef} />
+          <Confirmed contract={contract} method={s.paidWith} byHand={s.paidByHand} headingRef={headingRef} />
           <Button href="/app" variant="ghost" className="w-full text-green-700">
             <House aria-hidden />
             {c.done.home}
@@ -368,6 +382,12 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
         ) : null}
         {step === 'worker' ? <WorkerSign contract={contract} /> : null}
         {step === 'pay' ? <PlanStep /> : null}
+        {step === 'pay' && s.payWaiting ? (
+          <Card role="status" data-testid="payment-waiting" className="grid gap-1.5">
+            <p className="text-[17px] leading-snug font-bold [&:lang(bn)]:text-[18px]">{c.pay.waitingTitle}</p>
+            <p className={`${smallText} text-ink-muted`}>{c.pay.waitingBody}</p>
+          </Card>
+        ) : null}
       </div>
 
       {primary ? (
@@ -387,6 +407,7 @@ export function ContractFlow({ initial }: { initial: ContractView }) {
 
       <PaymentSheet
         open={s.sheet}
+        sandbox={sandbox}
         onOpenChange={(open) => dispatch({ type: 'sheet', open })}
         amount={contract.subscription?.pricePerQuarter ?? PLAN.pricePerQuarter}
         workerName={firstName}

@@ -46,6 +46,11 @@ export class PaymentsService {
     @Inject(CONFIG) private readonly config: AppConfig,
   ) {}
 
+  /** Demo payments settle themselves in the sandbox. Without it, a person confirms the money arrived. */
+  private newRef() {
+    return this.config.DEMO_MODE ? { provider: 'sandbox', providerRef: `sbx_${randomToken(12)}` } : { provider: 'manual', providerRef: `man_${randomToken(12)}` }
+  }
+
   /** Starts the quarterly subscription payment for a signed contract (or links a carried-over quarter). */
   async startSubscription(householdId: string, contractId: string, method: PaymentMethod, idempotencyKey: string) {
     const now = this.clock.now()
@@ -72,7 +77,7 @@ export class PaymentsService {
       const open = await tx.payment.findFirst({ where: { subscriptionId: sub.id, status: 'initiated' } })
       if (open) return { status: 'pending' as const, subscriptionId: sub.id, payment: this.paymentView(open) }
       const p = await tx.payment.create({
-        data: { householdId, contractId: c.id, subscriptionId: sub.id, kind: 'subscription', method, amount: PLAN.pricePerQuarter, provider: 'sandbox', providerRef: `sbx_${randomToken(12)}`, idempotencyKey, createdAt: now },
+        data: { householdId, contractId: c.id, subscriptionId: sub.id, kind: 'subscription', method, amount: PLAN.pricePerQuarter, ...this.newRef(), idempotencyKey, createdAt: now },
       })
       return { status: 'pending' as const, subscriptionId: sub.id, payment: this.paymentView(p) }
     })
@@ -95,7 +100,7 @@ export class PaymentsService {
       const open = await tx.payment.findFirst({ where: { contractId: c.id, kind: 'salary', period: month, status: 'initiated' } })
       if (open) return this.paymentView(open)
       const p = await tx.payment.create({
-        data: { householdId, contractId: c.id, kind: 'salary', method, amount: c.wage, period: month, provider: 'sandbox', providerRef: `sbx_${randomToken(12)}`, idempotencyKey, createdAt: now },
+        data: { householdId, contractId: c.id, kind: 'salary', method, amount: c.wage, period: month, ...this.newRef(), idempotencyKey, createdAt: now },
       })
       return this.paymentView(p)
     })
@@ -105,7 +110,7 @@ export class PaymentsService {
    * The gateway's answer. Safe to receive twice, and the amount must match what we asked
    * for, so a forged or replayed callback cannot mark anything paid.
    */
-  async settle(providerRef: string, outcome: 'succeeded' | 'failed', amount: number, actor: { source: 'webhook' | 'sandbox'; userId?: string }) {
+  async settle(providerRef: string, outcome: 'succeeded' | 'failed', amount: number, actor: { source: 'webhook' | 'sandbox' | 'manual'; userId?: string; reference?: string }) {
     const now = this.clock.now()
     // Checked before the transaction, so the audit record of a mismatch is kept (a throw
     // inside the transaction would roll it back).
@@ -122,7 +127,7 @@ export class PaymentsService {
       if (p.status !== 'initiated') return this.paymentView(p)
       const n = await tx.payment.updateMany({ where: { id: p.id, status: 'initiated' }, data: { status: outcome, completedAt: now } })
       if (n.count !== 1) return this.paymentView((await tx.payment.findUniqueOrThrow({ where: { id: p.id } })))
-      await this.audit.record({ actorId: actor.userId ?? null, action: `payment.${outcome}`, targetType: 'payment', targetId: p.id, meta: { kind: p.kind, amount: p.amount, source: actor.source } }, tx)
+      await this.audit.record({ actorId: actor.userId ?? null, action: `payment.${outcome}`, targetType: 'payment', targetId: p.id, meta: { kind: p.kind, amount: p.amount, source: actor.source, ...(actor.reference ? { reference: actor.reference } : {}) } }, tx)
       if (outcome === 'succeeded' && p.kind === 'subscription' && p.subscriptionId) {
         await tx.subscription.update({ where: { id: p.subscriptionId }, data: { status: 'active', startsAt: now, endsAt: new Date(now.getTime() + PLAN.quarterDays * DAY) } })
         if (p.contractId) await this.contracts.activateIfReady(tx, p.contractId)
@@ -147,7 +152,7 @@ export class PaymentsService {
     if (!verifySignature(this.config.PAYMENT_WEBHOOK_SECRET, header, raw, this.clock.now().getTime())) throw unauthorized('bad_signature', 'Signature check failed.')
   }
 
-  paymentView(p: { id: string; kind: string; method: string; amount: number; currency: string; status: string; period: string | null; createdAt: Date; completedAt: Date | null }) {
-    return { id: p.id, kind: p.kind, method: p.method, amount: p.amount, currency: p.currency, status: p.status, period: p.period, createdAt: p.createdAt.toISOString(), completedAt: p.completedAt?.toISOString() ?? null, sandbox: true }
+  paymentView(p: { id: string; provider: string; kind: string; method: string; amount: number; currency: string; status: string; period: string | null; createdAt: Date; completedAt: Date | null }) {
+    return { id: p.id, kind: p.kind, method: p.method, amount: p.amount, currency: p.currency, status: p.status, period: p.period, createdAt: p.createdAt.toISOString(), completedAt: p.completedAt?.toISOString() ?? null, sandbox: p.provider === 'sandbox' }
   }
 }

@@ -9,9 +9,9 @@ import { Button } from '@/components/ui/Button'
 import { Stat } from '@/components/ui/Stat'
 import { useLang } from '@/i18n/LanguageProvider'
 import { api } from '@/lib/api'
-import type { AdminCall, AdminCallback, AdminFinanceRequest, AdminReview } from '@/types/api'
+import type { AdminCall, AdminCallback, AdminPayment, AdminFinanceRequest, AdminReview } from '@/types/api'
 import type { AdminOverview } from '@/types/domain'
-import { CallbacksPanel, RequestsPanel, ReviewsPanel } from './Decisions'
+import { CallbacksPanel, PaymentsPanel, RequestsPanel, ReviewsPanel } from './Decisions'
 import { AdminHeader, Count, Empty, HumanBanner, KeyChip, MoreLink, Panel, PillDock, useAction } from './parts'
 import { MoneyPanel } from './MoneyPanel'
 
@@ -23,12 +23,13 @@ type Props = {
   requests: AdminFinanceRequest[]
   /** "Call me back" requests waiting for a person. */
   callbacks: AdminCallback[]
+  payments: AdminPayment[]
   /** When the page was made, so server and browser print the same time. */
   now: string
 }
 
 /** Ops overview: the queue and live numbers on top, then what needs a person now (SOS, complaints, calls) beside flags and money. */
-export function Overview({ data, calls, reviews, requests, callbacks, now }: Props) {
+export function Overview({ data, calls, reviews, requests, callbacks, payments, now }: Props) {
   const { t, lang, pick, fmt } = useLang()
   const o = t.admin.overview
   const { busy, run } = useAction()
@@ -181,6 +182,7 @@ export function Overview({ data, calls, reviews, requests, callbacks, now }: Pro
           </Panel>
 
           <CallbacksPanel callbacks={callbacks} />
+          <PaymentsPanel payments={payments} />
         </div>
 
         <div className="grid gap-6">

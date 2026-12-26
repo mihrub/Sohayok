@@ -184,10 +184,13 @@ model Worker {
   childrenInSchool    Int               @default(0)
   isMother            Boolean           @default(false)
   verifiedAt          DateTime?
+  /** When she agreed to automatic calls about new work. Null: never call her. */
+  callsAllowedAt      DateTime?
   synthetic           Boolean           @default(false)
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
+  calls           WorkerCall[]
   verifications   VerificationCase[]
   contracts       Contract[]
   shifts          Shift[]
@@ -279,8 +282,45 @@ model Booking {
   createdAt        DateTime      @default(now())
 
   contracts Contract[]
+  calls     WorkerCall[]
 
   @@index([householdId, createdAt])
+}
+
+enum WorkerCallStatus {
+  queued
+  calling
+  available
+  unavailable
+  no_answer
+  failed
+  skipped
+}
+
+/** One automatic call asking one helper whether she is free for one booking. */
+model WorkerCall {
+  id            String           @id @default(cuid())
+  bookingId     String
+  booking       Booking          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  workerId      String
+  worker        Worker           @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  status        WorkerCallStatus @default(queued)
+  provider      String
+  /** Our id for the request. Kept when a failed call is asked again, so the provider can spot a repeat. */
+  requestId     String           @unique
+  providerRef   String?
+  /** SHA-256 of the random token in the webhook address. */
+  hookTokenHash String           @unique
+  pressedKey    String?
+  durationSec   Int?
+  askedAt       DateTime
+  checkedAt     DateTime?
+  endedAt       DateTime?
+  createdAt     DateTime         @default(now())
+
+  @@unique([bookingId, workerId])
+  @@index([workerId, askedAt])
+  @@index([status, askedAt])
 }
 
 enum ContractStatus {

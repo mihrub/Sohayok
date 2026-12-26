@@ -57,10 +57,10 @@ export async function truncateAll(prisma: PrismaService) {
   await prisma.$executeRawUnsafe(`TRUNCATE ${rows.map((r) => `"${r.tablename}"`).join(', ')} RESTART IDENTITY CASCADE`)
 }
 
-export async function startApp(overrides: Record<string, string> = {}): Promise<TestApp> {
+export async function startApp(overrides: Record<string, string> = {}, opts: { realSms?: boolean } = {}): Promise<TestApp> {
   const config = testConfig(overrides)
   const sms = new FakeSms()
-  const app = await createApp(config, { logger: false, sms })
+  const app = await createApp(config, { logger: false, ...(opts.realSms ? {} : { sms }) })
   await app.init()
   const prisma = app.get(PrismaService)
   const clock = app.get(Clock)
@@ -218,7 +218,13 @@ export async function verifiedWorker(t: TestApp, profile: Record<string, unknown
   await c.post('/worker/profile', workerProfile(profile)).expect(201)
   const v = await verifyWorker(t, c)
   expect(v.status, JSON.stringify(v.body)).toBe(201)
-  expect(v.body.status).toBe('auto-approved')
+  if (t.config.DEMO_MODE) expect(v.body.status).toBe('auto-approved')
+  else {
+    // Outside the demo a person clears every ID check.
+    expect(v.body.status).toBe('needs-review')
+    const admin = await signInAdmin(t, await makeAdmin(t))
+    await admin.post(`/admin/verification/${v.body.id}/decision`, { decision: 'approve', note: '' }).expect(200)
+  }
   const me = await c.get('/worker/me').expect(200)
   return Object.assign(c, { workerId: me.body.id as string })
 }

@@ -4,7 +4,7 @@
 
 > Aethermind 2026 · Round 1 clickable mockup · SDG 8.3 (formalisation and decent work)
 
-This repository is the **frontend only**: a static, clickable, bilingual (বাংলা / English) Next.js mockup. There is no backend, database, API or AI code. Every "AI", payment, OTP, NID check and phone call is **simulated in the browser with labelled synthetic data**, as the Round 1 rules require.
+This repository holds the website (Next.js, bilingual বাংলা / English) and its API (`backend/`: NestJS and PostgreSQL). Accounts, bookings, contracts, shifts and calls are stored in the database. In demo mode the NID check, payments and phone calls are **simulated and labelled**. To put it online, see [docs/GOING-LIVE.md](docs/GOING-LIVE.md).
 
 ---
 

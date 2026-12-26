@@ -171,6 +171,7 @@ async function makeWorker(w: WorkerSeed) {
       childrenInSchool: w.children,
       isMother: w.isMother,
       verifiedAt: w.verifiedAt,
+      callsAllowedAt: w.created,
       createdAt: w.created,
       ...SYN,
     },

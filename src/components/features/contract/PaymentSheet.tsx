@@ -25,6 +25,11 @@ type Props = {
   /** Why the last try failed, already in the reader's language. */
   error?: string | null
   onPay: () => void
+  /** Demo checkout. Off: our team takes the payment, and a person confirms it. */
+  sandbox: boolean
+  /** What happens after the tap, when there is no sandbox. */
+  manualNote?: string
+  manualAction?: string
 }
 
 /** Text wordmarks in each wallet's own colour, painted from our tokens (no logo images). */
@@ -52,8 +57,8 @@ export function Wordmark({ method }: { method: PayMethod }) {
   )
 }
 
-/** The sandbox checkout: choose bKash, Nagad or a card, then pay. No real money moves. */
-export function PaymentSheet({ open, onOpenChange, amount, workerName, description, method, onMethod, paying, error, onPay }: Props) {
+/** Choose how to pay. In the demo it is a sandbox and no real money moves. */
+export function PaymentSheet({ open, onOpenChange, amount, workerName, description, method, onMethod, paying, error, onPay, sandbox, manualNote, manualAction }: Props) {
   const { t, fmt } = useLang()
   const p = t.contract.pay
   const total = fmt.taka(amount)
@@ -66,6 +71,7 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, descripti
     >
       <div className="grid gap-4 pb-2">
         {/* Sandbox ribbon: hazard stripes either side of the label */}
+        {sandbox ? (
         <div className="relative -mx-5 overflow-hidden border-y border-ink/20 bg-marigold/16">
           <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 bg-[repeating-linear-gradient(135deg,var(--color-ink)_0_8px,var(--color-marigold)_8px_16px)]" />
           <span aria-hidden className="absolute inset-x-0 bottom-0 h-1.5 bg-[repeating-linear-gradient(135deg,var(--color-ink)_0_8px,var(--color-marigold)_8px_16px)]" />
@@ -76,10 +82,13 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, descripti
             <span className={`${smallText} font-semibold text-ink`}>{p.sandboxNote}</span>
           </p>
         </div>
+        ) : (
+          <p className={`${smallText} text-ink`}>{manualNote ?? p.manualNote}</p>
+        )}
 
         <fieldset disabled={paying} className="grid gap-2">
           <legend className="mb-2 text-[15px] font-semibold text-ink [&:lang(bn)]:text-[16px]">{p.methodsLabel}</legend>
-          {PAY_METHODS.map((m) => {
+          {PAY_METHODS.filter((m) => sandbox || m !== 'card').map((m) => {
             const on = method === m
             return (
               <label
@@ -112,7 +121,7 @@ export function PaymentSheet({ open, onOpenChange, amount, workerName, descripti
           ) : null}
           <Button size="lg" className="w-full" disabled={!method || paying} onClick={onPay}>
             {paying ? <LoaderCircle aria-hidden className="animate-spin" /> : <ShieldCheck aria-hidden />}
-            {paying ? p.paying : fill(p.pay, { amount: total })}
+            {paying ? p.paying : sandbox ? fill(p.pay, { amount: total }) : (manualAction ?? p.request)}
           </Button>
           {paying ? <WaitBar ms={PAY_MS} tone="green" /> : null}
         </div>
